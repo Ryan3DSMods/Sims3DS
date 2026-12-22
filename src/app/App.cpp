@@ -146,6 +146,7 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
         _Lot->Log = &Log;
         _Lot->NowMs = [this]() { return Now(); };
         _Lot->ThumbInterval = _Cfg.ThumbInterval;
+        if (_Session->EditOnly) { _Session->Dialogs.clear(); _Lot->SetMode(LotScreen::Mode::Build); } // FIX(sims) #7
     }
     auto& lot = *_Lot;
     // the options panel's Neighborhood / Save / Quit and their dialogs (front/AppFlow.cpp)

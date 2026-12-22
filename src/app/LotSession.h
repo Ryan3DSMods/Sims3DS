@@ -7,6 +7,7 @@
 // commands (select Sim, pie menu, queue/cancel interactions), mirroring FreeSims' UILotControl /
 // UIPieMenu / UIInteractionQueue and the VMNet*Cmd commands they send.
 #pragma once
+#include <unordered_map>
 #include <cstdint>
 #include <memory>
 #include "core/math.h"
@@ -65,6 +66,12 @@ public:
     int Selected = -1;
     FSO::SimAntics::VMAvatar* SelectedSim();
     void Select(int index);
+    /// FIX(sims) #7: the lot was entered from a neighbourhood map without a family (an empty house, a community lot):
+    /// building and buying only. Time stands still, nothing is charged (no household pays; what is built raises the price
+    /// of the house for whoever moves in), Live mode is off.
+    bool EditOnly = false;
+    std::unordered_map<int16_t, uint32_t> AtEntry; // object id -> GUID when it opened (VMTS1LotSaver::SelfMade)
+    static const int EDIT_FUNDS = 999999;
     int IndexOfFamily(FSO::SimAntics::VMEntity* e) const;
     /// FIX(sims) #6: members taken off the lot with move_objects (GUIDs). Their portrait stays, dimmed; tapping it brings
     /// the Sim back at the mailbox, reset and with fresh motives, as in the original.

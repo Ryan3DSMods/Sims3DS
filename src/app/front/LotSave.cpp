@@ -212,6 +212,7 @@ bool SaveLot(LotSession& session, std::string& error, std::string& log) {
     std::string source = hood->GetHousePath(session.HouseNumber); // the file the lot was loaded from (user file or template)
     std::string dest = VMTS1LotSaver::UserHousePath((int16_t)session.HouseNumber);
     VMTS1LotSaver saver(session.VM());
+    if (session.EditOnly) saver.SelfMade = session.AtEntry; // FIX(sims) #7
     RenderPictures(session, source, saver); // FIX(sims) FB1
     saver.ArchitectureDelta = session.ArchitectureSpent; // TS1(sims): the house price follows the building
     saver.ObjectsDelta = session.ObjectsSpent;

@@ -32,6 +32,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "simantics/_files_contract.h"
 
@@ -65,6 +66,10 @@ public:
     /// `destPath` (may be the same file; written atomically). Returns false with Error set.
     bool SaveHouse(const std::string& sourcePath, const std::string& destPath);
     /// Same, into memory.
+    /// FIX(sims) #7: a lot that was only edited: objects (id -> GUID) the lot made by itself while it opened (stock of the
+    /// carnival booths, markers of the town controllers). They are made at every opening, so those the file did not have
+    /// are left out, or each edit would add another set. (Global controllers are written as always.)
+    std::unordered_map<int16_t, uint32_t> SelfMade;
     bool BuildHouse(const std::string& sourcePath, std::vector<uint8_t>& out);
 
     /// Into the neighbourhood in memory (TS1NeighborhoodProvider): TS1 "save this Sim's persistent data" for every

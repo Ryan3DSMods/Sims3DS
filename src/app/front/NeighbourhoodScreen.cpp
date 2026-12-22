@@ -491,7 +491,13 @@ void NeighbourhoodScreen::Activate(int idx) {
     if (_Mode == Mode::MoveIn && _MovingFamily >= 0) { TryMoveIn(_MovingFamily, lot.House); return; }
     if (lot.Family >= 0 || lot.Community) { EnterLot(lot.House); return; }
     // an empty house: pick or create a family to move in (STR#134 #1 "Pick or create a family and move them in to play.")
-    OpenPicker(lot.House);
+    // FIX(sims) #7: or build on it (the lots of every town map can be edited too: EnterLot above)
+    int house = lot.House;
+    if (_Area != Area::Neighbourhood) { EnterLot(house); return; } // nobody moves into the towns
+    Dialog.Show(lot.Name.empty() ? lot.Address : lot.Name, "Nobody lives here. Move a family in, or build and furnish the lot first?", { "Move In", "Build", FrontStrings::Get().Get(152, 1, "Cancel") }, [this, house](int r) {
+        if (r == 0) OpenPicker(house);
+        else if (r == 1) EnterLot(house);
+    });
 }
 
 void NeighbourhoodScreen::GoToNeighbourhood(int n) {

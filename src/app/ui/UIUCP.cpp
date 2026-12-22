@@ -56,7 +56,7 @@ void UIUCP::Draw(LotScreen& L, Canvas& c, const Rect& r) {
 
     // funds and time
     int budget = L.S->Budget();
-    std::string m = Money(budget);
+    std::string m = L.S->EditOnly ? "Free" : Money(budget); // FIX(sims) #7: nobody pays on an empty lot
     FontId mf = TextWidth(FontId::Bold, m) <= r.W - 4 ? FontId::Bold : FontId::Small;
     DrawTextCentered(c, mf, Rect(r.X, r.Y + 161, r.W, 13), Ellipsize(mf, m, r.W - 2), RGBA(120, 255, 120));
     L.Hit(Rect(r.X, r.Y + 160, r.W, 14), "funds");

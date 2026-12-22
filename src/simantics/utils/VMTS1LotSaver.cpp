@@ -478,6 +478,14 @@ bool VMTS1LotSaver::BuildHouse(const std::string& sourcePath, std::vector<uint8_
     std::vector<VMEntity*> ents;
     for (auto e : VM->Entities) {
         if (e == nullptr || e->Dead || e->GhostImage || e->Object == nullptr || e->Object->OBJ == nullptr) continue;
+        auto self = SelfMade.find(e->ObjectID);
+        if (self != SelfMade.end() && self->second == e->Object->OBJ->GUID && dynamic_cast<VMAvatar*>(e) == nullptr) {
+            auto o = orig.find(e->ObjectID);
+            bool ofFile = o != orig.end() && o->second.OK && o->second.Inst.OBJT && o->second.Inst.OBJT->GUID == e->Object->OBJ->GUID;
+            auto& known = FSO::Content::Content::Get()->WorldObjects->Entries;
+            auto ref = known.find(e->Object->OBJ->GUID);
+            if (!ofFile && !(ref != known.end() && ref->second.GlobalSimObject)) continue;
+        }
         ents.push_back(e);
     }
     std::set<int16_t> liveIds;

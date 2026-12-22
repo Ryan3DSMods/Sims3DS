@@ -170,6 +170,7 @@ bool LotSession::Load(int houseNumber, int viewW, int viewH, int scrollBuffer, s
         catch (std::exception& e) { printf("[app] family load failed: %s\n", e.what()); }
         if (loader.Family != nullptr && hood != nullptr) FamilyName = hood->GetFamilyName((int16_t)loader.Family->ChunkID);
         for (auto& l : loader.Log) printf("[family] %s\n", l.c_str());
+        EditOnly = loader.Family == nullptr; // FIX(sims) #7
     }
 
     FSO::Files::LoadProgress::Step(lotTag + "view");
@@ -194,6 +195,10 @@ bool LotSession::Load(int houseNumber, int viewW, int viewH, int scrollBuffer, s
     if (!Family.empty()) Select(0);
     // settle: a few ticks so the Sims have their pose/outfit before the first frame
     Update(4);
+    if (EditOnly) { // FIX(sims) #7
+        for (auto e : _VM->Entities) if (e->Object != nullptr && e->Object->OBJ != nullptr) AtEntry[e->ObjectID] = (uint32_t)e->Object->OBJ->GUID;
+        Dialogs.clear();
+    }
     return true;
 }
 
@@ -280,12 +285,13 @@ void LotSession::DepreciateObjects() {
 int LotSession::Budget() {
     using Engine::Utils::VMTS1Neighbourhood;
     if (!_VM) return 0;
+    if (EditOnly) return EDIT_FUNDS; // FIX(sims) #7
     return _VM->GetGlobalValue(VMTS1Neighbourhood::GLOBAL_BUDGET_DIV) * 10000 + _VM->GetGlobalValue(VMTS1Neighbourhood::GLOBAL_BUDGET_MOD);
 }
 
 void LotSession::SetBudget(int value) {
     using Engine::Utils::VMTS1Neighbourhood;
-    if (!_VM) return;
+    if (!_VM || EditOnly) return;
     if (value < 0) value = 0;
     _VM->SetGlobalValue(VMTS1Neighbourhood::GLOBAL_BUDGET_DIV, (int16_t)(value / 10000));
     _VM->SetGlobalValue(VMTS1Neighbourhood::GLOBAL_BUDGET_MOD, (int16_t)(value % 10000));
@@ -298,8 +304,9 @@ bool LotSession::RunArchitecture(std::vector<Model::VMArchitectureCommand>& comm
     // VMNetArchitectureCmd.Execute sets CallerUID = the actor; RunCommands needs an avatar with that persist id
     VMEntity* actor = SelectedSim();
     if (actor == nullptr) for (auto e : _VM->Entities) if (dynamic_cast<VMAvatar*>(e)) { actor = e; break; }
-    if (actor == nullptr) return false;
-    for (auto& c : commands) c.CallerUID = actor->PersistID;
+    // FIX(sims) #7: an empty lot has no Sim to act for
+    if (actor == nullptr && !EditOnly) return false;
+    for (auto& c : commands) c.CallerUID = actor != nullptr ? actor->PersistID : VMArchitecture::NO_CALLER;
     // the price first (VMTSOGlobalLinkStub: the transaction must succeed before the commands run)
     cost = arch->SimulateCommands(commands, false);
     if (cost > Budget()) return false;

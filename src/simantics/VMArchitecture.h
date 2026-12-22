@@ -22,6 +22,8 @@ namespace FSO { namespace SimAntics {
 class VMContext;
 class VMArchitecture {
 public:
+    /// FIX(sims) #7: CallerUID of commands run without a Sim (building on an empty lot).
+    static constexpr uint32_t NO_CALLER = 0xFFFFFFFEu;
     int32_t Width;
     int32_t Height;
     int32_t Stories = 5;

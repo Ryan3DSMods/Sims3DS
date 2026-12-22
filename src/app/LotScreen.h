@@ -66,6 +66,7 @@ public:
     /// TS1(sims): the funds changed without a "+§" balloon (cheats): the next TrackBudget sees no difference.
     void QuietBudget() { _LastBudget = S->Budget(); }
     Mode CurrentMode = Mode::Live;
+    Mode _LastEdit = Mode::Build; // FIX(sims) #7: what "back to live" means on a lot that is only edited
     void SetMode(Mode m);
     /// TS1: time stands still in buy, build and options mode, and while a blocking dialog waits.
     int EffectiveSpeed() const;

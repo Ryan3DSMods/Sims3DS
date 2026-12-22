@@ -148,6 +148,11 @@ static UIModePanel* PanelOf(LotScreen* l) {
 }
 
 void LotScreen::SetMode(Mode m) {
+    if (S && S->EditOnly && m == Mode::Live) { // FIX(sims) #7: nobody to play: back to building
+        if (CurrentMode != Mode::Options && CurrentMode != Mode::Live) ShowTopTip(GameText::Get().UI(133, 0, "No one lives here!"), Top ? Top->Width / 2 : 200, 100, RGBA(20, 20, 60));
+        m = _LastEdit;
+    }
+    if (m == Mode::Buy || m == Mode::Build) _LastEdit = m;
     if (m == CurrentMode) return;
     PanelOf(this)->Deactivate();
     Pie.Close(); PieTarget = nullptr;
@@ -162,6 +167,7 @@ void LotScreen::SetMode(Mode m) {
 }
 
 int LotScreen::EffectiveSpeed() const {
+    if (S && S->EditOnly) return 0; // FIX(sims) #7
     for (auto& d : S->Dialogs) if (d.Block) return 0; // TS1 pauses while a dialog waits for an answer
     if (CurrentMode != Mode::Live) return 0;            // TS1: time stands still in buy/build/options
     return Speed;
