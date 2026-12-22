@@ -18,6 +18,10 @@ extractor/extract_complete_collection.py, convert_intro.py
 licenses/                     LICENSE, CREDITS.md, logo attribution (CC BY-SA 4.0), font licence
 ```
 
+Next to it, `Sims3DS-Update-<version>.html` is made for players who already have the game (`tools/release/make_updater.py`):
+one page with the new app inside that updates their SD card. The website's `update.html` needs nothing extra: it always
+hands out the latest release.
+
 The extractor writes the game data into the `3ds/sims/` folder of the unpacked zip, so players copy `3ds` and `cia` to
 the SD card in one go.
 
