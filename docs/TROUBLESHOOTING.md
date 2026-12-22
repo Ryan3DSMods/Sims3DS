@@ -8,11 +8,17 @@
 - **"Could not open file …" / "No objects found" / "No neighborhood found":** the data is not where the app looks.
   Check that `sdmc:/3ds/sims/GameData/Objects/Objects.far` and `sdmc:/3ds/sims/UserData/Neighborhood.iff` exist (not
   `sdmc:/3ds/sims/sims/...` or `sdmc:/3ds/sims/3ds/...`).
-- **HOME Menu crashes after pressing HOME in-game:** known issue, being investigated. Quit with **START → Quit**.
+- **HOME Menu crashes after pressing HOME in-game:** this happened in 1.0. Update to 1.1; if it still happens, please report it with
+  the crash dump, and quit with **START → Quit** until then.
 - **Crashes:** Luma3DS writes crash dumps to `sdmc:/luma/dumps/arm11/` (`crash_dump_*.dmp`). Please attach the dump
   and `log.txt` to a [GitHub issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
 - **No sound:** `sdmc:/3ds/dspfirm.cdc` is missing (made by the standard custom-firmware setup; otherwise run
   [DSP1](https://github.com/zoogie/DSP1) once), or `SoundData/` / `Music/` were not copied.
+- **An empty neighbourhood** (map without houses): the house files in `sdmc:/3ds/sims/Saves/UserData…/Houses` are missing, for
+  example after an SD card copy that was cut short. From 1.1 on the next start puts the original houses back and says so. For
+  your own houses, copy the `Saves` folder again.
+- **The game is in the wrong language:** in a house, Options → Play Options → *Language*, then start the game again. Or delete
+  `sdmc:/3ds/sims/Saves/sims_options.txt`: the game asks again (your other options go back to normal too).
 - **Save recovery:** saves are written as `<file>.new`, then the old file is renamed to `.bak`, then `.new` replaces it.
   If a crash or power cut interrupts this, the next start repairs it automatically (log line `[save] RECOVERED`). If a
   neighbourhood cannot be loaded at all, the app offers to restore that neighbourhood from your original game data

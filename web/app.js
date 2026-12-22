@@ -193,7 +193,7 @@ async function finish(m) {
   const d = $('done'); d.hidden = false;
   const steps = '<ol><li>Put the SD card back in your 3DS.</li><li>Open <strong>FBI</strong> → <em>SD</em> → <code>cia</code> → <code>' + ciaName() + '</code> → <em>Install CIA</em>.</li>' +
     '<li>Start <strong>Sims Complete Collection</strong> from the HOME Menu. The first start takes 1–2 minutes.</li></ol>' +
-    '<p class="hint">Quit the game with START → Quit: pressing HOME while playing can crash the HOME Menu (known issue).</p>';
+    '<p class="hint">Quit the game with START → Quit.</p>';
   if (outKind() === 'dir') {
     d.innerHTML = '<h3>Your SD card is ready.</h3>' + steps;
   } else {

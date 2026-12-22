@@ -50,23 +50,25 @@ They have their own file, `sims-old3ds.cia` (`make cia OLD3DS=1`). It is the sam
 - 80 MB memory mode (a loaded house needs ~40 MB of the 72 MB heap, the fullest community lot 43 MB). Not 96 MB: the HOME Menu
   then has too little left and crashes at the start;
 - 268 MHz without L2 cache, also on a New 3DS, so it can be tried there;
+- names are typed on the game's own keyboard: the system keyboard is a second program that needs system memory;
 - the touch screen is redrawn every 4th frame while nothing is pressed, sound is mixed at 16 kHz.
 
-**Not yet tested on a real original 3DS or 2DS.** Expect fewer frames per second and stutter at the higher game speeds. The
+**First tries on a real original 3DS:** it starts and shows the neighbourhoods. Create-A-Sim froze in a test version; the likely
+causes (system keyboard, sound thread holding up the game) are fixed, not confirmed yet. Expect fewer frames per second and stutter at the higher game speeds. The
 cheat `fps` (L + R + SELECT) shows the frames per second; with the `debug` file, `log.txt` has a `speed:` line every 5 seconds.
 The normal `sims.cia` only shows a message on these consoles.
 
 ## Known limitations (full list)
 
-- **Pressing HOME while the game is running can crash the HOME Menu** (seen with the 3D banner, in both the 124 MB and
-  the 96 MB memory mode). Close the game with **START → Quit** instead. Being investigated.
+- **Pressing HOME while the game is running** could crash the HOME Menu in 1.0. The game now closes every file and the SD card
+  first; returning to the game worked on a New 3DS, the regular 3DS is not tested. **START → Quit** always works.
 - **First start takes 1–2 minutes**: the app copies the neighbourhoods into its own save area (~80 MB) and indexes
   every object archive once. Later starts take a few seconds. The caches can be prebuilt on a PC
   ([BUILDING.md](BUILDING.md#faster-first-start-prebuild-the-caches-on-a-pc)).
 - **SD card speed** dominates loading: entering a house takes several seconds, a save ~5–7 s (a progress bar is shown).
 - **Not yet confirmed on the console** (verified only on the PC build): every expansion town feature in depth (for
   example a full Superstar career or Makin' Magic crafting), very long play sessions on one lot (the heap grows slowly
-  as objects pile up — watch `app free` in `log.txt`), and the original 3DS.
+  as objects pile up — watch `app free` in `log.txt`), and longer play on the original 3DS.
 - **The water slide needs a pool ladder** in the same pool, as in the original: without one a Sim walks up, thinks of a ladder
   and gives up. The Water Tool page and a line over the Sim say so.
 - **Gameplay is faithful, sometimes harshly so**: kitchen fires at cooking skill 0, unhappy Sims refusing the car pool

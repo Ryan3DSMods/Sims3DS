@@ -127,8 +127,7 @@ No game files are included. You need your own copy of The Sims Complete Collecti
 4. Start "Sims Complete Collection" from the HOME Menu.
    The first start takes 1-2 minutes.
 
-Tip: close the game with START > Quit (pressing HOME while playing can crash
-the HOME Menu - being investigated).
+Tip: close the game with START > Quit.
 
 Help, controls, known issues: https://github.com/Ryan3DSMods/Sims3DS
 Not affiliated with Electronic Arts or Maxis. "The Sims" is a trademark of

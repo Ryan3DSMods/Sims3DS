@@ -58,7 +58,7 @@ This needs `3ds-curl` and `3ds-mbedtls` at build time; `make release` stops with
 cd ~/path/to/Sims3DS                       # your clone
 git pull
 source /etc/profile.d/devkit-env.sh
-tools/release/make_release.sh 1.0          # -> dist/Sims3DS-1.0.zip
+tools/release/make_release.sh 1.1          # -> dist/Sims3DS-1.1.zip
 ```
 
 Same thing from the platform folder: `cd src/platform/3ds && make -j4 && make release VERSION=1.0`.

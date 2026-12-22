@@ -109,12 +109,13 @@ All controls: [src/app/README.md](src/app/README.md#controls).
 | Console | |
 |---|---|
 | **New 3DS, New 3DS XL, New 2DS XL** | **Yes** — tested on real hardware |
-| Original 3DS, 3DS XL, 2DS | **Trial** — its own file, `sims-old3ds.cia`; slower than on a New 3DS and not yet tested on such a console ([more](docs/FEATURES.md#original-3ds--2ds)) |
+| Original 3DS, 3DS XL, 2DS | **Trial** — its own file, `sims-old3ds.cia`; slower than on a New 3DS; it starts on a real one, longer play is hardly tested ([more](docs/FEATURES.md#original-3ds--2ds)) |
 
 ## Known issues
 
-- **Don't press HOME while playing:** it can crash the HOME Menu. Close the game with **START → Quit** instead. Being
-  investigated.
+- **HOME while playing** could crash the HOME Menu in 1.0. In 1.1 it worked on a New 3DS; it is not tested on a regular
+  3DS yet. **START → Quit** always works.
+- **Regular 3DS:** Create-A-Sim froze in a test version. The likely causes are fixed, not confirmed yet.
 - The first start takes 1–2 minutes; entering a house takes a few seconds and saving ~5–7 s (SD card speed).
 - Some expansion-town features and very long play sessions have so far only been tested on the PC build.
 - Small glitches: a Sim saved while sitting stands up after loading; a few icons or texts are simplified.

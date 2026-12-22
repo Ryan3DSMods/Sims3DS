@@ -11,14 +11,17 @@ the HOME button / sleep, and the 3D HOME Menu banner. Hardware findings that wer
 (file-handle pool), a slow first Create-A-Sim/lot entry (directory scans → caches), the 178 MB memory mode crashing the
 HOME Menu (now 124 MB), interrupted saves (atomic save + recovery), a pet-only family in the family bin.
 
-Not yet exercised on the console: every expansion town feature in depth, very long sessions on one lot, the Old 3DS.
+Not yet exercised on the console: every expansion town feature in depth, very long sessions on one lot.
 
-Open hardware issue: **pressing HOME while the game is running can crash the HOME Menu** (an abort in the menu's own
-process). It is not the memory mode (96 MB crashed too), the 3D banner or the sound device. Fix being tested: the game
-now closes every file and the SD card itself before the HOME Menu appears and reopens them on return (`OnAptEvent` in
-`src/platform/3ds/main.cpp`; before, up to 16 archives, the music file and the intro video stayed open). The hand-over
-was exercised in an emulator by calling the same code from a button; it is **not confirmed on a console yet**. If it
-still happens, Luma3DS's crash dump (`sdmc:/luma/dumps/arm11`) shows where. Workaround: START → Quit.
+Original 3DS (`sims-old3ds.cia`, 80 MB mode): starts, shows neighbourhoods and Create-A-Family. The 96 MB mode crashed the HOME
+Menu at the start. Create-A-Sim froze after a few minutes in a test build; it could not be repeated in an emulator (9 minutes at
+a quarter of the speed). Suspects fixed: the system keyboard (own keyboard now) and an unfair lock between the sound thread and
+the game. Not confirmed on the console yet.
+
+**Pressing HOME while the game is running** crashed the HOME Menu in 1.0 (an abort in the menu's own process; not the memory
+mode, the 3D banner or the sound device). The game now closes every file and the SD card itself before the HOME Menu appears and
+reopens them on return (`OnAptEvent` in `src/platform/3ds/main.cpp`). On a New 3DS `log.txt` shows a clean return to the game; the
+regular 3DS is not tested. If it still happens, Luma3DS's crash dump (`sdmc:/luma/dumps/arm11`) shows where.
 
 ## On the PC build of the same code (`Makefile.port`)
 
