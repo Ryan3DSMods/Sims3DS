@@ -20,6 +20,12 @@
 #include "vitaboy/content/TS1AvatarProvider.h"
 #include "vitaboy/Texture.h"
 #include "app/ui/UIGraphics.h"
+#include "app/ui/PersonArt.h"
+#include "content/ContentManager.h"
+#include "content/TS1NeighbourProvider.h"
+#include "files/formats/iff/chunks/FAMI.h"
+#include "files/formats/iff/chunks/NBRS.h"
+#include "simantics/engine/VMTS1Neighbourhood.h"
 
 namespace simapp { namespace front {
 
@@ -35,6 +41,14 @@ void SimDialogView::Layout(LotSession& s) {
     int n = (int)_Btns.size();
     int bw = std::min(96, (300 - 8 * (n - 1)) / n);
     int x = (320 - (n * bw + (n - 1) * 8)) / 2;
+    // FIX(sims) #1: labels that do not fit side by side ("Invite Someone Else") get a row each
+    bool wide = false;
+    for (auto& b : _Btns) if (TextW(TS1Size::S12, b.Label) > bw - 16) wide = true;
+    if (wide && n > 1) {
+        int y = 204 - n * 30;
+        for (auto& b : _Btns) { b.R = Rect(40, y, 240, 28); y += 30; }
+        return;
+    }
     for (auto& b : _Btns) { b.R = Rect(x, 172, bw, 30); x += bw + 8; }
 }
 
@@ -141,6 +155,123 @@ void SimDialogView::DrawClothes(LotSession& s, Canvas& top, Canvas& bottom) {
     if (_OutfitPage > 0) bottom.FillTriangle(8, 120, 20, 104, 20, 136, RGBA(150, 200, 255));
     if (_OutfitPage + 1 < pages) bottom.FillTriangle(312, 120, 300, 104, 300, 136, RGBA(150, 200, 255));
     TextButton cancel; cancel.Label = T.Get(152, 1, "Cancel"); cancel.R = Rect(120, 210, 80, 24);
+    cancel.Draw(bottom);
+}
+
+// ---- FIX(sims) #1: the phone book (dialog type 10; PhoneGlobals 'Interaction - New Call Friend')
+static const int kPhoneCols = 4, kPhonePer = 8;
+static Rect PhoneCell(int k) { return Rect(26 + (k % kPhoneCols) * 68, 28 + (k / kPhoneCols) * 88, 64, 84); }
+
+void SimDialogView::LoadPhoneBook(LotSession& s) {
+    auto& d = s.Dialogs.front();
+    if (_PhoneOpen && _PhoneCaller == d.CallerID) return;
+    _PhoneOpen = true; _PhoneCaller = d.CallerID;
+    _Phone.clear(); _PhonePage = 0; _PhoneSel = 0;
+    using Hood = FSO::SimAntics::Engine::Utils::VMTS1Neighbourhood;
+    auto prov = Hood::Provider();
+    auto content = FSO::Content::Content::Get();
+    auto me = Hood::NeighborIDOf(s.VM()->GetObjectById(d.CallerID));
+    auto mine = me > 0 ? Hood::GetNeighbor(me) : nullptr;
+    if (prov == nullptr || content == nullptr || mine == nullptr) return;
+    int here = s.VM()->GetGlobalValue(Hood::GLOBAL_CURRENT_HOUSE);
+    for (auto& kv : mine->Relationships) {
+        if (kv.first == me || kv.second.empty()) continue;
+        auto n = Hood::GetNeighbor((int16_t)kv.first);
+        if (n == nullptr || n->PersonData.size() <= (size_t)Hood::PD_FAMILY_NUMBER || !content->WorldObjects->Entries.count(n->GUID)) continue;
+        // PhoneGlobals 'can call neighbor': not of this house, and living somewhere: a house, or one of the generated
+        // families (2000 downtown, 3000..3009 vacation)
+        int fam = n->PersonData[Hood::PD_FAMILY_NUMBER], house = prov->GetHouseOfNeighbor(n);
+        if (fam == 0 || (house != 0 && house == here)) continue;
+        if (house == 0 && fam != 2000 && !(fam >= 3000 && fam <= 3009)) continue;
+        if (PersonArt::IsPet(n->GUID)) continue;
+        PhoneEntry e;
+        e.ID = n->NeighbourID; e.GUID = n->GUID; e.Daily = kv.second[0];
+        e.Name = PersonArt::Name(n->GUID);
+        e.Family = house != 0 ? ToLatin1(prov->GetFamilyName((int16_t)fam)) : std::string();
+        if (!e.Name.empty()) _Phone.push_back(e);
+    }
+    std::stable_sort(_Phone.begin(), _Phone.end(), [](const PhoneEntry& a, const PhoneEntry& b) { return a.Daily > b.Daily; });
+}
+
+void SimDialogView::AnswerPhone(LotSession& s, int index) {
+    FrontSound("ui_click");
+    _PhoneOpen = false;
+    // no number = false: the script hangs up
+    s.RespondDialog(0, index >= 0 && index < (int)_Phone.size() ? std::to_string(_Phone[(size_t)index].ID) : std::string());
+}
+
+bool SimDialogView::UpdatePhoneBook(LotSession& s, const AppInput& in) {
+    LoadPhoneBook(s);
+    int n = (int)_Phone.size(), pages = std::max(1, (n + kPhonePer - 1) / kPhonePer);
+    if (in.Down & BTN_B) { AnswerPhone(s, -1); return true; }
+    if (in.Down & BTN_RIGHT) _PhoneSel = std::min(std::max(0, n - 1), _PhoneSel + 1);
+    if (in.Down & BTN_LEFT) _PhoneSel = std::max(0, _PhoneSel - 1);
+    if ((in.Down & BTN_DOWN) && _PhoneSel + kPhoneCols < n) _PhoneSel += kPhoneCols;
+    if ((in.Down & BTN_UP) && _PhoneSel >= kPhoneCols) _PhoneSel -= kPhoneCols;
+    if (in.Down & (BTN_RIGHT | BTN_LEFT | BTN_UP | BTN_DOWN)) _PhonePage = _PhoneSel / kPhonePer;
+    if (in.Down & BTN_A) { AnswerPhone(s, n ? _PhoneSel : -1); return true; }
+    if (in.TouchDown) {
+        for (int k = 0; k < kPhonePer; k++) {
+            int i = _PhonePage * kPhonePer + k;
+            if (i < n && PhoneCell(k).Contains(in.TouchX, in.TouchY)) { AnswerPhone(s, i); return true; }
+        }
+        if (Rect(0, 90, 24, 60).Contains(in.TouchX, in.TouchY) && _PhonePage > 0) _PhoneSel = --_PhonePage * kPhonePer;
+        if (Rect(296, 90, 24, 60).Contains(in.TouchX, in.TouchY) && _PhonePage + 1 < pages) _PhoneSel = ++_PhonePage * kPhonePer;
+        if (Rect(110, 208, 100, 26).Contains(in.TouchX, in.TouchY)) { AnswerPhone(s, -1); return true; }
+    }
+    return true;
+}
+
+void SimDialogView::DrawPhoneBook(LotSession& s, Canvas& top, Canvas& bottom) {
+    LoadPhoneBook(s);
+    auto& T = FrontStrings::Get();
+    auto& art = FrontArt::Get();
+    auto panel = [&](Canvas& c, const Rect& r) {
+        if (art.DialogTiler.Width > 0) { NineSlice(c, art.DialogTiler, r, 14); NineSlice(c, art.DialogTiler, Rect(r.X + 3, r.Y + 3, r.W - 6, r.H - 6), 14); }
+        else c.FillRoundRect(r, 10, RGBA(14, 22, 96, 245));
+    };
+    auto blit = [](Canvas& c, const Canvas* f, const Rect& r) { if (f) c.BlitScaled(f->Px.data(), f->Width, f->Height, r, true); };
+    int n = (int)_Phone.size(), pages = std::max(1, (n + kPhonePer - 1) / kPhonePer);
+    std::string title = T.Get(180, 0, "Call");
+    auto caller = dynamic_cast<FSO::SimAntics::VMAvatar*>(s.VM()->GetObjectById(_PhoneCaller));
+    uint32_t callerGUID = caller && caller->Object ? (uint32_t)caller->Object->GUID : 0;
+    // top: who is calling, and the selected person
+    top.Dim(0, 0, top.Width, top.Height, 150);
+    Rect p(40, 50, top.Width - 80, 140);
+    panel(top, p);
+    TextCentered(top, TS1Size::S16, Rect(p.X, p.Y + 8, p.W, 22), title, RGBA(255, 216, 96), RGBA(0, 0, 30, 220));
+    if (n == 0) {
+        std::string nobody = PersonArt::Name(callerGUID) + " " + T.Get(180, 2, "doesn't know anyone.");
+        TextCentered(top, TS1Size::S12, Rect(p.X, p.Y + 64, p.W, 18), nobody, RGBA(255, 255, 255), RGBA(0, 0, 30, 200));
+    } else {
+        auto& e = _Phone[(size_t)_PhoneSel];
+        blit(top, PersonArt::Face(callerGUID, 0), Rect(p.X + 40, p.Y + 40, 56, 64));
+        blit(top, PersonArt::Face(e.GUID, 0), Rect(p.Right() - 110, p.Y + 40, 56, 64));
+        if (!UIGraphics::Get().DrawImage(top, "cpanel/Backgrounds/phoneicon.bmp", Rect(p.X + p.W / 2 - 25, p.Y + 54, 50, 35)))
+            TextCentered(top, TS1Size::S16, Rect(p.X, p.Y + 60, p.W, 20), "...", RGBA(255, 255, 255));
+        TextCentered(top, TS1Size::S12, Rect(p.X + 8, p.Y + 110, 120, 16), Fit(TS1Size::S12, PersonArt::Name(callerGUID), 120), RGBA(255, 255, 255), RGBA(0, 0, 30, 200));
+        TextCentered(top, TS1Size::S12, Rect(p.Right() - 156, p.Y + 110, 148, 16), Fit(TS1Size::S12, e.Name + (e.Family.empty() ? "" : " " + e.Family), 148), RGBA(255, 255, 255), RGBA(0, 0, 30, 200));
+    }
+    // touch screen: the faces
+    bottom.Dim(0, 0, bottom.Width, bottom.Height, 170);
+    Rect bp(4, 4, bottom.Width - 8, 232);
+    panel(bottom, bp);
+    TextCentered(bottom, TS1Size::S12, Rect(bp.X, bp.Y + 5, bp.W, 16), title, RGBA(255, 216, 96), RGBA(0, 0, 30, 220));
+    for (int k = 0; k < kPhonePer; k++) {
+        int i = _PhonePage * kPhonePer + k;
+        if (i >= n) break;
+        auto& e = _Phone[(size_t)i];
+        Rect r = PhoneCell(k);
+        bottom.FillRoundRect(r, 6, i == _PhoneSel ? RGBA(40, 90, 190) : RGBA(0, 0, 40));
+        if (i == _PhoneSel) bottom.StrokeRoundRect(r.X, r.Y, r.W, r.H, 6, RGBA(0, 255, 255));
+        blit(bottom, PersonArt::Face(e.GUID, 0), Rect(r.X + 10, r.Y + 3, 44, 51));
+        TextCentered(bottom, TS1Size::S10, Rect(r.X, r.Y + 55, r.W, 13), Fit(TS1Size::S10, e.Name, r.W - 4), RGBA(255, 255, 255));
+        TextCentered(bottom, TS1Size::S9, Rect(r.X, r.Y + 69, r.W, 12), Fit(TS1Size::S9, e.Family, r.W - 4), RGBA(170, 190, 255));
+    }
+    if (n == 0) TextCentered(bottom, TS1Size::S12, Rect(bp.X, 100, bp.W, 16), PersonArt::Name(callerGUID) + " " + T.Get(180, 2, "doesn't know anyone."), RGBA(220, 230, 255));
+    if (_PhonePage > 0) bottom.FillTriangle(8, 120, 20, 104, 20, 136, RGBA(150, 200, 255));
+    if (_PhonePage + 1 < pages) bottom.FillTriangle(312, 120, 300, 104, 300, 136, RGBA(150, 200, 255));
+    TextButton cancel; cancel.Label = n ? T.Get(152, 1, "Cancel") : T.Get(152, 0, "OK"); cancel.R = Rect(110, 208, 100, 24);
     cancel.Draw(bottom);
 }
 
@@ -258,6 +389,7 @@ bool SimDialogView::Update(LotSession& s, const AppInput& in) {
     if (s.Dialogs.empty() || IsLotSelection(s.Dialogs.front().Type)) return false;
     if (s.Dialogs.front().Type == 6) return UpdateClothes(s, in); // TS1(sims)
     if (s.Dialogs.front().Type == 12) return UpdateSpellbook(s, in); // FIX(sims)
+    if (s.Dialogs.front().Type == 10) return UpdatePhoneBook(s, in); // FIX(sims) #1
     Layout(s);
     int chosen = -1;
     for (size_t i = 0; i < _Btns.size(); i++) if (_Btns[i].Update(in)) chosen = (int)i;
@@ -276,6 +408,7 @@ void SimDialogView::Draw(LotSession& s, LotScreen& lot, Canvas& top, Canvas& bot
     if (s.Dialogs.empty() || IsLotSelection(s.Dialogs.front().Type)) return;
     if (s.Dialogs.front().Type == 6) { DrawClothes(s, top, bottom); return; } // TS1(sims)
     if (s.Dialogs.front().Type == 12) { DrawSpellbook(s, top, bottom); return; } // FIX(sims)
+    if (s.Dialogs.front().Type == 10) { DrawPhoneBook(s, top, bottom); return; } // FIX(sims) #1
     if (!_TileLoaded) { ResGraphics::Get().Load("Shared/Dlg/Gendlg.bmp", _Tile, false); _TileLoaded = true; }
     auto& d = s.Dialogs.front();
     Layout(s);
@@ -322,7 +455,8 @@ void SimDialogView::Draw(LotSession& s, LotScreen& lot, Canvas& top, Canvas& bot
     TextCentered(bottom, TS1Size::S12, Rect(bp.X, bp.Y + 8, bp.W, 18), Fit(TS1Size::S12, title.empty() ? std::string("...") : title, bp.W - 16), RGBA(255, 216, 96), RGBA(0, 0, 30, 220));
     // the message again, smaller (the top screen has it large)
     auto small = Wrap(TS1Size::S10, msg, bp.W - 24);
-    if (small.size() > 8) { small.resize(8); small.back() += "..."; }
+    size_t room = (size_t)std::max(1, std::min(8, (_Btns.front().R.Y - bp.Y - 28) / 13));
+    if (small.size() > room) { small.resize(room); small.back() += "..."; }
     int sy = bp.Y + 28;
     for (auto& l : small) { Text(bottom, TS1Size::S10, bp.X + 12, sy, l, RGBA(220, 230, 255), RGBA(0, 0, 30, 180)); sy += 13; }
     for (auto& b : _Btns) b.Draw(bottom);

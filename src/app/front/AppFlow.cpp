@@ -11,6 +11,7 @@
 // TS1(sims): the dialogs are the game's own (STR#153 AppStrings 3/4 "Save" "Do you want to save the game?",
 // 5/6 "Quit?" "Do you want to save before quitting?"; STR#152 Yes/No/Cancel).
 #include "files/SafeFile.h" // FIX(sims) SAVE
+#include "app/ui/PersonArt.h"
 #include "app/App.h"
 #include "app/Font.h"
 #include "app/front/FrontAudio.h"
@@ -83,6 +84,7 @@ static void ReleaseLotContent(std::string& log) {
     UIGraphics::Get().ReleaseImages();
     UICatalog::Get().TrimDetails(0);
     UIHeadlineRenderer::Unload();
+    PersonArt::Clear();
     log += "released " + std::to_string(n) + " object files of the lot (" + std::to_string(c->WorldObjects->LoadedFileCount()) + " kept)\n";
 }
 

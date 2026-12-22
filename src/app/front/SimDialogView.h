@@ -51,6 +51,17 @@ private:
     // FIX(sims): the Makin' Magic spellbook (dialog type 12, 'Look Up Spells' on the Start Here Spell Book): was a
     // bare "OK" message. Recipes (VMTS1Travel::Spellbook) 6 per page, the made ones ticked; L/R or the arrows page, up/down or a tap on the
     // touch screen list selects; the touch screen shows the selected recipe.
+    // FIX(sims) #1: the phone book (dialog type 10, "Call Neighbor"): the people the caller knows; the answer is the
+    // neighbour id in temp 0. It was shown as a plain message with string 1 of the phone's table ("not in service").
+    struct PhoneEntry { int16_t ID; uint32_t GUID; std::string Name, Family; int Daily; };
+    std::vector<PhoneEntry> _Phone;
+    int16_t _PhoneCaller = 0;
+    int _PhonePage = 0, _PhoneSel = 0;
+    bool _PhoneOpen = false;
+    void LoadPhoneBook(LotSession& s);
+    void AnswerPhone(LotSession& s, int index);
+    bool UpdatePhoneBook(LotSession& s, const AppInput& in);
+    void DrawPhoneBook(LotSession& s, Canvas& top, Canvas& bottom);
     int _SpellPage = 0, _SpellSel = 0;
     bool UpdateSpellbook(LotSession& s, const AppInput& in);
     void DrawSpellbook(LotSession& s, Canvas& top, Canvas& bottom);

@@ -279,7 +279,7 @@ void CASSimPreview::RenderPortraits(CASPortraits& out) {
     const uint32_t relCol[5] = { RGBA(208, 0, 0), RGBA(136, 44, 40), RGBA(64, 92, 88), RGBA(32, 144, 72), RGBA(0, 200, 56) };
     for (int i = 0; i < 5; i++) {
         out.RelImages.FillRect(i * 40, 0, 40, 40, relCol[i]);
-        DrawHead(out.RelImages, Rect(i * 40, 0, 40, 40), i * 40 + 20.0f, 22.0f, 40.0f, 0.0f, true);
+        DrawHead(out.RelImages, Rect(i * 40, 0, 40, 40), i * 40 + 20.0f, 23.0f, 54.0f, 0.0f, true);
     }
     fill(out.Thumbnail, 25, 25, RGBA(0, 0, 248));
     DrawHead(out.Thumbnail, Rect(0, 0, 25, 25), 12.5f, 13.5f, 24.0f, 0.0f, true);

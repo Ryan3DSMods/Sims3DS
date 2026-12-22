@@ -155,7 +155,6 @@ private:
     int _LastBudget = -1;
     bool _BudgetExplained = false;
     std::map<uint64_t, std::unique_ptr<Canvas>> _Icons;
-    std::map<uint64_t, std::unique_ptr<Canvas>> _Faces;
     bool _ViewTouch = false, _ViewDragging = false, _TouchInView = false;
     int _TouchStartX = 0, _TouchStartY = 0, _TouchLastX = 0, _TouchLastY = 0;
     bool _ABtnHeld = false;

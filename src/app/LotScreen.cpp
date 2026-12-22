@@ -15,6 +15,7 @@
 #include "app/Font.h"
 #include "app/Theme.h"
 #include "app/WorldPicking.h"
+#include "app/ui/PersonArt.h"
 #include "app/ui/UIGraphics.h"
 #include "app/ui/GameText.h"
 #include "app/ui/UIModePanel.h"
@@ -310,54 +311,7 @@ std::string LotScreen::NameForGUID(uint32_t guid) {
 
 const Canvas* LotScreen::FaceFor(VMAvatar* a, int frame) {
     if (a == nullptr || a->Object == nullptr || a->Object->Resource == nullptr) return nullptr;
-    // TS1(sims): the character file's BMP_ 2002 "faces" = 3 portraits (normal, highlighted, selected)
-    uint64_t key = (a->Object->GUID << 2) | (uint64_t)(frame & 3);
-    auto it = _Faces.find(key);
-    if (it != _Faces.end()) return it->second.get();
-    std::unique_ptr<Canvas> out;
-    Canvas all;
-    if (DecodeBmpChunk(a->Object->Resource->Get<FSO::Files::Formats::IFF::Chunks::BMP>(2002), all, false) && all.Width >= 3) {
-        int fw = all.Width / 3;
-        out.reset(new Canvas(fw, all.Height));
-        for (int y = 0; y < all.Height; y++)
-            for (int x = 0; x < fw; x++) out->Px[(size_t)y * fw + x] = all.Px[(size_t)y * all.Width + frame * fw + x];
-    } else if (DecodeBmpChunk(a->Object->Resource->Get<FSO::Files::Formats::IFF::Chunks::BMP>(2004), all, false)) {
-        out.reset(new Canvas(all)); // 25x25 thumbnail
-    } else if (auto str = a->Object->Resource->Get<FSO::Files::Formats::IFF::Chunks::STR>(200)) {
-        // TS1(sims): a character without portraits (imported .FAM members, babies, grown-up children): draw the
-        // face from its body strings like Create-A-Sim does (CASSimPreview::RenderPortraits)
-        auto bs = [&](int i) { return i < str->Length() ? str->GetString(i) : std::string(); };
-        auto split = [](const std::string& v, const char* key, FSO::Content::TS1::CAS::CASOutfit& o) {
-            auto c = v.find(','); auto k = v.find(key);
-            if (c == std::string::npos || k == std::string::npos) return;
-            o.Mesh = Lower(v.substr(0, c)); o.Texture = Lower(v.substr(k + strlen(key)));
-        };
-        using namespace FSO::Content::TS1::CAS;
-        CASSimDesc d;
-        d.Age = bs(0) == "child" ? CASAge::Child : CASAge::Adult;
-        d.Gender = bs(12) == "male" ? CASGender::Male : CASGender::Female;
-        auto skin = bs(14);
-        d.Skin = skin == "drk" ? CASSkin::Dark : (skin == "med" ? CASSkin::Medium : CASSkin::Light);
-        split(bs(1), "BODY=", d.Body);
-        split(bs(2), "HEAD-HEAD=", d.Head);
-        if (!d.Head.Empty() && !d.Body.Empty() && bs(0) != "dog" && bs(0) != "cat" && bs(0) != "kat") {
-            simapp::cas::CASSimPreview preview;
-            preview.Set(d);
-            if (preview.Valid()) {
-                simapp::cas::CASPortraits p;
-                preview.RenderPortraits(p);
-                if (p.Faces.Width >= 3) {
-                    int fw = p.Faces.Width / 3;
-                    out.reset(new Canvas(fw, p.Faces.Height));
-                    for (int y = 0; y < p.Faces.Height; y++)
-                        for (int x = 0; x < fw; x++) out->Px[(size_t)y * fw + x] = p.Faces.Px[(size_t)y * p.Faces.Width + frame * fw + x];
-                }
-            }
-        }
-    }
-    auto res = out.get();
-    _Faces[key] = std::move(out);
-    return res;
+    return PersonArt::Face((uint32_t)a->Object->GUID, frame); // pictures of the character file, else drawn from its body strings
 }
 
 // ======================================================================= money

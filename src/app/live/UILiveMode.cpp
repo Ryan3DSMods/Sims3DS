@@ -6,6 +6,7 @@
 // sims app — see UILiveMode.h (FreeSims UI/Panels/UILiveMode.cs, UIInteractionQueue.cs, UIPersonGrid.cs,
 // UIPersonPage.cs, UIJobInfo.cs)
 #include "app/live/UILiveMode.h"
+#include "app/ui/PersonArt.h"
 #include "audio/GameAudio.h"
 #include "app/LotScreen.h"
 #include "app/Font.h"
@@ -387,10 +388,14 @@ void UILiveMode::DrawRelationships(Canvas& c, const Rect& r, VMAvatar* sim) {
         DrawTextCentered(c, FontId::Small, r, "No relationships yet", theme::TextDim);
         return;
     }
+    auto people = FSO::Content::Content::Get();
     // sorted by daily relationship, best first
     std::vector<std::pair<int, int16_t>> rels;
     for (auto& kv : mine->Relationships) {
         if (kv.first == me || kv.second.empty()) continue;
+        // FIX(sims) #8: a person who is gone (deleted family) keeps no empty box
+        auto who = VMTS1Neighbourhood::GetNeighbor((int16_t)kv.first);
+        if (who == nullptr || !people->WorldObjects->Entries.count(who->GUID)) continue;
         rels.push_back({ kv.second[0], (int16_t)kv.first });
     }
     std::sort(rels.begin(), rels.end(), [](const std::pair<int, int16_t>& a, const std::pair<int, int16_t>& b) { return a.first > b.first; });
@@ -400,7 +405,6 @@ void UILiveMode::DrawRelationships(Canvas& c, const Rect& r, VMAvatar* sim) {
     int cols = std::max(1, (r.W - 24) / cellW);
     _RelScroll = std::min(_RelScroll, std::max(0, ((int)rels.size() - 1) / perPage));
     int start = _RelScroll * perPage;
-    auto content = FSO::Content::Content::Get();
     int lh = LineHeight(FontId::Small);
     for (int k = 0; k < perPage && start + k < (int)rels.size(); k++) {
         int16_t other = rels[(size_t)(start + k)].second;
@@ -412,36 +416,20 @@ void UILiveMode::DrawRelationships(Canvas& c, const Rect& r, VMAvatar* sim) {
         Rect cell(r.X + 12 + col * cellW, r.Y + row * 60, cellW - 4, std::min(r.H, 58));
         // face on the relationship colour (character BMP_ 2003 "rel. images": 5 colours, red .. green)
         int band = daily < -50 ? 0 : daily < 0 ? 1 : daily < 25 ? 2 : daily < 50 ? 3 : 4;
-        int fs = std::min(cell.W - 14, cell.H - 14);
+        int fs = std::min(cell.W - 14, cell.H - 10 - lh); // FIX(sims) #8: the name always fits below the bars
         Rect fr(cell.X + (cell.W - fs) / 2, cell.Y, fs, fs);
         bool drawn = false;
-        if (nb != nullptr && content) {
-            // decoded once per person and colour band
-            static std::map<uint64_t, std::unique_ptr<Canvas>> relFaces;
-            uint64_t key = ((uint64_t)nb->GUID << 3) | (uint64_t)band;
-            auto it = relFaces.find(key);
-            if (it == relFaces.end()) {
-                std::unique_ptr<Canvas> frame;
-                auto obj = content->WorldObjects->Get(nb->GUID, true);
-                if (obj && obj->Resource) {
-                    auto bmp = obj->Resource->Get<FSO::Files::Formats::IFF::Chunks::BMP>(2003);
-                    Canvas all;
-                    if (bmp && UIGraphics::DecodeBMP(bmp->GetData(), all) && all.Width >= 5) {
-                        int fw = all.Width / 5;
-                        frame.reset(new Canvas(fw, all.Height));
-                        for (int yy = 0; yy < all.Height; yy++)
-                            for (int xx = 0; xx < fw; xx++) frame->Px[(size_t)yy * fw + xx] = all.Px[(size_t)yy * all.Width + band * fw + xx] | 0xFF000000u;
-                    }
-                }
-                if (relFaces.size() > 256) relFaces.clear();
-                it = relFaces.emplace(key, std::move(frame)).first;
-            }
-            if (it->second) { c.BlitScaled(it->second->Px.data(), it->second->Width, it->second->Height, fr, false); drawn = true; }
+        std::string name;
+        if (nb != nullptr) {
+            // FIX(sims) #8: the Sim's own name and picture (the NBRS record has the file name; generated townies and
+            // imported families have no "rel. images": PersonArt draws them)
+            name = PersonArt::Name(nb->GUID);
+            if (auto face = PersonArt::Relation(nb->GUID, band)) { c.BlitScaled(face->Px.data(), face->Width, face->Height, fr, false); drawn = true; }
         }
         if (!drawn) {
             static const uint32_t bandCol[5] = { RGBA(200, 30, 30), RGBA(130, 50, 40), RGBA(70, 100, 100), RGBA(40, 140, 60), RGBA(30, 210, 40) };
             c.FillRect(fr, bandCol[band]);
-            if (nb) DrawTextCentered(c, FontId::Small, fr, ToLatin1(nb->Name).substr(0, 3), RGBA(255, 255, 255));
+            if (!name.empty()) DrawTextCentered(c, FontId::Small, fr, name.substr(0, 3), RGBA(255, 255, 255));
         }
         // daily (top) and lifetime (bottom) bars
         auto bar = [&](int y, int v) {
@@ -454,7 +442,7 @@ void UILiveMode::DrawRelationships(Canvas& c, const Rect& r, VMAvatar* sim) {
         };
         bar(fr.Bottom() + 2, daily);
         bar(fr.Bottom() + 7, life);
-        if (r.H > 80 && nb) DrawTextCentered(c, FontId::Small, Rect(cell.X - 2, fr.Bottom() + 10, cell.W + 4, lh), Ellipsize(FontId::Small, ToLatin1(nb->Name), cell.W + 4), theme::Text);
+        if (!name.empty()) DrawTextCentered(c, FontId::Small, Rect(cell.X - 2, fr.Bottom() + 10, cell.W + 4, lh), Ellipsize(FontId::Small, name, cell.W + 4), theme::Text);
     }
     // page arrows
     if (_RelScroll > 0) { c.FillTriangle(r.X + 2, r.Y + r.H / 2, r.X + 9, r.Y + r.H / 2 - 7, r.X + 9, r.Y + r.H / 2 + 7, RGBA(0, 255, 255)); L->Hit(Rect(r.X, r.Y, 11, r.H), "rel_prev"); }
