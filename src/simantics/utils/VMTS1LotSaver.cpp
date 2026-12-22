@@ -882,7 +882,7 @@ bool VMTS1LotSaver::BuildHouse(const std::string& sourcePath, std::vector<uint8_
                 r.Attenuation = 0;
                 int32_t fl = 0;
                 if ((a->Flags & TTABFlags::FSOPushHead) > 0) fl |= (int32_t)OBJMInteractionFlags::PushHeadContinuation;
-                if (a->Priority >= (int16_t)FSO::SimAntics::Engine::VMQueuePriority::UserDriven) fl |= (int32_t)OBJMInteractionFlags::UserInitiated;
+                if (a->UserQueued) fl |= /* FIX(sims) #14: the player's own (priority 50 is also what social pushes run at) */ (int32_t)OBJMInteractionFlags::UserInitiated;
                 if (a->Cancelled) fl |= (int32_t)OBJMInteractionFlags::UserInterrupted; // FreeSO: NotifyIdle <- UserInterrupted
                 r.Flags = fl;
                 return r;

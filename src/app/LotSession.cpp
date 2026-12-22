@@ -21,6 +21,7 @@
 #include "simantics/utils/VMWorldActivator.h"
 #include "simantics/utils/VMArchitectureTools.h"
 #include "simantics/utils/VMTS1FamilyLoader.h"
+#include "simantics/utils/VMTS1ActionRestorer.h"
 #include "simantics/engine/VMTS1Travel.h"
 #include "simantics/entities/VMEntity.h"
 #include "simantics/entities/VMAvatar.h"
@@ -171,6 +172,12 @@ bool LotSession::Load(int houseNumber, int viewW, int viewH, int scrollBuffer, s
         if (loader.Family != nullptr && hood != nullptr) FamilyName = hood->GetFamilyName((int16_t)loader.Family->ChunkID);
         for (auto& l : loader.Log) printf("[family] %s\n", l.c_str());
         EditOnly = loader.Family == nullptr; // FIX(sims) #7
+        if (!EditOnly) { // FIX(sims) #14: Sims go on sleeping, and keep their queue
+            Utils::VMTS1ActionRestorer actions(_VM.get());
+            try { actions.Restore(_House.get(), Family); }
+            catch (std::exception& e) { printf("[app] saved actions not restored: %s\n", e.what()); }
+            for (auto& l : actions.Log) printf("[actions] %s\n", l.c_str());
+        }
     }
 
     FSO::Files::LoadProgress::Step(lotTag + "view");
