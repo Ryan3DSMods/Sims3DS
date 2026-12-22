@@ -120,7 +120,7 @@ All controls: [src/app/README.md](src/app/README.md#controls).
 ## Known issues
 
 - **HOME while playing** could crash the HOME Menu in 1.0. In 1.1 it worked on a New 3DS; it is not tested on a regular
-  3DS yet. **START → Quit** always works.
+  3DS yet. **START → Quit** is the safe way.
 - **Regular 3DS:** Create-A-Sim froze in a test version. The likely causes are fixed, not confirmed yet.
 - The first start takes 1–2 minutes; entering a house takes a few seconds and saving ~5–7 s (SD card speed).
 - Some expansion-town features and very long play sessions have so far only been tested on the PC build.
