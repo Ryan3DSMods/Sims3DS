@@ -16,6 +16,7 @@
 //
 // The copy is incremental (Step) so the loading screen keeps animating while it runs on the console.
 #pragma once
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -47,6 +48,8 @@ public:
     std::vector<int> Available() const;
     /// FIX(sims) SAVE: set-up neighbourhoods whose Neighborhood.iff is missing or damaged with no usable backup.
     std::vector<int> Broken() const;
+    /// ADDED(sims): files this start had to copy again into a set-up but incomplete neighbourhood; 0 after the first call.
+    int TakeRepaired(int index) { auto it = _Repaired.find(index); if (it == _Repaired.end()) return 0; int n = it->second; _Repaired.erase(it); return n; }
     void MarkBroken(int index) const { _Broken.insert(index); }
     /// FIX(sims) SAVE: the install has an original for this neighbourhood (UserData<n>, else TemplateUserData).
     bool CanRestore(int index) const;
@@ -70,6 +73,8 @@ private:
     size_t _Next = 0, _TotalBytes = 0, _DoneBytes = 0;
     size_t _Offset = 0; // within the current job
     void Plan(int index, const std::string& sourceFolder);
+    void Repair(int index, const std::string& sourceFolder);
+    std::map<int, int> _Repaired;
     mutable std::set<int> _Checked, _Broken; // FIX(sims) SAVE: Available()'s recovery, once per run
     void Add(const std::string& src, const std::string& dst);
 };

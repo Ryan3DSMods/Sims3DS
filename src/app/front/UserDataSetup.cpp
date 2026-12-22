@@ -6,11 +6,13 @@
 // sims front end — see UserDataSetup.h. TS1(sims): new code.
 #include "files/SafeFile.h" // FIX(sims) SAVE
 #include "content/TS1FamilyImport.h"
+#include <map>
 #include <set>
 #include "files/FilePool.h"
 #include "files/LoadProgress.h"
 #include "app/front/UserDataSetup.h"
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -109,7 +111,7 @@ bool UserDataSetup::HasTemplates() const { return DirExists(_Data + "/TemplateUs
 
 void UserDataSetup::Plan(int index, const std::string& source) {
     std::string dst = NeighbourhoodDir(index);
-    if (FileExists(dst + "/" + MARKER)) return;
+    if (FileExists(dst + "/" + MARKER)) { Repair(index, source); return; }
     MakeDirs(dst + "/Houses");
     MakeDirs(dst + "/Characters");
     auto keep = [&](const std::string& d) { return !FileExists(d); }; // never overwrite the player's files
@@ -174,13 +176,104 @@ void UserDataSetup::Plan(int index, const std::string& source) {
     _Jobs.push_back(m);
 }
 
+/// Names in a directory (lower case -> as written) from one listing: no open / stat per file (those cost ~20 ms each on the 3DS).
+typedef std::map<std::string, std::string> NameMap;
+static bool ListNames(const std::string& dir, NameMap& out) {
+#ifdef ST_USE_DIRENT
+    DIR* d = opendir(dir.c_str());
+    if (!d) return false;
+    while (dirent* e = readdir(d)) {
+        std::string n = e->d_name, l = n;
+        for (auto& c : l) c = (char)tolower((unsigned char)c);
+        if (n[0] != '.') out[l] = n; // (".", "..", macOS "._House01.iff")
+    }
+    closedir(d);
+    return true;
+#else
+    (void)dir; (void)out;
+    return false;
+#endif
+}
+
+// ADDED(sims): a save area copied to another SD card by hand can arrive incomplete (a user's second 3DS: Neighborhood.iff
+// and the marker were there, the houses were not). The marker made the setup skip the folder for good, and the map shows
+// only houses whose file exists: an empty neighbourhood. Now the files the install has and the folder lacks are copied
+// again; nothing that is there is touched. Costs two directory listings per healthy neighbourhood.
+void UserDataSetup::Repair(int index, const std::string& source) {
+    std::string dst = NeighbourhoodDir(index);
+    if (!FileExists(dst + "/Neighborhood.iff")) return; // Available() / Broken() handle that one
+    NameMap houses, chars;
+#ifndef ST_USE_DIRENT
+    return;
+#endif
+    bool haveHouses = ListNames(dst + "/Houses", houses), haveChars = ListNames(dst + "/Characters", chars);
+    size_t before = _Jobs.size(), madeHouses = 0;
+    if (!haveHouses) MakeDirs(dst + "/Houses");
+    if (!haveChars) MakeDirs(dst + "/Characters");
+    auto lower = [](std::string n) { for (auto& c : n) c = (char)tolower((unsigned char)c); return n; };
+    auto fill = [&](const std::string& from, const std::string& name, const std::string& sub, NameMap& have) {
+        if (have.insert({ lower(name), name }).second) Add(from + "/" + name, dst + sub + name);
+    };
+    auto isIff = [&](const std::string& n) { return n.size() > 4 && lower(n).substr(n.size() - 4) == ".iff"; };
+    auto isHouse = [&](const std::string& n) { return isIff(n) && lower(n).compare(0, 5, "house") == 0; };
+    NameMap names;
+    ListNames(source + "/Houses", names);
+    for (auto& n : names) if (isHouse(n.first)) fill(source + "/Houses", n.second, "/Houses/", houses);
+    names.clear();
+    ListNames(source + "/Characters", names);
+    for (auto& n : names) if (isIff(n.first)) fill(source + "/Characters", n.second, "/Characters/", chars);
+    // the Unleashed families' own homes come out of the .FAM files (see Plan); read only when one can be missing
+    static const int famHomes[] = { 56, 63, 69, 76, 77 };
+    bool famMissing = false;
+    for (int h : famHomes) if (!houses.count("house" + std::to_string(h) + ".iff")) famMissing = true;
+    bool deferred = famMissing && !FileExists(dst + "/fam_templates.txt"); // not installed yet: Switch() writes their homes
+    if (famMissing && !deferred) {
+        std::string fd = _Data + "/TemplateFamilyUnleashed";
+        for (auto& f : ListFiles(fd)) {
+            FSO::Content::TS1::TS1FamFile fam;
+            if (!FSO::Content::TS1::TS1FamilyImport::Read(fd + "/" + f, fam) || fam.HouseNumber <= 0 || fam.HouseChunks.empty()) continue;
+            char n[32]; snprintf(n, sizeof n, "House%02d.iff", (int)fam.HouseNumber);
+            if (!houses.insert({ lower(n), n }).second) continue;
+            if (FSO::Content::TS1::RawIff::WriteFileAtomic(dst + "/Houses/" + n, FSO::Content::TS1::RawIff::Build(fam.HouseChunks))) madeHouses++;
+        }
+    }
+    static const struct { const char* Dir; const char* Desc; } tpls[] = {
+        { "TemplateCommunity", "NeighborhoodDesc.iff" }, { "TemplateDowntown", "DTDesc.iff" }, { "TemplateVacation", "VIDesc.iff" },
+        { "TemplateStudiotown", "STDesc.iff" }, { "TemplateMagicTown", "MTDesc.iff" },
+    };
+    static const char* metas[] = { "LotZoning.iff", "LotLocations.iff", "StreetNames.iff" };
+    bool noMeta[3];
+    for (int i = 0; i < 3; i++) noMeta[i] = !FileExists(dst + "/" + metas[i]);
+    for (auto& t : tpls) {
+        std::string td = _Data + "/" + t.Dir;
+        names.clear();
+        if (!ListNames(td, names)) continue;
+        for (auto& n : names) {
+            if (!isHouse(n.first)) continue;
+            bool famHome = false;
+            for (int h : famHomes) if (n.first == "house" + std::to_string(h) + ".iff") famHome = true;
+            if (famHome && deferred) continue;
+            fill(td, n.second, "/Houses/", houses);
+        }
+        fill(td, t.Desc, "/Houses/", houses);
+        for (int i = 0; i < 3; i++) if (noMeta[i]) Add(td + "/" + metas[i], dst + "/" + metas[i]); // the last one wins, as in Plan
+    }
+    names.clear();
+    ListNames(_Data + "/TemplateNPCs", names);
+    for (auto& n : names) if (isIff(n.first)) fill(_Data + "/TemplateNPCs", n.second, "/Characters/", chars);
+    size_t fixed = _Jobs.size() - before + madeHouses;
+    if (fixed == 0) return;
+    _Repaired[index] = (int)fixed;
+    FSO::Files::LoadProgress::Step("WARNING: " + FolderName(index) + " was incomplete: " + std::to_string(fixed) + " missing file(s) copied again from the game");
+}
+
 void UserDataSetup::PlanAll() {
     for (int i = 0; i < MaxNeighbourhoods; i++) {
         std::string src = _Data + "/" + FolderName(i);
         if (FileExists(src + "/Neighborhood.iff")) Plan(i, src);
         // FIX(sims) SAVE: a neighbourhood created from TemplateUserData whose copy was cut (power off / HOME close)
-        // has no marker yet: finish it (only missing files are copied)
-        else if (FileExists(NeighbourhoodDir(i) + "/Neighborhood.iff") && !FileExists(NeighbourhoodDir(i) + "/" + MARKER) &&
+        // has no marker yet: finish it (only missing files are copied); with the marker, Repair() checks it
+        else if (FileExists(NeighbourhoodDir(i) + "/Neighborhood.iff") &&
                  FileExists(_Data + "/TemplateUserData/Neighborhood.iff")) Plan(i, _Data + "/TemplateUserData");
     }
 }

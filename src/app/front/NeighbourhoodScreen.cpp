@@ -513,6 +513,15 @@ void NeighbourhoodScreen::GoToNeighbourhood(int n) {
     _FE->SaveSettings();
     Enter(Area::Neighbourhood);
     _FE->Log += "neighbourhood " + std::to_string(n + 1) + "\n";
+    RepairNotice(n);
+}
+
+void NeighbourhoodScreen::RepairNotice(int n) {
+    if (_FE->_Setup.TakeRepaired(n) <= 0) return;
+    auto& T = FrontStrings::Get();
+    Dialog.Show(T.Get(145, 1, "Neighborhood") + " " + std::to_string(n + 1),
+                Language::Tr("Files of this neighborhood were missing on the SD card. They were restored from the original game."),
+                { T.Get(152, 0, "OK") }, nullptr);
 }
 
 // FIX(sims) SAVE: the user's v6 card: Neighborhood.iff of UserData was gone after a save; switching to it said

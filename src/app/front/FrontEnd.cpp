@@ -170,6 +170,7 @@ bool FrontEnd::BootStep(std::string& label) {
             LoadProgress::Step("front: neighbourhood screen");
             _Nhood->Enter(Area::Neighbourhood);
             if (_PendingBroken >= 0) { _Nhood->OfferRestore(_PendingBroken); _PendingBroken = -1; } // FIX(sims) SAVE
+            else _Nhood->RepairNotice(_Model.Current);
             LoadProgress::Step("front: neighbourhood ready"); // TS1(sims) hardware pass: idle from here
             _BootStep++;
             label = "";

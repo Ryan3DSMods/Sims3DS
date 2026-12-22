@@ -61,6 +61,7 @@ public:
     /// FIX(sims) SAVE: neighbourhood `index` has no usable Neighborhood.iff: explain it and offer to copy that one
     /// neighbourhood again from the install (UserDataSetup::RestoreFromInstall); never an empty neighbourhood.
     void OfferRestore(int index);
+    void RepairNotice(int index); // ADDED(sims): files of it were missing and were copied again (UserDataSetup::Repair)
 
     // ---- scripting ----
     bool LotPos(int house, int& x, int& y) const;
