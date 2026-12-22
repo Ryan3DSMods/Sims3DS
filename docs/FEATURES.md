@@ -47,7 +47,8 @@ game's own Downloads folders (`Downloads/X/X.far`) for a mod that replaces a gam
 
 They have their own file, `sims-old3ds.cia` (`make cia OLD3DS=1`). It is the same game with the same saves; the differences:
 
-- 96 MB memory mode (a loaded house needs ~42 MB of the 83 MB heap, the fullest community lots ~60 MB);
+- 80 MB memory mode (a loaded house needs ~40 MB of the 72 MB heap, the fullest community lot 43 MB). Not 96 MB: the HOME Menu
+  then has too little left and crashes at the start;
 - 268 MHz without L2 cache, also on a New 3DS, so it can be tried there;
 - the touch screen is redrawn every 4th frame while nothing is pressed, sound is mixed at 16 kHz.
 

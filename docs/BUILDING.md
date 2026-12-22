@@ -30,7 +30,7 @@ Options of `make cia`:
 | Variable | Default | Meaning |
 |---|---|---|
 | `BANNER3D` | `1` | 3D HOME Menu banner; `0` = the flat `banner.png` ([BANNER.md](BANNER.md)) |
-| `CIA_MEM` | `124` | New 3DS memory mode of the CIA: `124` (SystemMode 64MB + SystemModeExt 124MB) or `96` (SystemMode 96MB + SystemModeExt Legacy). `sims.rsf` is patched into `build/sims_cia.rsf`. 178 MB was tried earlier and crashed the HOME Menu. |
+| `CIA_MEM` | `124` | New 3DS memory mode of the CIA: `124` (SystemMode 64MB + SystemModeExt 124MB) or `96` (SystemMode 96MB + SystemModeExt Legacy). `OLD3DS=1` uses `80`: in the 96 MB mode the HOME Menu of a regular 3DS crashes. `sims.rsf` is patched into `build/sims_cia.rsf`. 178 MB was tried earlier and crashed the HOME Menu. |
 | `BANNER_AUDIO` | — | a `.wav` for the banner sound (default: your own `banner3d/banner_sound.wav`, else silence) |
 | `ICON`, `BANNER_PNG` | the logo art | e.g. the neutral art in `neutral/` |
 

@@ -60,7 +60,11 @@ void __system_allocateHeaps(void) {
 
     const u32 heapAreaMax = (u32)(OS_HEAP_AREA_END - OS_HEAP_AREA_BEGIN); // 96 MB
     const u32 linearCap = 32u << 20;
+#ifdef SIMS_OLD3DS
+    u32 linear = 3u << 20; // screens and sound use 1.5 MB; every other MB is for the game
+#else
     u32 linear = 8u << 20;
+#endif
     if (linear > remaining / 2) linear = (remaining / 2) & ~0xFFFu;
     u32 heap = remaining - linear;
     if (heap > heapAreaMax) {
@@ -241,7 +245,7 @@ static void OnAptEvent(APT_HookType hook, void*) {
 
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
-    // ADDED(sims): SIMS_OLD3DS = the version for the regular 3DS / 3DS XL / 2DS (`make OLD3DS=1`): 268 MHz, no L2 cache, 96 MB.
+    // ADDED(sims): SIMS_OLD3DS = the version for the regular 3DS / 3DS XL / 2DS (`make OLD3DS=1`): 268 MHz, no L2 cache, 80 MB.
     // On a New 3DS it leaves the extra speed off, so it runs there as it would on a regular one.
 #ifdef SIMS_OLD3DS
     const bool old3dsBuild = true;

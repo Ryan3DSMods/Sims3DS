@@ -108,20 +108,25 @@ clean:
 #
 # CIA_MEM: the New 3DS application memory mode written into the CIA (sims.rsf is patched into build/sims_cia.rsf):
 #   124 -> SystemMode 64MB, SystemModeExt 124MB   (default; hardware-tested)
-#   96  -> SystemMode 96MB, SystemModeExt Legacy  (more memory left to the HOME Menu)
+#   96  -> SystemMode 96MB, SystemModeExt Legacy  (New 3DS only: see 80)
+#   80  -> SystemMode 80MB, SystemModeExt Legacy  (OLD3DS=1). On a regular 3DS the rest of the system gets 28 MB; in the 96 MB mode
+#          only 12 MB, and the HOME Menu, which needs a block of 13 MB, crashes at the start (seen on an original 3DS, 22 Dec)
 # Pressing HOME in-game with the 3D banner crashed the HOME Menu in BOTH modes (docs/TESTING.md), so 124 stays default.
 # (178 MB was tried earlier and crashed the HOME Menu.) The .3dsx is not affected: it gets what the launcher gives it.
 BANNER3D    ?= 1
 BANNER_AUDIO ?=
-CIA_MEM     ?= $(if $(OLD3DS),96,124)
+CIA_MEM     ?= $(if $(OLD3DS),80,124)
 ifeq ($(CIA_MEM),124)
 CIA_SYSMODE    := 64MB
 CIA_SYSMODEEXT := 124MB
+else ifeq ($(CIA_MEM),80)
+CIA_SYSMODE    := 80MB
+CIA_SYSMODEEXT := Legacy
 else ifeq ($(CIA_MEM),96)
 CIA_SYSMODE    := 96MB
 CIA_SYSMODEEXT := Legacy
 else
-$(error CIA_MEM must be 124 or 96 (got '$(CIA_MEM)'))
+$(error CIA_MEM must be 124, 96 or 80 (OLD3DS=1) (got '$(CIA_MEM)'))
 endif
 .PHONY: release
 cia: $(BUILD)
@@ -146,7 +151,7 @@ cia: $(BUILD)
 release:
 	@[ -n "$(HAVE_CURL)" ] || { echo "release: libcurl missing, players would never hear of updates: sudo dkp-pacman -S 3ds-curl 3ds-mbedtls"; exit 1; }
 	@[ -n "$(VERSION)" ] || { echo "release: set VERSION=1.0 (or tag the commit)"; exit 1; }
-	@$(MAKE) --no-print-directory cia OLD3DS=1 CIA_MEM=96 BANNER_AUDIO=$(TOPDIR)/banner3d/banner_silence.wav BANNER3D=$(BANNER3D)
+	@$(MAKE) --no-print-directory cia OLD3DS=1 CIA_MEM=80 BANNER_AUDIO=$(TOPDIR)/banner3d/banner_silence.wav BANNER3D=$(BANNER3D)
 	@$(MAKE) --no-print-directory cia BANNER_AUDIO=$(TOPDIR)/banner3d/banner_silence.wav CIA_MEM=$(CIA_MEM) BANNER3D=$(BANNER3D)
 	@bash $(TOPDIR)/../../../tools/release/make_release.sh --package-only --version "$(VERSION)" \
 		--3dsx $(TOPDIR)/$(TARGET).3dsx --cia $(TOPDIR)/$(TARGET).cia --cia-old $(TOPDIR)/sims-old3ds.cia --cia-mem $(CIA_MEM)
