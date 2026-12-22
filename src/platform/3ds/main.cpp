@@ -29,6 +29,7 @@
 #include "audio/GameAudio.h"
 #include "platform/3ds/AudioNdsp.h"
 #include "files/FilePool.h"
+#include "platform/3ds/Updater.h"
 
 using namespace simapp;
 
@@ -301,6 +302,7 @@ int main(int argc, char** argv) {
     cfg.VMBudgetMs = 14.0;      // at most ~14 ms of SimAntics per frame; ultra speed degrades gracefully
     cfg.ThumbInterval = 2;      // touch-screen copy of the lot at half rate (saves ~1.5 M instructions/frame)
     cfg.NowMs = NowMs;
+    cfg.Updates = CreateUpdater(); // ADDED(sims): "There is a new version"
     // TS1(sims): one timestamped line per loading step in log.txt with the memory left (App::InstallLoadHooks)
     cfg.LogSteps = logSteps;
     // FIX(sims) hardware pass: "app free" was osGetMemRegionFree(APPLICATION), which never changes after start-up
@@ -395,6 +397,7 @@ int main(int argc, char** argv) {
     ReacquireSdCard(); // FIX(sims) HOME: closed from the HOME Menu (no ONRESTORE then)
     g_App = nullptr;
     delete app;
+    UpdaterShutdown();
     simaudio::GameAudio::Get().Shutdown();
     gfxExit();
     return 0;

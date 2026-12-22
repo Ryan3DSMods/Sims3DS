@@ -46,12 +46,13 @@ void UIOptionsPanel::Draw(Canvas& c, const Rect& a) {
     y += 34;
     char wl[64]; snprintf(wl, sizeof wl, "%s", L->Str->Walls(s.WallsMode).c_str());
     // FIX(sims) QA2: right-aligned under the wall buttons; at wx it ran into "Second Story" ("Second StoryWalls Cutaway")
-    DrawText(c, FontId::Small, std::max(x0 + 160, wx + 3 * 36 - 4 - TextWidth(FontId::Small, wl)), y, wl, RGBA(200, 210, 255));
+    int wlx = std::max(x0 + 172, wx + 3 * 36 - 4 - TextWidth(FontId::Small, wl)); // FIX(sims) #2: long translations stay in their half
+    DrawText(c, FontId::Small, wlx, y, Ellipsize(FontId::Small, wl, a.Right() - 3 - wlx), RGBA(200, 210, 255));
     // stories
     int level = s.World()->State.Level();
     L->DrawArtButton(c, Rect(x0, y, 40, 18), "cpanel/Buttons/Lev1.BMP", 4, level == 1, false, gt.UI(138, 0, "First Story"), "opt_lev1");
     L->DrawArtButton(c, Rect(x0 + 44, y, 40, 18), "cpanel/Buttons/Lev2.BMP", 4, level == 2, false, gt.UI(138, 1, "Second Story"), "opt_lev2");
-    DrawText(c, FontId::Small, x0 + 90, y + 3, gt.UI(138, level - 1, level == 1 ? "First Story" : "Second Story"), RGBA(200, 210, 255));
+    DrawText(c, FontId::Small, x0 + 90, y + 3, Ellipsize(FontId::Small, gt.UI(138, level - 1, level == 1 ? "First Story" : "Second Story"), 78), RGBA(200, 210, 255));
     y += 28;
 
     // ---- game: TS1's Options panel (Neighborhood / Save / Quit, Graphics / Sound / Play pages) from the front end

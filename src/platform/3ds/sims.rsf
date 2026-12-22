@@ -118,7 +118,7 @@ AccessControlInfo:
    - cam:u
    - cecd:u
    - cfg:u
-   - dlp:FKCL
+   - ssl:C       # random numbers for the updater (was dlp:FKCL: 32 services is the limit)
    - dlp:SRVR
    - dsp::DSP
    - frd:u

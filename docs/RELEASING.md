@@ -37,9 +37,16 @@ on GitHub open **Actions → Build release → Run workflow**, type the version 
 124 MB memory mode, silent banner sound). Without **publish** the zip is only a download on the workflow run, which
 is handy for testing it on the console first. Pushing a tag `v1.1` does the same as a publish run.
 
+## How players hear of it
+
+At the start the game reads `update.txt` on the website (made by `pages.yml` next to the released `sims.cia`: version,
+size, SHA-256) and asks *Download now / Later* when its number is higher than the player's. So always use a higher number
+for a new release. Players with a version from before this feature update once by hand. The `.3dsx` never asks.
+This needs `3ds-curl` and `3ds-mbedtls` at build time; `make release` stops without them.
+
 ## Building it yourself: one-time setup (Mac)
 
-1. devkitPro with `3ds-dev` (`sudo dkp-pacman -S 3ds-dev`), see [BUILDING.md](BUILDING.md).
+1. devkitPro with `3ds-dev 3ds-curl 3ds-mbedtls` (`sudo dkp-pacman -S 3ds-dev 3ds-curl 3ds-mbedtls`), see [BUILDING.md](BUILDING.md).
 2. `makerom` and `bannertool` in your `PATH` (e.g. copy both binaries to `/usr/local/bin`).
 3. For the 3D banner: Python 3.12+ (`brew install python@3.12`) and git. The first build downloads pycgfx.
 4. `zip` (built into macOS).

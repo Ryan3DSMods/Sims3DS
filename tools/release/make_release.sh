@@ -51,7 +51,7 @@ if [ "$PACKAGE_ONLY" = "0" ]; then
     for t in makerom bannertool zip; do
         command -v "$t" >/dev/null 2>&1 || { echo "make_release: '$t' not found in PATH (see docs/RELEASING.md)" >&2; exit 1; }
     done
-    make -C "$PLAT" -j4
+    make -C "$PLAT" -j4 VERSION="$VERSION"
     exec make -C "$PLAT" release VERSION="$VERSION" CIA_MEM="$CIA_MEM" BANNER3D="$BANNER3D"
 fi
 

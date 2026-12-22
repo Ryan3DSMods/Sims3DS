@@ -46,6 +46,18 @@ CXXFLAGS := $(CFLAGS) -fexceptions -frtti -std=gnu++17 -Wno-unused-variable -Wno
 ASFLAGS := -g $(ARCH)
 LDFLAGS  = -specs=3dsx.specs -g $(ARCH) -Wl,--gc-sections -Wl,-Map,$(notdir $*.map)
 LIBS     := -lctru -lm
+# "There is a new version" (Updater.cpp): needs libcurl + mbedTLS from devkitPro (sudo dkp-pacman -S 3ds-curl 3ds-mbedtls).
+# Without them the game builds as before and never looks for updates; `make release` refuses that.
+PORTLIBS_3DS ?= $(DEVKITPRO)/portlibs/3ds
+HAVE_CURL := $(wildcard $(PORTLIBS_3DS)/lib/libcurl.a)
+ifneq (,$(HAVE_CURL))
+CFLAGS   += -DSIMS_HAVE_CURL -I$(PORTLIBS_3DS)/include
+CXXFLAGS += -DSIMS_HAVE_CURL -I$(PORTLIBS_3DS)/include
+LIBS     := -L$(PORTLIBS_3DS)/lib -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz $(LIBS)
+endif
+# the version the updater compares with (1.1, or git describe for your own builds)
+VERSION ?= $(shell git -C $(TOPDIR) describe --tags --always --dirty 2>/dev/null | sed 's/^v//')
+export VERSION
 CTRULIB  ?= $(DEVKITPRO)/libctru
 LIBDIRS  := $(CTRULIB)
 
@@ -104,8 +116,6 @@ CIA_SYSMODEEXT := Legacy
 else
 $(error CIA_MEM must be 124 or 96 (got '$(CIA_MEM)'))
 endif
-# release: version for the zip name (default: the git tag/commit, e.g. v1.0 -> 1.0)
-VERSION ?= $(shell git -C $(TOPDIR) describe --tags --always --dirty 2>/dev/null | sed 's/^v//')
 .PHONY: release
 cia: $(BUILD)
 	@sed -e 's/^\(  SystemMode  *: \).*/\1$(CIA_SYSMODE)/' -e 's/^\(  SystemModeExt  *: \).*/\1$(CIA_SYSMODEEXT)/' \
@@ -126,6 +136,7 @@ cia: $(BUILD)
 # Prebuilt release zip for players (docs/RELEASING.md): builds the .3dsx and the .cia (3D banner, flat fallback,
 # always the silent banner sound) and packs dist/Sims3DS-<VERSION>.zip with tools/release/make_release.sh.
 release:
+	@[ -n "$(HAVE_CURL)" ] || { echo "release: libcurl missing, players would never hear of updates: sudo dkp-pacman -S 3ds-curl 3ds-mbedtls"; exit 1; }
 	@[ -n "$(VERSION)" ] || { echo "release: set VERSION=1.0 (or tag the commit)"; exit 1; }
 	@$(MAKE) --no-print-directory cia BANNER_AUDIO=$(TOPDIR)/banner3d/banner_silence.wav CIA_MEM=$(CIA_MEM) BANNER3D=$(BANNER3D)
 	@bash $(TOPDIR)/../../../tools/release/make_release.sh --package-only --version "$(VERSION)" \
@@ -134,5 +145,11 @@ else
 DEPENDS := $(OFILES:.o=.d)
 $(OUTPUT).3dsx : $(OUTPUT).elf $(OUTPUT).smdh
 $(OUTPUT).elf  : $(OFILES)
+# rebuilt when the version changes
+.PHONY: FORCE
+version.stamp: FORCE
+	@echo '$(VERSION)' | cmp -s - $@ || echo '$(VERSION)' > $@
+Updater.o: CXXFLAGS += -DSIMS_VERSION='"$(VERSION)"'
+Updater.o: version.stamp
 -include $(DEPENDS)
 endif

@@ -92,7 +92,7 @@ void GameOptions::Draw(Canvas& c, const Rect& r, const std::function<void(const 
         if (g_Check.Width > 0) DrawFrame(c, g_Check, 6, disabled ? (on ? 5 : 4) : (on ? 2 : 0), cx, cy);
         else { c.StrokeRect(cx + 1, cy + 1, 12, 12, RGBA(200, 220, 255)); if (on) c.FillRect(cx + 4, cy + 4, 6, 6, RGBA(0, 255, 255)); }
         // FIX(sims) #2: translated labels are longer: smaller font, then cut, inside their column
-        int room = (cx < r.X + r.W / 2 - 10 ? r.X + r.W / 2 : r.Right()) - cx - 19;
+        int room = (id != "gopt_updates" && cx < r.X + r.W / 2 - 10 ? r.X + r.W / 2 : r.Right()) - cx - 19;
         TS1Size fs = TextW(TS1Size::S10, label) <= room ? TS1Size::S10 : TS1Size::S9;
         Text(c, fs, cx + 17, cy + (fs == TS1Size::S10 ? 1 : 2), Fit(fs, label, room), disabled ? RGBA(120, 130, 170) : RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
         if (!disabled) hit(Rect(cx - 2, cy - 2, 17 + TextW(TS1Size::S10, label) + 4, 18), id);
@@ -140,22 +140,23 @@ void GameOptions::Draw(Canvas& c, const Rect& r, const std::function<void(const 
     } else {
         check(r.X + 6, py, T.Get(145, 56, "Auto-Centering"), st.AutoCentering, "gopt_autocenter", false);
         check(col2, py, T.Get(145, 59, "Free Will"), st.FreeWill, "gopt_freewill", false);
-        check(r.X + 6, py + 18, T.Get(145, 62, "Edge Scrolling"), st.EdgeScrolling, "gopt_edgescroll", false);
-        check(col2, py + 18, T.Get(145, 72, "Quick Tips"), st.QuickTips, "gopt_quicktips", false);
-        check(r.X + 6, py + 36, T.Get(145, 75, "Auto Snapshot"), st.AutoSnapshot, "gopt_snapshot", false);
-        check(col2, py + 36, T.Get(145, 78, "Live PIP"), st.LivePIP, "gopt_pip", false);
+        check(r.X + 6, py + 15, T.Get(145, 62, "Edge Scrolling"), st.EdgeScrolling, "gopt_edgescroll", false);
+        check(col2, py + 15, T.Get(145, 72, "Quick Tips"), st.QuickTips, "gopt_quicktips", false);
+        check(r.X + 6, py + 30, T.Get(145, 75, "Auto Snapshot"), st.AutoSnapshot, "gopt_snapshot", false);
+        check(col2, py + 30, T.Get(145, 78, "Live PIP"), st.LivePIP, "gopt_pip", false);
         // TS1(sims): how much the family's Sims act on their own (0 = wait for orders .. 3 = full free will)
         { // FIX(sims) #2: the language (tap = the next one)
             std::string name;
             for (auto& l : Language::All()) if (l.Code == st.Language) name = l.Code ? std::string(l.Name) : Language::Tr("Automatic");
             std::string label = Language::Tr("Language");
-            Text(c, TS1Size::S10, r.X + 6, py + 77, label, RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
-            Rect br(r.X + 104, py + 74, 110, 17);
+            Text(c, TS1Size::S10, r.X + 6, py + 64, label, RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
+            Rect br(r.X + 104, py + 61, 110, 17);
             c.FillRoundRect(br, 5, RGBA(20, 50, 140)); c.StrokeRoundRect(br.X, br.Y, br.W, br.H, 5, RGBA(120, 150, 230));
             TextCentered(c, TS1Size::S10, Rect(br.X, br.Y + 2, br.W, 14), name, RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
             hit(br, "gopt_lang");
         }
-        radios(r.X + 6, py + 57, Language::Tr("Autonomy"), st.FreeWill ? st.AutonomyLevel : 0, 4, "gopt_autonomy", { "0", "1", "2", "3" });
+        check(r.X + 6, py + 79, Language::Tr("Look for updates"), st.CheckUpdates, "gopt_updates", false); // ADDED(sims)
+        radios(r.X + 6, py + 46, Language::Tr("Autonomy"), st.FreeWill ? st.AutonomyLevel : 0, 4, "gopt_autonomy", { "0", "1", "2", "3" });
     }
 }
 
@@ -193,6 +194,11 @@ bool GameOptions::Tap(const std::string& id, int) {
         while (i < all.size() && all[i].Code != st.Language) i++;
         st.Language = all[(i + 1) % all.size()].Code;
         Help = Language::Tr("Language") + "\n" + Language::Tr("The language changes when you start the game again."); HelpTime = 6000;
+        Changed();
+    }
+    else if (id == "gopt_updates") {
+        st.CheckUpdates = !st.CheckUpdates;
+        Help = Language::Tr("Look for updates") + "\n" + Language::Tr("At the start, over Wi-Fi. You are always asked first."); HelpTime = 6000;
         Changed();
     }
     else if (id == "gopt_autocenter") { st.AutoCentering = !st.AutoCentering; help(56); Changed(); }

@@ -45,6 +45,7 @@ struct FrontSettings {
     // TS1(sims): 3DS
     bool PlayIntro = true;
     int LastNeighbourhood = 0;
+    bool CheckUpdates = true;                    // ADDED(sims): look for a new version at the start
     bool LanguageAsked = false;                  // FIX(sims) #2: the player has seen "Choose your language"
     int Language = 0;                            // FIX(sims) #2: 0 = the console's language, else STRLangCode
 

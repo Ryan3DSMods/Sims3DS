@@ -29,6 +29,7 @@
 
 namespace simapp { namespace front { class FrontEnd; class FrontDialog; class SimDialogView; class SaveOverlay; } }
 
+namespace simapp { namespace update { class Updater; struct Info; } }
 namespace FSO { namespace SimAntics { class VMEntity; } }
 
 namespace simapp {
@@ -51,6 +52,7 @@ public:
         int SystemLanguage = -1;       // FIX(sims) #2: the console's language (CFG_Language; -1 = unknown)
         bool SkipIntro = false;        // no EA intro (host scripts)
         bool AskLanguage = true;       // FIX(sims) #2: offer the languages at the first start
+        update::Updater* Updates = nullptr; // ADDED(sims): looks for a new release (app/update/Update.h); none = never
         // TS1(sims): loading diagnostics (front/AppFlow.cpp InstallLoadHooks)
         bool LogSteps = false;                 // print a timestamped line per loading step (3DS: log.txt, flushed)
         std::function<std::string()> MemInfo;  // platform memory summary for those lines ("heap 12.3 MB free ...")
@@ -120,6 +122,11 @@ private:
     std::string OptionsFile() const { return (_Cfg.SaveRoot.empty() ? _Cfg.DataRoot + "/Saves" : _Cfg.SaveRoot) + "/sims_options.txt"; }
     bool FrontBoot();
     void FrontFrame(const AppInput& in, double dtMs);
+    // ADDED(sims): "There is a new version" over the neighbourhood, once per start
+    std::unique_ptr<front::FrontDialog> _UpdateDialog;
+    bool _UpdateAsked = false;
+    void UpdateFrame();
+    void RunUpdate(const update::Info& info);
     bool LotFlow(const AppInput& in);
     void FinishLeave(bool save, bool quit);
     // expansion-pack travel (VMTS1Travel) + the TS1 dialog view (front/AppFlow.cpp, front/SimDialogView.h)

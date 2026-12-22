@@ -6,6 +6,7 @@
 // sims app — see App.h
 #include "app/Language.h"
 #include "app/App.h"
+#include "app/update/Update.h"
 #include "files/LoadProgress.h"
 #include <new>
 #include "audio/GameAudio.h"
@@ -177,6 +178,12 @@ void App::LanguageFrame(const AppInput& in) {
 
 bool App::FinishInit() {
     _Str.Load(_Cfg.DataRoot + "/GameData");
+    { // ADDED(sims): the look for a new version runs while the game loads
+        front::FrontSettings st;
+        st.Load(OptionsFile());
+        if (_Cfg.Updates && st.CheckUpdates) _Cfg.Updates->StartCheck();
+        else _UpdateAsked = true;
+    }
     // the front end: EA intro, loading screen (the content boots behind it), neighbourhood (front/AppFlow.cpp)
     return FrontBoot();
 }

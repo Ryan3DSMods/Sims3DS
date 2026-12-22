@@ -47,6 +47,7 @@ void FrontSettings::Load(const std::string& path) {
         else if (k == "PlayIntro") PlayIntro = v != 0;
         else if (k == "LastNeighbourhood") LastNeighbourhood = v;
         else if (k == "Language") Language = v;
+        else if (k == "CheckUpdates") CheckUpdates = v != 0;
         else if (k == "LanguageAsked") LanguageAsked = v != 0;
     }
     fclose(f);
@@ -59,7 +60,7 @@ void FrontSettings::Save(const std::string& path) const {
     fprintf(f, "Shadows=%d\nLighting=%d\nInterfaceEffects=%d\nTerrainDetail=%d\nCharacterDetail=%d\n", Shadows, Lighting, InterfaceEffects, TerrainDetail, CharacterDetail);
     fprintf(f, "SoundVolume=%d\nMusicVolume=%d\nVoxVolume=%d\n", SoundVolume, MusicVolume, VoxVolume);
     fprintf(f, "AutoCentering=%d\nFreeWill=%d\nEdgeScrolling=%d\nQuickTips=%d\nAutoSnapshot=%d\nLivePIP=%d\nAutonomyLevel=%d\n", AutoCentering, FreeWill, EdgeScrolling, QuickTips, AutoSnapshot, LivePIP, AutonomyLevel);
-    fprintf(f, "PlayIntro=%d\nLastNeighbourhood=%d\nLanguage=%d\nLanguageAsked=%d\n", PlayIntro, LastNeighbourhood, Language, LanguageAsked);
+    fprintf(f, "PlayIntro=%d\nLastNeighbourhood=%d\nLanguage=%d\nLanguageAsked=%d\nCheckUpdates=%d\n", PlayIntro, LastNeighbourhood, Language, LanguageAsked, CheckUpdates);
     FSO::Files::SafeFile::EndWrite(path, f);
 }
 

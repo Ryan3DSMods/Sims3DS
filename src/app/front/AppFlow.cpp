@@ -13,6 +13,9 @@
 #include "files/SafeFile.h" // FIX(sims) SAVE
 #include "app/ui/PersonArt.h"
 #include "app/App.h"
+#include "app/Theme.h"
+#include "app/Language.h"
+#include "app/update/Update.h"
 #include "app/Font.h"
 #include "app/front/FrontAudio.h"
 #include "app/front/FrontEnd.h"
@@ -428,8 +431,60 @@ void App::LoadProgressFrame(const std::string& text, float fraction) {
     Present();
 }
 
+// ADDED(sims): the question and its answer; the neighbourhood behind it gets no input.
+void App::UpdateFrame() {
+    if (_UpdateAsked || !_Cfg.Updates || _Front->CurrentState() != front::FrontEnd::State::Neighbourhood) return;
+    std::string txt;
+    if (!_Cfg.Updates->CheckDone(txt)) return;
+    _UpdateAsked = true;
+    update::Info info;
+    std::string have = _Cfg.Updates->CurrentVersion();
+    if (!info.Parse(txt) || !update::IsNewer(info.Version, have)) return;
+    char kb[16]; snprintf(kb, sizeof kb, "%.1f MB", info.Size / 1048576.0);
+    _UpdateDialog.reset(new front::FrontDialog());
+    _UpdateDialog->Show(Language::Tr("There is a new version"),
+        Language::Tr("Yours: ") + have + "\n" + Language::Tr("New: ") + info.Version + "  (" + kb + ")\n" + Language::Tr("Your homes and saves stay as they are."),
+        { Language::Tr("Download now"), Language::Tr("Later") }, [this, info](int b) { if (b == 0) RunUpdate(info); });
+}
+
+void App::RunUpdate(const update::Info& info) {
+    auto screen = [&](const std::string& what, float f, bool cancel) {
+        StatusScreen(Language::Tr("There is a new version"), what);
+        Rect bar(40, 104, BOT_W - 80, 14);
+        Bottom.FillRoundRect(bar, 6, RGBA(10, 20, 60));
+        Bottom.FillRoundRect(Rect(bar.X, bar.Y, std::max(12, (int)(bar.W * f)), bar.H), 6, RGBA(90, 200, 255));
+        if (cancel) DrawTextCentered(Bottom, FontId::Small, Rect(0, 128, BOT_W, 14), Language::Tr("B: cancel"), theme::Text);
+        if (Present) Present();
+    };
+    std::vector<uint8_t> file;
+    std::string error;
+    auto step = [&](const char* what, bool cancel) { return [&, what, cancel](float f) { screen(Language::Tr(what), f, cancel); return true; }; };
+    bool ok = _Cfg.Updates->Download(info, file, step("Downloading...", true));
+    if (!ok) error = Language::Tr("The download did not finish. Nothing was changed.");
+    else if (!update::Verify(info, file)) error = Language::Tr("The download was damaged. Nothing was changed.");
+    else if (!_Cfg.Updates->Install(file, step("Installing... do not turn off the console.", false), error))
+        error = Language::Tr("The new version could not be installed.") + "\n" + error;
+    _UpdateDialog.reset(new front::FrontDialog());
+    if (error.empty()) {
+        Log += "update: installed " + info.Version + "\n";
+        _UpdateDialog->Show(Language::Tr("The new version is installed"), Language::Tr("The game now starts again."), { "OK" },
+                            [this](int) { _Cfg.Updates->RestartOnExit(); QuitRequested = true; });
+    } else {
+        Log += "update: " + error + "\n";
+        _UpdateDialog->Show(Language::Tr("There is a new version"), error, { "OK" }, nullptr);
+    }
+}
+
 void App::FrontFrame(const AppInput& in, double dtMs) {
-    _Front->Frame(in, dtMs, Top, Bottom);
+    UpdateFrame();
+    bool asking = _UpdateDialog && _UpdateDialog->Open;
+    _Front->Frame(asking ? AppInput() : in, dtMs, Top, Bottom);
+    if (asking) {
+        auto shown = std::move(_UpdateDialog); // its answer can put up the next dialog
+        shown->Update(in);
+        if (shown->Open) { shown->Draw(Bottom); _UpdateDialog = std::move(shown); }
+        return;
+    }
     if (!_Front->Log.empty()) { Log += _Front->Log; _Front->Log.clear(); }
     if (_Front->QuitRequested) { QuitRequested = true; return; }
     if (_Front->RequestedLot >= 0) {

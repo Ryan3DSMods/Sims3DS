@@ -41,6 +41,7 @@
 #include "app/buy/UIBuyMode.h"
 #include "app/buy/UICatalog.h"
 #include "app/App.h"
+#include "app/update/Update.h"
 #include <algorithm>
 #include "files/formats/iff/chunks/NGBH.h"
 #include "simantics/model/VMSetToNextCache.h"
@@ -278,6 +279,29 @@ int main(int argc, char** argv) {
     Host h;
     h.out = argv[3];
     App::Config cfg;
+    // ADDED(sims): SIM3DS_UPDATE=<folder with update.txt and sims.cia> plays the website; the "install" writes installed.cia there
+    struct FolderUpdater : update::Updater {
+        std::string Dir;
+        static std::vector<uint8_t> Load(const std::string& p) {
+            std::vector<uint8_t> d;
+            if (FILE* f = fopen(p.c_str(), "rb")) { int c; while ((c = fgetc(f)) != EOF) d.push_back((uint8_t)c); fclose(f); }
+            return d;
+        }
+        std::string CurrentVersion() override { const char* v = getenv("SIM3DS_VERSION"); return v ? v : "1.0"; }
+        void StartCheck() override { printf("[update] check started\n"); }
+        bool CheckDone(std::string& t) override { auto d = Load(Dir + "/update.txt"); t.assign(d.begin(), d.end()); return true; }
+        bool Download(const update::Info&, std::vector<uint8_t>& f, const Progress& p) override { p(0.6f); f = Load(Dir + "/sims.cia"); return !f.empty(); }
+        bool Install(const std::vector<uint8_t>& d, const Progress& p, std::string&) override {
+            p(0.5f);
+            FILE* f = fopen((Dir + "/installed.cia").c_str(), "wb");
+            bool ok = f && fwrite(d.data(), 1, d.size(), f) == d.size();
+            if (f) fclose(f);
+            return ok;
+        }
+        void RestartOnExit() override { printf("[update] restart asked\n"); }
+    };
+    static FolderUpdater folderUpdater;
+    if (const char* u = getenv("SIM3DS_UPDATE")) { folderUpdater.Dir = u; cfg.Updates = &folderUpdater; }
     cfg.DataRoot = argv[1];
     cfg.CacheDir = argv[2];
     cfg.ScrollBuffer = 64;

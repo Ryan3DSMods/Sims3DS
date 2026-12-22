@@ -38,6 +38,9 @@ jobs:
           unzip -q rel/Sims3DS-*.zip -d rel/x
           cp rel/x/cia/sims.cia rel/x/3ds/sims/sims.3dsx rel/x/3ds/sims/README-on-SD.txt web/dist/
           echo "${TAG#v}" > web/dist/version.txt
+          # read by the game at its start (src/app/update/Update.h)
+          printf 'version=%s\nsize=%s\nsha256=%s\n' "${TAG#v}" "$(stat -c%s web/dist/sims.cia)" \
+            "$(sha256sum web/dist/sims.cia | cut -c1-64)" > web/dist/update.txt
           ls -la web/dist
 
       - uses: actions/configure-pages@v5
