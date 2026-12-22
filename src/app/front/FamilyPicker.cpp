@@ -129,7 +129,11 @@ void FamilyPicker::DrawBottom(Canvas& c) {
     auto& T = FrontStrings::Get();
     if (_Bkg.Width > 0) c.Blit(_Bkg.Px.data(), _Bkg.Width, _Bkg.Height, 0, 0, false);
     else c.GradientV(0, 0, c.Width, c.Height, RGBA(10, 30, 120), RGBA(5, 10, 60));
-    Text(c, TS1Size::S12, 12, 7, ImportMode ? T.Get(151, 6, "Import Family") : T.Get(128, 8, "SELECT A FAMILY"), RGBA(255, 255, 255), RGBA(0, 0, 40, 200));
+    { // FIX(sims): longer words (EEN FAMILIE SELECTEREN) ran into the column heads at x 232
+        std::string head = ImportMode ? T.Get(151, 6, "Import Family") : T.Get(128, 8, "SELECT A FAMILY");
+        bool wide = TextW(TS1Size::S12, head) > 216;
+        Text(c, wide ? TS1Size::S10 : TS1Size::S12, 12, wide ? 9 : 7, Fit(wide ? TS1Size::S10 : TS1Size::S12, head, 216), RGBA(255, 255, 255), RGBA(0, 0, 40, 200));
+    }
     int n = (int)_List.size();
     if (n == 0 && ImportMode) {
         TextCentered(c, TS1Size::S10, Rect(8, 90, 288, 14), "No family files (.FAM) found.", RGBA(200, 220, 255));
@@ -187,7 +191,8 @@ void FamilyPicker::DrawTop(Canvas& top) {
     title = title.substr(0, title.find('\n'));
     Text(top, TS1Size::S20, p.X + 14, p.Y + 10, title, RGBA(255, 216, 96), RGBA(0, 0, 30, 220));
     std::string money = T.Get(128, 10, "Net Worth") + ": " + Simoleons(f->Budget) + "     " + T.Get(128, 11, "Family Friends") + ": " + std::to_string(f->Friends);
-    Text(top, TS1Size::S11, p.X + 16, p.Y + 38, money, RGBA(170, 210, 255), RGBA(0, 0, 30, 200));
+    bool wideMoney = TextW(TS1Size::S11, money) > p.W - 30; // FIX(sims): "Vrienden van de familie: 0" ran off the panel
+    Text(top, wideMoney ? TS1Size::S9 : TS1Size::S11, p.X + 16, p.Y + 38, Fit(wideMoney ? TS1Size::S9 : TS1Size::S11, money, p.W - 30), RGBA(170, 210, 255), RGBA(0, 0, 30, 200));
     // FIX(sims) QA2: the lot text below the members ("If you buy this lot, the family will have $9,500 to spend to build
     // a ...") was cut after 6 lines: wrap it first, keep up to 8 lines (ellipsis beyond) and leave the members that much room.
     std::vector<std::string> lotLines;
@@ -223,7 +228,7 @@ void FamilyPicker::DrawTop(Canvas& top) {
         }
         Text(top, TS1Size::S12, fx, yy, m.FirstName, RGBA(255, 255, 255), RGBA(0, 0, 30, 200));
         int nx = fx + 4 + TextW(TS1Size::S12, m.FirstName);
-        Text(top, TS1Size::S9, nx, yy + 3, m.Child ? "(child)" : "(adult)", RGBA(140, 170, 220));
+        Text(top, TS1Size::S9, nx, yy + 3, "(" + (m.Child ? T.Get(130, 1, "Child") : T.Get(130, 0, "Adult")) + ")", RGBA(140, 170, 220));
         if (perRow == 1 && !m.Bio.empty())
             Text(top, TS1Size::S9, fx, yy + 15, Fit(TS1Size::S9, m.Bio, colW - (fx - x) - 10), RGBA(180, 200, 235));
     }
