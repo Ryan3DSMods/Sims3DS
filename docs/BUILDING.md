@@ -113,7 +113,7 @@ otherwise run [DSP1](https://github.com/zoogie/DSP1) once.
 
 ## 5. Install and run
 
-- **CIA (recommended):** FBI → SD → `sims.cia` → *Install CIA*. Start **sims3ds** from the HOME Menu.
+- **CIA (recommended):** FBI → SD → `sims.cia` → *Install CIA*. Start **Sims Complete Collection** from the HOME Menu.
 - **.3dsx:** start a game you own while holding **R** (title takeover) to open the Homebrew Launcher with the full
   application memory, then pick sims3ds. Starting it from the Homebrew Launcher *app* or the album applet gives too
   little memory.

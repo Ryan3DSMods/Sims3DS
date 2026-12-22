@@ -118,7 +118,8 @@ No game files are included. You need your own copy of The Sims Complete Collecti
 
 3. On the 3DS: FBI > SD > cia > sims.cia > Install CIA.
 
-4. Start "sims3ds" from the HOME Menu. The first start takes 1-2 minutes.
+4. Start "Sims Complete Collection" from the HOME Menu.
+   The first start takes 1-2 minutes.
 
 Tip: close the game with START > Quit (pressing HOME while playing can crash
 the HOME Menu - being investigated).

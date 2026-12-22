@@ -82,6 +82,6 @@ fi
 AUDIO="${BANNER_AUDIO:-$HERE/banner_sound.wav}"
 [ -f "$AUDIO" ] || AUDIO="$HERE/banner_silence.wav"
 bannertool makebanner -ci "$OUT/banner3d.cgfx" -a "$AUDIO" -o "$OUT/banner.bnr"
-bannertool makesmdh -s "sims3ds" -l "Sims 1 3DS (unofficial) - needs your own game data" -p "sims3ds contributors" \
+bannertool makesmdh -s "Sims Complete Collection" -l "Sims Complete Collection" -p "sims3ds contributors" \
     -i "${ICON_PNG:-$PLAT/icon.png}" -f "$SMDH_FLAGS" -o "$OUT/sims_cia.smdh"
 echo "make_banner3d: OK -> $OUT/banner.bnr (audio $(basename "$AUDIO")) + $OUT/sims_cia.smdh (flags $SMDH_FLAGS)"

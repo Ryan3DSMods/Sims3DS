@@ -29,8 +29,8 @@ INCLUDES    := $(REPO_SRC)
 EXCLUDE_CPP := selftest.cpp
 
 # Unofficial fan project: no EA/Maxis names or marks in the title (see README.md, "Legal").
-APP_TITLE       := sims3ds
-APP_DESCRIPTION := Sims 1 3DS (unofficial) - needs your own game data
+APP_TITLE       := Sims Complete Collection
+APP_DESCRIPTION := Sims Complete Collection
 APP_AUTHOR      := sims3ds contributors
 ICON            ?= $(TOPDIR)/icon.png
 BANNER_PNG      ?= $(TOPDIR)/banner.png

@@ -131,7 +131,7 @@
       const ol = add(box, 'ol', '');
       add(ol, 'li', 'Eject the card safely, put it back and turn the 3DS on.');
       add(ol, 'li', 'Open FBI, then SD, cia, sims.cia, and choose "Install CIA".');
-      add(ol, 'li', 'Start sims3ds from the HOME Menu.');
+      add(ol, 'li', 'Start Sims Complete Collection from the HOME Menu.');
       add(box, 'p', 'Do you start the game from the Homebrew Launcher? Then you can skip FBI: it is already updated.').className = 'hint';
       box.hidden = false;
       $('uRun').hidden = true;

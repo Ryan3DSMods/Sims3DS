@@ -68,7 +68,7 @@ Or do it with the download:
    either your installed The Sims folder (e.g. `C:\Program Files (x86)\Maxis\The Sims`) or a folder with images of
    your own four discs. It fills the `3ds/sims` folder of the unzipped download with the game data (10–30 minutes).
 3. **Copy to the SD card:** copy the `3ds` and `cia` folders from the unzipped download to the root of your SD card.
-4. **Install and play:** on the 3DS open **FBI** → *SD* → `cia` → `sims.cia` → *Install CIA*. Start **sims3ds** from
+4. **Install and play:** on the 3DS open **FBI** → *SD* → `cia` → `sims.cia` → *Install CIA*. Start **Sims Complete Collection** from
    the HOME Menu. The very first start takes 1–2 minutes (it prepares your save files); after that it starts in seconds.
 
 Disc images only: the extractor also needs **unshield** — on a Mac it offers to install it for you (with
