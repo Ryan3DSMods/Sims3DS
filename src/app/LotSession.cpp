@@ -187,8 +187,8 @@ bool LotSession::Load(int houseNumber, int viewW, int viewH, int scrollBuffer, s
     auto& wl = arch->Walls[0];
     for (int y = 0; y < arch->Height; y++) for (int x = 0; x < arch->Width; x++)
         if ((int)wl[(size_t)(y * arch->Width + x)].Segments != 0) { minX = std::min(minX, x); minY = std::min(minY, y); maxX = std::max(maxX, x); maxY = std::max(maxY, y); }
-    if (maxX >= 0) st.CenterTile(st::Vector2((minX + maxX + 1) / 2.0f, (minY + maxY + 1) / 2.0f));
-    else st.CenterTile(st::Vector2(arch->Width / 2.0f, arch->Height / 2.0f));
+    if (maxX >= 0) LookAt((minX + maxX + 1) / 2.0f, (minY + maxY + 1) / 2.0f);
+    else LookAt(arch->Width / 2.0f, arch->Height / 2.0f);
     UpdateCutaway();
 
     if (!Family.empty()) Select(0);
@@ -214,6 +214,41 @@ void LotSession::Select(int index) {
 int LotSession::IndexOfFamily(VMEntity* e) const {
     for (size_t i = 0; i < Family.size(); i++) if (Family[i] == e) return (int)i;
     return -1;
+}
+
+void LotSession::RemoveFamilySim(VMAvatar* av) {
+    int idx = IndexOfFamily(av);
+    if (idx >= 0) {
+        // what the Sim learned since the last save is kept (skills, job, personality live in the neighbour record)
+        Engine::Utils::VMTS1Neighbourhood::SavePersistentData(av);
+        Away.push_back((uint32_t)av->Object->OBJ->GUID);
+        Family.erase(Family.begin() + idx);
+        if (Selected >= (int)Family.size()) Selected = (int)Family.size() - 1;
+        else if (Selected > idx) Selected--;
+        if (Selected >= 0) Select(Selected);
+    }
+    av->Delete(true, _VM->Context);
+}
+
+bool LotSession::ReturnFamilySim(size_t awayIndex) {
+    using Hood = Engine::Utils::VMTS1Neighbourhood;
+    if (awayIndex >= Away.size() || !_VM) return false;
+    uint32_t guid = Away[awayIndex];
+    auto group = _Ctx->CreateObjectInstance(guid, LotTilePos::OUT_OF_WORLD, Direction::WEST, true);
+    auto av = group != nullptr && !group->Objects.empty() ? dynamic_cast<VMAvatar*>(group->Objects[0]) : nullptr;
+    if (av == nullptr) return false;
+    VMTS1FamilyLoader loader(_VM.get());
+    using Model::VMPersonDataVariable;
+    av->SetPersonData((VMPersonDataVariable)Hood::PD_FAMILY_NUMBER, _VM->GetGlobalValue(Hood::GLOBAL_CURRENT_FAMILY));
+    av->SetPersonData(VMPersonDataVariable::PersonType, 0); // a resident
+    if (!loader.PlaceNear(av, loader.FindArrivalPoint())) { av->Delete(true, _Ctx.get()); return false; }
+    using M = Model::VMMotive;
+    for (auto m : { M::Hunger, M::Comfort, M::Hygiene, M::Bladder, M::Energy, M::Fun, M::Social }) av->SetMotiveData(m, 100);
+    Away.erase(Away.begin() + (long)awayIndex);
+    Family.push_back(av);
+    Select((int)Family.size() - 1);
+    CenterOn(av);
+    return true;
 }
 
 void LotSession::Update(int n) {
@@ -348,10 +383,23 @@ void LotSession::ScrollScreen(float dxPx, float dyPx) {
     _World->Scroll(st::Vector2(dxPx / unitX, dyPx / unitY));
 }
 
+// FIX(sims): raised ground is drawn higher on the screen: centre on where the tile is drawn, not on its place on flat
+// ground (on a hill, "centre on the Sim" and the first view of the house looked at the lawn below it).
+void LotSession::LookAt(float x, float y) {
+    auto& st = _World->State;
+    float lift = 0;
+    if (auto bp = st.AltitudeBlueprint) {
+        // pixels per unit of altitude, as WorldSpace::GetTileAtPosWithScroll
+        lift = (st.Zoom() == WorldZoom::Near ? 230.0f : st.Zoom() == WorldZoom::Medium ? 115.0f : 57.5f) * bp->InterpAltitude(st::Vector3(x, y, 0)) / 2.95f;
+    }
+    auto d = st.WorldSpace.GetTileFromScreen(st::Vector2(0, -lift));
+    st.CenterTile(st::Vector2(x + d.X, y + d.Y));
+}
+
 void LotSession::CenterOn(VMEntity* e) {
     if (e == nullptr || e->Position() == LotTilePos::OUT_OF_WORLD) return;
     auto p = e->Position();
-    _World->State.CenterTile(st::Vector2(p.x / 16.0f, p.y / 16.0f));
+    LookAt(p.x / 16.0f, p.y / 16.0f);
     if (p.Level != _World->State.Level()) { _World->State.Level(p.Level); UpdateCutaway(); }
 }
 

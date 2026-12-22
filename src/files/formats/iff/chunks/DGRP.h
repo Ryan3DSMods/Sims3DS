@@ -16,7 +16,8 @@ class DGRP;
 enum class DGRPSpriteFlags : uint32_t
 {
     Flip = 0x1,
-    AllowCache = 0x4
+    // FIX(sims) #9: 0x4 = self-lit, not "allow cache": the game sets it on TV screens, aquariums, fires, spell effects
+    Luminous = 0x4
 };
 FSO_FLAGS_ENUM(DGRPSpriteFlags)
 

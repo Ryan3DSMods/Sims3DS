@@ -134,6 +134,20 @@ bool UICheatConsole::ExecuteOne(const std::string& cheat, std::vector<std::strin
     if (a.empty()) return false;
     std::string name = a[0];
     a.erase(a.begin());
+    // FIX(sims) #6: "move objects on", "moveobjects on", "set hour 12": the underscore is awkward on the console's keyboard
+    {
+        static const char* names[] = { "set_hour", "move_objects", "map_edit", "tile_info", "route_balloons", "draw_routes", "preview_anims",
+                                       "draw_all_frames", "draw_floorable", "sim_speed", "grow_grass", "water_tool" };
+        auto squeeze = [](const std::string& s) { std::string r; for (char ch : s) if (ch != '_' && ch != '-') r += ch; return r; };
+        std::string joined;
+        for (size_t words = 0; words <= std::min<size_t>(a.size(), 2); words++) {
+            joined = squeeze(name);
+            for (size_t i = 0; i < words; i++) joined += squeeze(a[i]);
+            bool hit = false;
+            for (auto n : names) if (joined == squeeze(n)) { name = n; hit = true; break; }
+            if (hit) { a.erase(a.begin(), a.begin() + (long)words); break; }
+        }
+    }
     auto& C = CheatState::Get();
     VM* vm = S ? S->VM() : nullptr;
 

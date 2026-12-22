@@ -96,6 +96,15 @@ void UIObjectHolder::MoveSelected(st::Vector2 pos, int8_t level) {
         }
     }
 
+    // FIX(sims) #6: a Sim: the ghost is only a tile marker, which fits anywhere; what counts is whether the Sim does
+    // (dropped on a wall or a solid object, the Sim silently stayed where it was)
+    if (Holding->IsSim && status == VMPlacementError::Success) {
+        if (auto av = vm->GetObjectById(Holding->MoveTarget)) {
+            auto where = LotTilePos::FromBigTile((int16_t)std::floor(pos.X), (int16_t)std::floor(pos.Y), World->State.Level());
+            if (!(where == av->Position())) status = av->PositionValid(where, Holding->Dir, vm->Context).Status;
+        }
+    }
+
     if (status != VMPlacementError::Success) {
         Holding->Group->ChangePosition(LotTilePos::OUT_OF_WORLD, Holding->Dir, vm->Context);
         Holding->Group->SetVisualPosition(st::Vector3(std::floor(pos.X), std::floor(pos.Y),
@@ -303,13 +312,14 @@ bool UIObjectHolder::PickUpSim(VMAvatar* av, int x, int y) {
     auto ghost = vm->Context->CreateObjectInstance(TILE_CURSOR_GUID, LotTilePos::OUT_OF_WORLD, Direction::NORTH, true, true);
     if (ghost == nullptr || ghost->Objects.empty()) return false;
     SetSelected(ghost, 0, 0);
-    Holding->Dir = av->Direction();
+    // FIX(sims) #6: Sims face eight ways, the tile marker (and the rotate button) knows four: it was invisible on a diagonal
+    Holding->Dir = ((int)av->Direction() & 0xAA) ? (Direction)((int)av->Direction() >> 1) : av->Direction();
     Holding->CanDelete = true;
     Holding->Forced = true;
     Holding->IsSim = true;
     Holding->MoveTarget = av->ObjectID;
-    auto tile = World->State.WorldSpace.GetTileAtPosWithScroll(st::Vector2((float)x, (float)y));
-    Holding->TilePosOffset = st::Vector2(pos.TileX() - tile.X + 0.5f, pos.TileY() - tile.Y + 0.5f);
+    (void)x; (void)y; // FIX(sims) #6: no grab offset: Sims are tapped on the head, two tiles from their feet; the next tap is the tile they go to
+    Holding->TilePosOffset = st::Vector2(0, 0);
     Holding->TilePos = st::Vector2(pos.TileX() + 0.5f, pos.TileY() + 0.5f);
     if (OnPickup) OnPickup(*Holding);
     return true;
@@ -393,14 +403,7 @@ bool UIObjectHolder::DeleteObject(int16_t ObjectID, bool CleanupAll) {
     VMEntity* obj = vm->GetObjectById(ObjectID);
     if (obj == nullptr) return false;
     if (auto av = dynamic_cast<VMAvatar*>(obj)) { // TS1(sims): move_objects: the Sim leaves the lot (not the family)
-        int idx = Session->IndexOfFamily(av);
-        if (idx >= 0) {
-            Session->Family.erase(Session->Family.begin() + idx);
-            if (Session->Selected >= (int)Session->Family.size()) Session->Selected = (int)Session->Family.size() - 1;
-            else if (Session->Selected > idx) Session->Selected--;
-            if (Session->Selected >= 0) Session->Select(Session->Selected);
-        }
-        av->Delete(true, vm->Context);
+        Session->RemoveFamilySim(av); // FIX(sims) #6
         return true;
     }
     int refund = SaleValue(obj);

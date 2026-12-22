@@ -134,7 +134,7 @@ void UIBuyMode::DrawHoldToolbar(LotScreen* L, Canvas& c, const Rect& r, bool can
     Rect sr(x + 132, y, 60, 30);
     c.FillRoundRect(sr, 6, bought ? RGBA(150, 40, 30) : RGBA(70, 50, 90));
     c.StrokeRoundRect(sr.X, sr.Y, sr.W, sr.H, 6, RGBA(255, 160, 140));
-    DrawTextCentered(c, FontId::Bold, sr, bought ? "Sell" : "Cancel", RGBA(255, 255, 255));
+    DrawTextCentered(c, FontId::Bold, sr, !bought ? "Cancel" : H.Holding->IsSim ? "Remove" : "Sell", RGBA(255, 255, 255));
     L->Hit(sr, "hold_sell");
     Rect cr(x + 196, y, r.Right() - x - 200, 30);
     if (bought) {
@@ -151,7 +151,9 @@ void UIBuyMode::DrawHoldToolbar(LotScreen* L, Canvas& c, const Rect& r, bool can
             col = RGBA(255, 110, 90);
         } else if (bought) {
             auto obj = L->S->VM()->GetObjectById(H.Holding->MoveTarget);
-            status = "Sells for " + UIUCP::Money(H.SaleValue(obj));
+            // FIX(sims) #6: a Sim is not sold
+            if (H.Holding->IsSim) status = ToLatin1(obj->ToString()) + ": tap a tile, then Place";
+            else status = "Sells for " + UIUCP::Money(H.SaleValue(obj));
         } else {
             status = UIUCP::Money(H.Holding->Price) + "  -  tap again or A to buy";
         }

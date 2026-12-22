@@ -66,6 +66,11 @@ public:
     FSO::SimAntics::VMAvatar* SelectedSim();
     void Select(int index);
     int IndexOfFamily(FSO::SimAntics::VMEntity* e) const;
+    /// FIX(sims) #6: members taken off the lot with move_objects (GUIDs). Their portrait stays, dimmed; tapping it brings
+    /// the Sim back at the mailbox, reset and with fresh motives, as in the original.
+    std::vector<uint32_t> Away;
+    void RemoveFamilySim(FSO::SimAntics::VMAvatar* av);
+    bool ReturnFamilySim(size_t awayIndex);
 
     // ---- simulation ----
     /// Runs n VM updates (VM::Update alternates a tick and a fractional-animation step).
@@ -94,6 +99,7 @@ public:
     void Zoom(int dir);         // +1 = closer
     void ChangeLevel(int dir);
     void ScrollScreen(float dxPx, float dyPx); // moves the view by screen pixels
+    void LookAt(float tileX, float tileY);
     void CenterOn(FSO::SimAntics::VMEntity* e);
     int WallsMode = 0;          // 0 cutaway (TS1 default "walls cutaway"), 1 walls down, 2 walls up, 3 walls up + roof (TS1 "Roof" view)
     void SetWallsMode(int mode);

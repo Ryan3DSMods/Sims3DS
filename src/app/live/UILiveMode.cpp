@@ -63,6 +63,11 @@ std::string UILiveMode::CursorArt() const { return _CursorArt; }
 
 bool UILiveMode::Tap(const std::string& id) {
     auto& s = *L->S;
+    if (id.rfind("away", 0) == 0) { // FIX(sims) #6
+        bool ok = s.ReturnFamilySim((size_t)atoi(id.c_str() + 4));
+        simaudio::GameAudio::Get().PlayUI(ok ? "ui_click" : "ui_error");
+        return true;
+    }
     if (id.rfind("sim", 0) == 0) {
         int i = atoi(id.c_str() + 3);
         if (i == s.Selected) s.CenterOn(s.SelectedSim()); // TS1: clicking the selected portrait centres the view
@@ -135,12 +140,23 @@ void UILiveMode::DrawPips(Canvas& c, int x, int y, int v, int pipW, int pipH, ui
 
 void UILiveMode::DrawPortraits(Canvas& c, const Rect& r) {
     auto& s = *L->S;
-    int n = (int)s.Family.size();
-    if (n == 0) {
+    int n = (int)s.Family.size(), away = (int)s.Away.size();
+    if (n + away == 0) {
         DrawText(c, FontId::Small, r.X + 4, r.Y + 9, GameText::Get().UI(133, 0, "No one lives here!"), theme::Text);
         return;
     }
-    int w = std::min(30, (r.W - 2) / n);
+    int w = std::min(30, (r.W - 2) / (n + away));
+    for (int i = 0; i < away; i++) { // FIX(sims) #6: taken off the lot: dimmed, tap = back
+        Rect pr(r.X + (n + i) * w, r.Y, w - 2, r.H);
+        c.FillRect(pr, RGBA(0, 0, 40));
+        if (auto face = PersonArt::Face(s.Away[(size_t)i], 0)) c.BlitScaled(face->Px.data(), face->Width, face->Height, Rect(pr.X + 1, pr.Y + 1, pr.W - 2, pr.H - 2), false);
+        c.Dim(pr.X, pr.Y, pr.W, pr.H, 150);
+        c.StrokeRect(pr.X, pr.Y, pr.W, pr.H, RGBA(70, 80, 160));
+        int mx = pr.X + pr.W / 2, my = pr.Y + pr.H / 2; // "+"
+        c.FillRect(mx - 5, my - 1, 11, 3, theme::TextBright); c.FillRect(mx - 1, my - 5, 3, 11, theme::TextBright);
+        char id[16]; snprintf(id, sizeof id, "away%d", i);
+        L->Hit(pr, id);
+    }
     for (int i = 0; i < n; i++) {
         auto sim = s.Family[(size_t)i];
         Rect pr(r.X + i * w, r.Y, w - 2, r.H);

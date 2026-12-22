@@ -107,7 +107,9 @@ void DGRPRenderer::ValidateSprite(WorldState& world) {
             // NOTE: faithful to C#: tile-space (x, y, z) * 3 is used directly as a world position, i.e. the tile y
             // offset lands in world Y (height) and z in world Z (depth axis) - unlike WorldSpace.GetWorldFromTile.
             sprite.WorldPosition = centerRelative * 3.0f;
-            sprite.Room = ((dgrpSprite->Flags & DGRPSpriteFlags::Flip) > 0 && Room != 65534 && Room != 65533) ? (uint16_t)65535 : Room;
+            // FIX(sims) #9: only self-lit sprites ignore the room light. Mirrored ones did (Flip was tested), so half of the
+            // windows, doors and furniture stayed at full brightness at night.
+            sprite.Room = ((dgrpSprite->Flags & DGRPSpriteFlags::Luminous) > 0 && Room != 65534 && Room != 65533) ? (uint16_t)65535 : Room;
         }
         if (Items.empty()) Bounding = st::Rectangle();
         else Bounding = st::Rectangle(minX, minY, maxX - minX, maxY - minY);
