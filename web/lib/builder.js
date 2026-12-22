@@ -20,6 +20,14 @@ export const GROUP_MAP = {
   Downloads: 'Downloads', Music_ALL_Recursive: 'Music', SoundData_SimsSounds: 'SoundData', UIGraphics: 'UIGraphics',
   UserData: 'UserData', UserData2: 'UserData2',
 };
+// Files of the original install that sims3ds never reads and that Chrome / Edge refuse to create in a picked folder
+// ("Name is not allowed": the browser blocks file types it lists as dangerous, on Windows also .ini and .cfg). The
+// Complete Collection has GameData/stalk.ini and a few .bat / .exe tools in UserData/Web_Templates. (issues #3, #4)
+export function isUnneeded(path) {
+  const name = path.split('/').pop().toLowerCase();
+  return /\.(ini|cfg|inf|manifest|local|lnk|url|scf|reg|exe|dll|com|scr|bat|cmd|msi|vbs)$/.test(name) || name === 'thumbs.db' || name === '.ds_store';
+}
+
 export function groupTarget(name) {
   if (Object.prototype.hasOwnProperty.call(GROUP_MAP, name)) return GROUP_MAP[name];
   if (name.startsWith('Template')) return name;
@@ -101,7 +109,7 @@ export async function buildFromDiscs(inputs, sink, opts) {
         const buf = new Uint8Array(f.size);
         feeder.request(f.lba * 2048, f.size, async (c, off) => { buf.set(c, off); }, async () => {
           model = parseHeader(buf);
-          plan = planExtraction(model, groupTarget);
+          plan = planExtraction(model, groupTarget, isUnneeded);
           extractor = new CabExtractor(model, plan, sink, {
             inflateRaw: opts.inflateRaw, makeHash: opts.makeHash,
             onFileDone: (k, targets) => { filesDone += targets.length; },
@@ -175,7 +183,7 @@ export async function buildFromCabFiles(files, sink, opts) {
   const hdrFile = byName.get('data1.hdr');
   if (!hdrFile) throw new Error('data1.hdr was not found');
   const model = parseHeader(await hdrFile.read(0, hdrFile.size));
-  const plan = planExtraction(model, groupTarget);
+  const plan = planExtraction(model, groupTarget, isUnneeded);
   let filesDone = 0;
   const ex = new CabExtractor(model, plan, sink, { inflateRaw: opts.inflateRaw, makeHash: opts.makeHash,
     onFileDone: (k, t) => { filesDone += t.length; } });
@@ -233,8 +241,7 @@ export async function buildFromInstall(files, sink, opts) {
     if (!target && top.startsWith('template')) target = parts[0];
     if (!target) continue;
     if (parts.some((p) => p.toLowerCase() === 'saves')) continue;
-    const name = parts[parts.length - 1].toLowerCase();
-    if (name.endsWith('.exe') || name.endsWith('.dll') || name === 'thumbs.db' || name === '.ds_store') continue;
+    if (isUnneeded(rel)) continue;
     plan.push({ f, path: [target, ...parts.slice(1)].join('/') });
   }
   if (!plan.some((p) => p.path.toLowerCase() === 'userdata/neighborhood.iff')) throw new Error('UserData/Neighborhood.iff is missing in this folder');

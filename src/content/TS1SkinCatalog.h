@@ -34,8 +34,12 @@ public:
     static int Find(const std::vector<CASOutfit>& list, const CASOutfit& o);
     /// Equivalent outfit of another skin tone (same number and name, e.g. c001malgt_ross -> c001madrk_ross).
     static int FindSameStyle(const std::vector<CASOutfit>& list, const CASOutfit& o);
-    /// Removes an entry whose mesh could not be loaded (the preview found it broken).
-    void MarkBroken(const CASOutfit& o);
+    /// Remembers an entry whose mesh could not be loaded (the preview found it broken). FIX(sims) #11: the entry stays in
+    /// its list and is skipped; erasing it while browsing shifted every later number and showed the same skin twice.
+    void MarkBroken(const CASOutfit& o) { _Broken.insert(o.Texture); }
+    bool IsBroken(const CASOutfit& o) const { return _Broken.count(o.Texture) != 0; }
+    /// First usable index from i (wrapped into the list) in the direction of step (+1 / -1), -1 if every entry is broken.
+    int Usable(const std::vector<CASOutfit>& list, int i, int step) const;
 
     size_t HeadCount() const;
     size_t BodyCount() const;
@@ -43,6 +47,7 @@ public:
 private:
     static int Key(CASAge a, CASGender g, CASSkin s) { return (int)a * 6 + (int)g * 3 + (int)s; }
     bool _Built = false;
+    std::set<std::string> _Broken;
     mutable std::vector<CASOutfit> _Heads[12], _Bodies[12];
 };
 

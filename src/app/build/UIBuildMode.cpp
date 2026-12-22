@@ -139,12 +139,13 @@ void UIBuildMode::Refresh() {
         sub("cpanel/Build/PoolToolIcon.bmp", "cpanel/Build/PopupPool.BMP", "Shared/cursors/water.cur", 133, 0, "Pool Tool", 65535);
         if (UIGraphics::Get().Image("cpanel/HDBuild/WaterToolIcon.bmp"))      // Hot Date water tool (ponds)
             sub("cpanel/HDBuild/WaterToolIcon.bmp", "cpanel/HDBuild/PopupWaterTool.bmp", "Shared/cursors/water.cur", 133, 1, "Water Tool", 65534);
+        Current = cat.ByBuildType(7); // FIX(sims) #10: ladder, diving board, slide (Vacation)
     } else if (CurrentTool == Tool::Roof) {
         static const char* pitchArt[4] = { "cpanel/Build/roofshallow.bmp", "cpanel/Build/roofmedium.bmp", "cpanel/Build/roofsteep.bmp", "cpanel/Build/roofflat.bmp" };
         static const char* pitchName[4] = { "Shallow Roof", "Medium Roof", "Steep Roof", "Flat Roof" };
         for (int i = 0; i < 4; i++) { SubTool t; t.Art = pitchArt[i]; t.Popup = "cpanel/Build/popuproofpitch.bmp"; t.Name = pitchName[i]; t.Id = i; SubTools.push_back(t); }
-        // the roof is only drawn with walls up (TS1 shows it while the roof tool is open)
-        if (L->S->WallsMode != 2) L->S->SetWallsMode(2);
+        // the roof is only drawn in the roof view (TS1 shows it while the roof tool is open)
+        if (L->S->WallsMode != 3) L->S->SetWallsMode(3);
         _RoofPage = 0;
     }
     Page = 0;
@@ -225,7 +226,7 @@ void UIBuildMode::SetRoof(float pitch, int style) {
     uint32_t st = style < 0 ? arch->RoofStyle : (uint32_t)style;
     arch->SetRoof(pitch, st);
     arch->RoofUserSet = true;
-    if (L->S->WallsMode != 2) L->S->SetWallsMode(2);
+    if (L->S->WallsMode != 3) L->S->SetWallsMode(3);
     if (L->Log) { char b[96]; snprintf(b, sizeof b, "build: roof pitch %.2f style %u\n", pitch, st); *L->Log += b; }
 }
 
@@ -398,6 +399,8 @@ void UIBuildMode::Draw(Canvas& c, const Rect& a) {
     } else if (CurrentTool == Tool::Terrain || CurrentTool == Tool::Pool) {
         DrawSubTools(c, grid);
         _Pages = 1;
+        if (!Current.empty()) // pool equipment under the pool / water tools
+            _Pages = UIBuyMode::DrawCatalogPage(L, c, Rect(grid.X, grid.Y + 92, grid.W, 46), Current, Page, Selection, "bitem", L->S->Budget());
     } else if (CurrentTool == Tool::Roof) {
         DrawRoofPanel(c, grid);
         _Pages = 1;

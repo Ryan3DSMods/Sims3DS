@@ -75,7 +75,7 @@ function cleanName(s) {
 // Which files go where. groupTarget(name) -> output folder or null (skip). Mirrors the Python extractor:
 // unshield extracts every group into <group>/<dir>/<file>, then the groups are merged in sorted name order into
 // their target folders (later groups overwrite, folder names match case-insensitively).
-export function planExtraction(model, groupTarget) {
+export function planExtraction(model, groupTarget, unneeded = () => false) {
   const order = model.groups.map((g, i) => ({ g, i })).filter(({ g }) => groupTarget(g.name))
     .sort((a, b) => (a.g.name < b.g.name ? -1 : a.g.name > b.g.name ? 1 : 0));
   const dirCase = new Map();                 // lower-case dir path -> first spelling
@@ -98,6 +98,7 @@ export function planExtraction(model, groupTarget) {
         acc = fixed.join('/');
       }
       const path = acc + '/' + cleanName(f.name);
+      if (unneeded(path)) continue;
       byPath.set(path.toLowerCase(), { path, index: i });     // later group / later file wins
     }
   }

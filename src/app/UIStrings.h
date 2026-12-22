@@ -21,7 +21,7 @@ public:
     // the labels the app uses
     std::string Motive(int i) const;   // 0..7 in panel order: Hunger Comfort Hygiene Bladder / Energy Fun Social Room
     std::string Speed(int i) const;    // 0 pause, 1 normal, 2 high, 3 ultra
-    std::string Walls(int mode) const; // 0 cutaway, 1 down, 2 up
+    std::string Walls(int mode) const; // 0 cutaway, 1 down, 2 up, 3 roof
     bool Loaded() const { return !Strings.empty(); }
 
 private:

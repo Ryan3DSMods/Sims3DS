@@ -145,12 +145,13 @@ int CASCatalog::FindSameStyle(const std::vector<CASOutfit>& list, const CASOutfi
     return -1;
 }
 
-void CASCatalog::MarkBroken(const CASOutfit& o) {
-    for (auto* lists : { _Heads, _Bodies })
-        for (int k = 0; k < 12; k++) {
-            auto& v = lists[k];
-            v.erase(std::remove(v.begin(), v.end(), o), v.end());
-        }
+int CASCatalog::Usable(const std::vector<CASOutfit>& list, int i, int step) const {
+    int n = (int)list.size();
+    if (n == 0) return -1;
+    i = ((i % n) + n) % n;
+    step = step < 0 ? n - 1 : 1;
+    for (int k = 0; k < n; k++, i = (i + step) % n) if (!IsBroken(list[(size_t)i])) return i;
+    return -1;
 }
 
 size_t CASCatalog::HeadCount() const { size_t n = 0; for (auto& v : _Heads) n += v.size(); return n; }

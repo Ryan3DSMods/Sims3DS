@@ -32,7 +32,9 @@ function dirSink(root) {
     async openFile(path) {
       const i = path.lastIndexOf('/');
       const dir = await getDir(i < 0 ? '' : path.slice(0, i));
-      const fh = await dir.getFileHandle(path.slice(i + 1), { create: true });
+      let fh;
+      try { fh = await dir.getFileHandle(path.slice(i + 1), { create: true }); }
+      catch (e) { throw new Error('could not create "' + path + '" (' + (e && e.message ? e.message : e) + '). "Download one zip" does not have this limit.'); }
       const w = await fh.createWritable({ keepExistingData: false });
       return { write: (b) => w.write(b), close: () => w.close() };
     },

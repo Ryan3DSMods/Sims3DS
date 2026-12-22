@@ -33,13 +33,14 @@ void UIOptionsPanel::Draw(Canvas& c, const Rect& a) {
     L->DrawArtButton(c, Rect(x0 + 34, y, 30, 30), "cpanel/Buttons/rotright.bmp", 4, false, false, ">", "opt_rotr");
     L->DrawArtButton(c, Rect(x0 + 74, y, 30, 30), "cpanel/Buttons/zoomin.bmp", 4, false, false, "+", "opt_zin");
     L->DrawArtButton(c, Rect(x0 + 108, y, 30, 30), "cpanel/Buttons/zoomout.bmp", 4, false, false, "-", "opt_zout");
-    // walls: up / cutaway / down
-    static const char* wallArt[3] = { "cpanel/Buttons/dynacut.bmp", "cpanel/Buttons/nowall.bmp", "cpanel/Buttons/nocut.bmp" };
-    static const char* wallIds[3] = { "opt_walls0", "opt_walls1", "opt_walls2" };
+    // walls: roof / up / cutaway / down
+    static const char* wallArt[4] = { "cpanel/Buttons/dynacut.bmp", "cpanel/Buttons/nowall.bmp", "cpanel/Buttons/nocut.bmp", "cpanel/Buttons/LevRoof.bmp" };
+    static const char* wallIds[4] = { "opt_walls0", "opt_walls1", "opt_walls2", "opt_walls3" };
     int wx = x0 + 150;
-    for (int i = 0; i < 3; i++) {
-        int mode = (i == 0) ? 2 : (i == 1 ? 0 : 1); // left to right: up, cutaway, down (TS1 order)
-        L->DrawArtButton(c, Rect(wx + i * 36, y + 2, 32, 26), wallArt[mode], 4, s.WallsMode == mode, false, L->Str->Walls(mode), wallIds[mode]);
+    static const int order[4] = { 3, 2, 0, 1 }; // left to right: roof, up, cutaway, down (TS1 order)
+    for (int i = 0; i < 4; i++) {
+        int mode = order[i];
+        L->DrawArtButton(c, Rect(wx + i * 27, y + 2, 25, 26), wallArt[mode], 4, s.WallsMode == mode, false, L->Str->Walls(mode), wallIds[mode]);
     }
     y += 34;
     char wl[64]; snprintf(wl, sizeof wl, "%s", L->Str->Walls(s.WallsMode).c_str());
@@ -67,6 +68,7 @@ bool UIOptionsPanel::Tap(const std::string& id) {
     else if (id == "opt_walls0") s.SetWallsMode(0);
     else if (id == "opt_walls1") s.SetWallsMode(1);
     else if (id == "opt_walls2") s.SetWallsMode(2);
+    else if (id == "opt_walls3") s.SetWallsMode(3);
     else if (id == "walls") s.SetWallsMode(s.WallsMode + 1);
     else if (id == "opt_lev1" || id == "down") s.ChangeLevel(-1);
     else if (id == "opt_lev2" || id == "up") s.ChangeLevel(+1);

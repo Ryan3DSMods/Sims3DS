@@ -68,6 +68,7 @@ std::string UIStrings::Walls(int mode) const {
     switch (mode) {
         case 0: return Get(138, 8, "Walls Cutaway");
         case 1: return Get(138, 9, "Walls Down");
+        case 3: return Get(138, 2, "Roof");
         default: return Get(138, 7, "Walls Up");
     }
 }

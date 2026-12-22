@@ -132,7 +132,7 @@ private:
     void BeginEdit(int memberIndex);
     void FinishEdit();
     void CancelEdit();
-    void ApplyLook(bool resetIdle);
+    void ApplyLook(bool resetIdle, int headStep = 1, int bodyStep = 1);
     void SetAge(CASAge a);
     void SetGender(CASGender g);
     void SetSkin(CASSkin s);

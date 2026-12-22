@@ -95,7 +95,7 @@ public:
     void ChangeLevel(int dir);
     void ScrollScreen(float dxPx, float dyPx); // moves the view by screen pixels
     void CenterOn(FSO::SimAntics::VMEntity* e);
-    int WallsMode = 0;          // 0 cutaway (TS1 default "walls cutaway"), 1 walls down, 2 walls up
+    int WallsMode = 0;          // 0 cutaway (TS1 default "walls cutaway"), 1 walls down, 2 walls up, 3 walls up + roof (TS1 "Roof" view)
     void SetWallsMode(int mode);
     void UpdateCutaway();
     /// FreeSims UILotControl.Update "set cutaway around mouse": in walls-cutaway mode the walls in a 5x5 tile

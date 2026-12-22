@@ -499,6 +499,9 @@ Appearance* TS1BCFProvider::GetAppearance(const std::string& name) {
     auto bcf = GetBCF(it->second);
     if (bcf == nullptr) return nullptr;
     for (auto& skin : bcf->Appearances) if (Lower(skin->Name) == key) return skin.get();
+    // FIX(sims) #11: some shipped suits carry the skin tone in their name but not in their file name (C602FA_Hotwire.cmx
+    // holds "C602FAlgt_Hotwire"; Petrova, Sakura ...). They are looked up by file name: take the file's only suit.
+    if (bcf->Appearances.size() == 1 && it->second.compare(0, it->second.find('.'), key) == 0) return bcf->Appearances[0].get();
     return nullptr;
 }
 
@@ -540,7 +543,7 @@ Mesh* TS1BMFProvider::Get(const std::string& name) {
 
 Texture* TS1AvatarTextureProvider::Get(const std::string& name) {
     if (name.empty()) return nullptr;
-    auto key = Lower(name);
+    auto key = StripExt(name, ".bmp"); // FIX(sims) #11: Petrova's head mesh names its texture with the extension
     auto it = Cache.find(key);
     if (it != Cache.end()) return it->second.get();
     std::unique_ptr<Texture> tex;

@@ -147,19 +147,21 @@ void CASScreen::CancelEdit() {
     Log += "[cas] sim cancelled\n";
 }
 
-void CASScreen::ApplyLook(bool resetIdle) {
+// FIX(sims) #11: a skin whose mesh does not load is skipped in the direction the player is browsing (headStep / bodyStep)
+// and keeps its number, so the counter never jumps back and the total never changes.
+void CASScreen::ApplyLook(bool resetIdle, int headStep, int bodyStep) {
     for (int attempt = 0; attempt < 64; attempt++) {
         auto& heads = Heads();
         auto& bodies = Bodies();
-        if (heads.empty() || bodies.empty()) return;
-        _HeadIdx = ((_HeadIdx % (int)heads.size()) + (int)heads.size()) % (int)heads.size();
-        _BodyIdx = ((_BodyIdx % (int)bodies.size()) + (int)bodies.size()) % (int)bodies.size();
+        int h = _Catalog.Usable(heads, _HeadIdx, headStep), b = _Catalog.Usable(bodies, _BodyIdx, bodyStep);
+        if (h < 0 || b < 0) return;
+        _HeadIdx = h;
+        _BodyIdx = b;
         _Edit.Head = heads[(size_t)_HeadIdx];
         _Edit.Body = bodies[(size_t)_BodyIdx];
         bool headOk = true, bodyOk = true;
         _Preview.Set(_Edit, &headOk, &bodyOk);
         if (headOk && bodyOk) break;
-        // a skin whose mesh does not load (a texture without a usable mesh): drop it from the catalogue
         if (!headOk) { Log += "[cas] head mesh missing: " + _Edit.Head.Mesh + " (" + _Edit.Head.Texture + ")\n"; _Catalog.MarkBroken(_Edit.Head); }
         if (!bodyOk) { Log += "[cas] body mesh missing: " + _Edit.Body.Mesh + " (" + _Edit.Body.Texture + ")\n"; _Catalog.MarkBroken(_Edit.Body); }
     }
@@ -195,8 +197,8 @@ void CASScreen::SetSkin(CASSkin s) {
 // sounds: TS1 Create-A-Sim (UISounds: ui_cac_cyclehead / ui_cac_cycleparts / ui_cac_personpts, ui_click)
 static void CasSound(const char* evt) { simaudio::GameAudio::Get().PlayUI(evt); }
 
-void CASScreen::StepHead(int d) { _HeadIdx += d; ApplyLook(false); CasSound("ui_cac_cyclehead"); }
-void CASScreen::StepBody(int d) { _BodyIdx += d; ApplyLook(false); CasSound("ui_cac_cycleparts"); }
+void CASScreen::StepHead(int d) { _HeadIdx += d; ApplyLook(false, d, 1); CasSound("ui_cac_cyclehead"); }
+void CASScreen::StepBody(int d) { _BodyIdx += d; ApplyLook(false, 1, d); CasSound("ui_cac_cycleparts"); }
 
 void CASScreen::RandomLook() {
     _HeadIdx = Rand((int)Heads().size());

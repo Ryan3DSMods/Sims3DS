@@ -537,8 +537,8 @@ falls back to Theme.h shapes. Strings come from UIText.iff / Live.iff (`ui/GameT
 | `buy/UIObjectHolder` | UIObjectHolder.cs + VMNetBuy/Move/DeleteObjectCmd | ghost + Tile Cursor footprint, rotate, placement errors (STR# 137), buy / move / sell back (depreciation, full refund within the session) |
 | `build/UIBuildMode` | UIBuildMode.cs | TS1's twelve tools in the original order (UIText STR#139): Terrain, Water, Wall, Wallpaper, Stair, Fireplace, Plant, Floor, Door, Window, Roof, Hand (`toolBtn*.bmp`); sub-tools with the original art (`cpanel\Build\Terrain*Icon`, `PoolToolIcon`, Hot Date `TerrainGrassIcon` / `WaterToolIcon`, `roofshallow/medium/steep/flat`, roof patterns in `roofpatterntemplate`), Build.iff STR#128/#133 names, prices and texts with the `Popup*.bmp` pictures on the top screen, cursors SimsRaise/Lower/Level/water.cur |
 | `build/UITerrainTools` | FreeSO UITerrainRaiser / UITerrainFlatten / UIGrassPaint | raise / lower (tap or drag a rectangle of vertices, hold to keep raising, X inverts), level (drag), grass; vertex markers on the top screen |
-| Water tool | UIFloorPainter in pool mode | pools (65535) and Hot Date ponds (65534), drag to dig, Y = delete pool tiles only; ladders / diving boards are buy-mode objects |
-| Roof tool | FreeSO UIRoofer | pitch (0.4 / 0.6 / 1.0 / flat, TS1 HOUS) + style (GameData/Roofs/*.bmp), switches to walls up so the roof shows; saved into HOUS |
+| Water tool | UIFloorPainter in pool mode | pools (65535) and Hot Date ponds (65534), drag to dig, Y = delete pool tiles only; ladder, diving board and slide (OBJD BuildModeType 7) are listed under the tools |
+| Roof tool | FreeSO UIRoofer | pitch (0.4 / 0.6 / 1.0 / flat, TS1 HOUS) + style (GameData/Roofs/*.bmp), switches to the roof view (4th wall view, SELECT cycles) so the roof shows; saved into HOUS |
 | `build/UIWallPlacer`, `UIWallPainter`, `UIFloorPainter` | LotControls/*.cs | drag tools, simulated preview + cost tooltip, VMNetArchitectureCmd run locally (`LotSession::RunArchitecture`) |
 
 TS1 rules kept: time stops in buy/build/options mode; money is the family budget (VM globals 13/14,

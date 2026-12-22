@@ -355,7 +355,7 @@ void LotSession::CenterOn(VMEntity* e) {
     if (p.Level != _World->State.Level()) { _World->State.Level(p.Level); UpdateCutaway(); }
 }
 
-void LotSession::SetWallsMode(int mode) { WallsMode = mode % 3; UpdateCutaway(); }
+void LotSession::SetWallsMode(int mode) { WallsMode = mode % 4; UpdateCutaway(); }
 
 void LotSession::UpdateCutaway() {
     auto arch = _Ctx->Architecture();
@@ -373,13 +373,13 @@ void LotSession::UpdateCutaway() {
         Blueprint->Cutaway.assign((size_t)(arch->Width * arch->Height), false);
         st.DynamicCutaway = false;
     }
-    // HOOK(world roofs): TS1 shows the roof with walls up when the top story is in view (the original's "Roof"
-    // view); never with walls cutaway/down or while a lower story is selected.
+    // HOOK(world roofs): the roof is its own view, as in TS1 (LevRoof.bmp): walls up alone never shows it (issue #12);
+    // never while a lower story is selected.
     {
         int top = 1;
         for (int l = 1; l <= (int)arch->Floors.size(); l++)
             for (auto& f : arch->Floors[(size_t)(l - 1)]) if (f.Pattern != 0) { top = std::max(top, l); break; }
-        st.DrawRoofs = (WallsMode == 2) && st.Level() >= top;
+        st.DrawRoofs = (WallsMode == 3) && st.Level() >= top;
     }
     Blueprint->Damage.push_back(FSO::LotView::Model::BlueprintDamage(FSO::LotView::Model::BlueprintDamageType::WALL_CUT_CHANGED));
 }
