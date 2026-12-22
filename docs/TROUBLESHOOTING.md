@@ -8,8 +8,7 @@
 - **"Could not open file …" / "No objects found" / "No neighborhood found":** the data is not where the app looks.
   Check that `sdmc:/3ds/sims/GameData/Objects/Objects.far` and `sdmc:/3ds/sims/UserData/Neighborhood.iff` exist (not
   `sdmc:/3ds/sims/sims/...` or `sdmc:/3ds/sims/3ds/...`).
-- **HOME Menu crashes after pressing HOME in-game:** this happened in 1.0. Update to 1.1; if it still happens, please report it with
-  the crash dump, and quit with **START → Quit** until then.
+- **HOME Menu crashes after pressing HOME in-game:** fixed in 1.1; update the game.
 - **Crashes:** Luma3DS writes crash dumps to `sdmc:/luma/dumps/arm11/` (`crash_dump_*.dmp`). Please attach the dump
   and `log.txt` to a [GitHub issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
 - **No sound:** `sdmc:/3ds/dspfirm.cdc` is missing (made by the standard custom-firmware setup; otherwise run

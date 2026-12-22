@@ -65,8 +65,6 @@ The normal `sims.cia` only shows a message on these consoles.
 
 ## Known limitations (full list)
 
-- **Pressing HOME while the game is running** could crash the HOME Menu in 1.0. The game now closes every file and the SD card
-  first; returning to the game worked on a New 3DS, the regular 3DS is not tested. **START → Quit** is the safe way.
 - **First start takes 1–2 minutes**: the app copies the neighbourhoods into its own save area (~80 MB) and indexes
   every object archive once. Later starts take a few seconds. The caches can be prebuilt on a PC
   ([BUILDING.md](BUILDING.md#faster-first-start-prebuild-the-caches-on-a-pc)).

@@ -18,10 +18,9 @@ Menu at the start. Create-A-Sim froze after a few minutes in a test build; it co
 a quarter of the speed). Suspects fixed: the system keyboard (own keyboard now) and an unfair lock between the sound thread and
 the game. Not confirmed on the console yet.
 
-**Pressing HOME while the game is running** crashed the HOME Menu in 1.0 (an abort in the menu's own process; not the memory
+Fixed in 1.1: pressing HOME while the game is running crashed the HOME Menu (an abort in the menu's own process; not the memory
 mode, the 3D banner or the sound device). The game now closes every file and the SD card itself before the HOME Menu appears and
-reopens them on return (`OnAptEvent` in `src/platform/3ds/main.cpp`). On a New 3DS `log.txt` shows a clean return to the game; the
-regular 3DS is not tested. If it still happens, Luma3DS's crash dump (`sdmc:/luma/dumps/arm11`) shows where.
+reopens them on return (`OnAptEvent` in `src/platform/3ds/main.cpp`). Confirmed on the console.
 
 ## On the PC build of the same code (`Makefile.port`)
 
