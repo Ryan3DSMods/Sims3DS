@@ -133,15 +133,18 @@ void WallComponent::Draw(WorldState& world) {
         int off = 0;
         bool canCut = !(level < world.Level());
         GenerateWallData((*blueprint->Walls)[(size_t)(level - 1)], (*blueprint->WallsAt)[(size_t)(level - 1)], canCut);
+        DataLevel = canCut ? level : -1;
         auto rMap = blueprint->RoomMap[(size_t)(level - 1)];
         for (int16_t y = 0; y < blueprint->Height; y++) { //ill decide on a reasonable system for components when it's finished ok pls :(
             for (int16_t x = 0; x < blueprint->Height; x++) {
                 TileRoom = (rMap == nullptr) ? 1 : (*rMap)[(size_t)(x + y * blueprint->Width)];
                 auto comp = blueprint->GetWall(x, y, level);
                 if (comp.Segments != 0) {
-                    comp = RotateWall(rotation, comp, x, y, level);
                     st::Vector3 tilePosition(x, y, (level - 1) * 2.95f + blueprint->GetAltitude(x, y)); // TS1(sims): FreeSO altitude
-                    world._2D->OffsetPixel(world.WorldSpace.GetScreenFromTile(tilePosition));
+                    auto tilePx = world.WorldSpace.GetScreenFromTile(tilePosition);
+                    if (!world._2D->TileInClip(tilePx, world.WorldSpace)) { off++; continue; } // FIX(sims) SMOOTH
+                    comp = RotateWall(rotation, comp, x, y, level);
+                    world._2D->OffsetPixel(tilePx);
                     world._2D->OffsetTile(tilePosition);
                     auto myCuts = Cuts[(size_t)off];
 
@@ -701,6 +704,42 @@ void WallComponent::GenerateWallData(const std::vector<WallTile>& walls, const s
 }
 
 /// Walls Cutaway helper methods.
+// FIX(sims) SMOOTH: the tiles whose walls look different since the walls were last drawn (with the cut lastCut): another
+// cut or junction, or a wall end next to a tile that changed (the shape of its end cap depends on it).
+bool WallComponent::ChangedTiles(int8_t level, const std::vector<bool>& lastCut, std::vector<int32_t>& tiles) {
+    if (blueprint == nullptr || blueprint->Walls == nullptr || blueprint->WallsAt == nullptr) return false;
+    if (DataLevel != level || (size_t)(level - 1) >= blueprint->Walls->size()) return false;
+    auto cuts = Cuts;
+    auto up = UpJunctions, down = DownJunctions;
+    GenerateWallData((*blueprint->Walls)[(size_t)(level - 1)], (*blueprint->WallsAt)[(size_t)(level - 1)], true);
+    if (cuts.size() != Cuts.size() || lastCut.size() != Cuts.size()) return false;
+    int w = blueprint->Width, h = blueprint->Height;
+    auto segments = [&](int x, int y) { return x < 0 || y < 0 || x >= w || y >= h ? 0 : (int)blueprint->GetWall((int16_t)x, (int16_t)y, level).Segments; };
+    const int alongY = (int)WallSegments::TopLeft | (int)WallSegments::BottomRight, alongX = (int)WallSegments::TopRight | (int)WallSegments::BottomLeft;
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        size_t t = (size_t)(y * w + x);
+        bool changed = cuts[t].TLCut != Cuts[t].TLCut || cuts[t].TRCut != Cuts[t].TRCut || up[t] != UpJunctions[t] || down[t] != DownJunctions[t];
+        if (!changed) {
+            int s = segments(x, y);
+            if (s == 0) continue;
+            bool near = false;
+            for (int dy = -1; dy <= 1 && !near; dy++) for (int dx = -1; dx <= 1 && !near; dx++) {
+                int nx = x + dx, ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                size_t n = (size_t)(ny * w + nx);
+                near = lastCut[n] != blueprint->Cutaway[n];
+            }
+            if (!near) continue;
+            bool end = s >= 16; // diagonal walls
+            if (s & alongY) end = end || !(segments(x, y - 1) & alongY) || !(segments(x, y + 1) & alongY);
+            if (s & alongX) end = end || !(segments(x - 1, y) & alongX) || !(segments(x + 1, y) & alongX);
+            changed = end;
+        }
+        if (changed) tiles.push_back((int32_t)t);
+    }
+    return true;
+}
+
 bool WallComponent::WallsDownAt(int x, int y) const {
     auto& cuts = blueprint->Cutaway;
     int idx = y * blueprint->Width + x;

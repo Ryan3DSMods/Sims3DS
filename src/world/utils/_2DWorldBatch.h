@@ -30,6 +30,7 @@
 
 namespace FSO { namespace Files { namespace Formats { namespace IFF { namespace Chunks { class SPRFrame; class SPR2Frame; } } } } }
 
+namespace FSO { namespace LotView { class WorldSpace; }}
 namespace FSO { namespace LotView { namespace Utils {
 
 class _2DWorldBatch {
@@ -48,6 +49,9 @@ public:
     void SetScroll(const st::Vector2& scroll) { Scroll = scroll; }
     st::Vector2 GetScroll() const { return Scroll; }
     void OffsetPixel(const st::Vector2& pxOffset) { PxOffset = pxOffset; }
+    /// FIX(sims) SMOOTH: can a wall or floor sprite of the tile at pxOffset (up to a tile next to it, too) touch the clip
+    /// rectangle of the target? Generous: RenderSprite clips exactly.
+    bool TileInClip(const st::Vector2& pxOffset, const WorldSpace& ws) const;
     void OffsetTile(const st::Vector3& tileOffset);
     void SetObjID(int16_t obj) { ObjectID = obj; }
 
@@ -59,7 +63,7 @@ public:
     void Pause() { End(); }
     void Resume() { Begin(WorldCamera_); }
     /// Processes the accumulated draw commands and paints Target.
-    void End();
+    void End(const std::vector<st::Rectangle>* clips = nullptr); // FIX(sims) SMOOTH: clips: painted once per rect of the target
 
     st::Rectangle GetSpriteListBounds();
 

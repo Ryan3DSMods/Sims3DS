@@ -16,16 +16,62 @@
 
 namespace FSO { namespace LotView {
 
+/// FIX(sims) SMOOTH: a plane of pixels that can be scrolled without copying it. It lives inside a slightly larger block;
+/// Shift moves where the picture starts, and only when that runs out of room is it copied to the other end of the block
+/// (with Slack = 0 it is a plain vector). What scrolls in holds rubbish until the caller draws it.
+template <typename T> class PixelPlane {
+public:
+    PixelPlane() {}
+    PixelPlane(const PixelPlane& o) { *this = o; }
+    PixelPlane& operator=(const PixelPlane& o) {
+        if (this != &o) { Store = o.Store; N = o.N; Slack = o.Slack; Phase = o.Phase; P = Store.data() + (o.P - o.Store.data()); }
+        return *this;
+    }
+    T& operator[](size_t i) { return P[i]; }
+    const T& operator[](size_t i) const { return P[i]; }
+    T* data() { return P; }
+    const T* data() const { return P; }
+    T* begin() { return P; }
+    T* end() { return P + N; }
+    const T* begin() const { return P; }
+    const T* end() const { return P + N; }
+    size_t size() const { return N; }
+    bool empty() const { return N == 0; }
+    void assign(size_t n, T v) {
+        Store.assign(n + (n ? Slack : 0), v);
+        N = n;
+        P = Store.data() + (n ? Slack * Phase / 16 : 0);
+    }
+    void clear() { Store.clear(); N = 0; P = nullptr; }
+    void shrink_to_fit() { Store.shrink_to_fit(); }
+    /// Extra elements for Shift; phase (0..16) = where the picture starts, so that several planes are not copied in the
+    /// same frame. Takes effect at the next assign.
+    void SetSlack(size_t elements, int phase) { Slack = elements; Phase = (size_t)phase; }
+    /// new[i + by] = old[i]
+    void Shift(ptrdiff_t by) {
+        ptrdiff_t at = (P - Store.data()) - by, room = (ptrdiff_t)(Store.size() - N);
+        if (at >= 0 && at <= room) { P = Store.data() + at; return; }
+        T* to = Store.data() + (by > 0 ? room : 0); // most room in the direction we are going
+        ptrdiff_t n = (ptrdiff_t)N - (by > 0 ? by : -by);
+        if (n > 0) std::memmove(to + (by > 0 ? by : 0), P + (by > 0 ? 0 : -by), (size_t)n * sizeof(T));
+        P = to;
+    }
+private:
+    std::vector<T> Store;
+    T* P = nullptr;
+    size_t N = 0, Slack = 0, Phase = 0;
+};
+
 class Framebuffer {
 public:
     int32_t Width = 0;
     int32_t Height = 0;
-    std::vector<uint32_t> Color;
-    std::vector<float> Depth;
+    PixelPlane<uint32_t> Color;
+    PixelPlane<float> Depth;
     /// FSO_CPP (deferred room light): when non-empty (same size as Color), the rasterizers write unlit colour and the
     /// room id of each pixel here; the light is applied when the layer is composited (World2D), so a lighting change
     /// (time of day, a lamp switched) only re-composites instead of re-rendering every sprite.
-    std::vector<uint16_t> Room;
+    PixelPlane<uint16_t> Room;
     /// Room id for pixels lit by the outside colour (terrain, roofs).
     static const uint16_t OUTSIDE_LIGHT_ROOM = 65532;
     /// Clip rectangle for the rasterizers (_2DWorldBatch sprites, TriangleRaster), exclusive max. World2D uses it to

@@ -20,6 +20,14 @@ using FSO::Files::Formats::IFF::Chunks::SPR2Frame;
 
 _2DWorldBatch::_2DWorldBatch() {}
 
+bool _2DWorldBatch::TileInClip(const st::Vector2& pxOffset, const WorldSpace& ws) const {
+    // a full redraw goes over everything: it also unpacks the pictures (SD card) before they scroll into view
+    if (Target == nullptr || (Target->ClipX1 == 0x7FFFFFFF && Target->ClipY1 == 0x7FFFFFFF)) return true;
+    float x = pxOffset.X - Scroll.X, y = pxOffset.Y - Scroll.Y, w = ws.TilePxWidth, h = ws.TilePxHeight;
+    return x + ws.CadgeWidth + 2 * w >= (float)std::max<int32_t>(0, Target->ClipX0) && x - 2 * w < (float)std::min(Target->Width, Target->ClipX1) &&
+           y + ws.CadgeHeight + 2 * h >= (float)std::max<int32_t>(0, Target->ClipY0) && y - 2 * h < (float)std::min(Target->Height, Target->ClipY1);
+}
+
 void _2DWorldBatch::OffsetTile(const st::Vector3& tileOffset) {
     this->TileOffset = tileOffset;
     this->WorldOffset = WorldSpace::GetWorldFromTile(tileOffset);
@@ -84,16 +92,17 @@ st::Vector3 _2DWorldBatch::BackOffForRot(WorldRotation rot) {
     return st::Vector3(0, 0, 0);
 }
 
-void _2DWorldBatch::End() {
+void _2DWorldBatch::End(const std::vector<st::Rectangle>* clips) {
     SpritesDrawn = 0;
     if (WorldCamera_ == nullptr || Target == nullptr) { for (auto& l : Sprites) l.clear(); return; }
     // C# draw order inside one sprite group: NO_DEPTH, Z_BUFFER, WALL, RESTORE_DEPTH (scroll buffers are
     // composited by World2D directly, see World2D.cpp).
     static const int order[3] = { (int)_2DBatchRenderMode::NO_DEPTH, (int)_2DBatchRenderMode::Z_BUFFER, (int)_2DBatchRenderMode::WALL };
-    for (int m : order) {
-        for (auto spr : Sprites[m]) RenderSprite(spr);
-        SpritesDrawn += (int32_t)Sprites[m].size();
+    for (size_t c = 0; c < (clips ? clips->size() : 1); c++) {
+        if (clips) { auto& r = (*clips)[c]; Target->SetClip(r.X, r.Y, r.X + r.Width, r.Y + r.Height); }
+        for (int m : order) for (auto spr : Sprites[m]) RenderSprite(spr);
     }
+    for (int m : order) SpritesDrawn += (int32_t)Sprites[m].size();
     for (auto& l : Sprites) l.clear();
 }
 

@@ -44,6 +44,13 @@ public:
 
     /// The linear part of GetRotationMatrix()'s z row: viewZ = x*ZX + y*ZY + z*ZZ (XNA row-vector convention).
     void GetDepthBasis(float& zx, float& zy, float& zz) const {
+        // FIX(sims) SMOOTH: four sines / cosines for every grass vertex and sprite, always of the same four angles
+        struct Basis { float X[4], Y[4], Z[4]; Basis() { for (int i = 0; i < 4; i++) Compute((WorldRotation)i, X[i], Y[i], Z[i]); } };
+        static const Basis basis;
+        int r = (int)Rotation & 3;
+        zx = basis.X[r]; zy = basis.Y[r]; zz = basis.Z[r];
+    }
+    static void Compute(WorldRotation Rotation, float& zx, float& zy, float& zz) {
         const double deg = M_PI / 180.0;
         double ry = RotationYDegrees(Rotation) * deg, rx = 30.0 * deg;
         // RotationY: x' = x cos + z sin ; z' = -x sin + z cos.  RotationX: z'' = y sin(rx) + z' cos(rx)

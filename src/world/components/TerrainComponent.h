@@ -74,6 +74,13 @@ private:
     void GenerateGrassStates();
     void GenerateBlades();
     float StateAt(int x, int y) const;
+    /// FIX(sims) SMOOTH: the mesh without the scroll. Scrolling draws narrow strips of the lawn; only a turn, a zoom or a
+    /// change of the ground makes it anew.
+    std::vector<Utils::RasterVertex> Mesh;
+    bool MeshValid = false;
+    int MeshRotation = -1;
+    float MeshTile = 0, MeshLight[3] = { 0, 0, 0 };
+    st::Rectangle MeshArea;
 };
 
 }}}

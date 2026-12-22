@@ -67,11 +67,13 @@ public:
     std::unordered_map<uint16_t, FSO::Content::WallStyle*> WallStyleCache;
 
     void Draw(WorldState& world) override;
+    bool ChangedTiles(int8_t level, const std::vector<bool>& lastCut, std::vector<int32_t>& tiles);
 
 private:
     std::vector<uint8_t> UpJunctions;   // JunctionFlags
     std::vector<uint8_t> DownJunctions; // JunctionFlags
     std::vector<WallCuts> Cuts;
+    int DataLevel = -1; // FIX(sims) SMOOTH: the level (the top one shown) the three lists above are of
     std::vector<Utils::Texture2D>* WallZBuffers = nullptr;
     uint32_t TileRoom = 0;
 

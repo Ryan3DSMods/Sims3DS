@@ -61,6 +61,7 @@ void TerrainComponent::SetTS1HouseNumber(int32_t houseNumber) {
 }
 
 void TerrainComponent::UpdateLotType() {
+    MeshValid = false;
     int index = (int)LightType;
     LightGreen = LotTypeGrassInfo::LightGreen[index];
     DarkGreen = LotTypeGrassInfo::DarkGreen[index];
@@ -78,12 +79,14 @@ void TerrainComponent::SetGrassState(const std::vector<uint8_t>& grass, int32_t 
     GrassState = grass;
     GrassWidth = width;
     TerrainDirty = true;
+    MeshValid = false;
 }
 
 void TerrainComponent::SetHeights(const std::vector<float>& heights, int32_t width) {
     Heights = heights;
     HeightWidth = width;
     TerrainDirty = true;
+    MeshValid = false;
 }
 
 float TerrainComponent::GetElevationPoint(int x, int y) const {
@@ -198,14 +201,21 @@ void TerrainComponent::DrawInto(WorldState& world, Framebuffer& target) {
     int x0 = Area.Left(), y0 = Area.Top(), x1 = std::min(Area.Right(), Blueprint->Width), y1 = std::min(Area.Bottom(), Blueprint->Height);
     if (x1 <= x0 || y1 <= y0) return;
     int vw = x1 - x0 + 1;
-    std::vector<RasterVertex> verts((size_t)(vw * (y1 - y0 + 1)));
-    for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+    st::Rectangle area(x0, y0, x1 - x0, y1 - y0);
+    bool same = MeshValid && MeshRotation == (int)world.Rotation() && MeshTile == ws.TilePxWidth && MeshLight[0] == lr &&
+                MeshLight[1] == lg && MeshLight[2] == lb && MeshArea.X == area.X && MeshArea.Y == area.Y &&
+                MeshArea.Width == area.Width && MeshArea.Height == area.Height;
+    auto& verts = Mesh;
+    if (!same) verts.resize((size_t)(vw * (y1 - y0 + 1)));
+    MeshValid = true; MeshRotation = (int)world.Rotation(); MeshTile = ws.TilePxWidth; MeshArea = area;
+    MeshLight[0] = lr; MeshLight[1] = lg; MeshLight[2] = lb;
+    if (!same) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
         // the colour of a vertex blends the lawn state of the tiles around it (C# GrassState per vertex)
         float state = (StateAt(x - 1, y - 1) + StateAt(x, y - 1) + StateAt(x - 1, y) + StateAt(x, y)) * 0.25f;
         st::Vector3 p((float)x, (float)y, GetElevationPoint(x, y));
         auto s = ws.GetScreenFromTile(p);
         auto& v = verts[(size_t)((y - y0) * vw + (x - x0))];
-        v.x = s.X + K.X; v.y = s.Y + K.Y;
+        v.x = s.X; v.y = s.Y;
         v.z = cam->Depth(WorldSpace::GetWorldFromTile(p));
         v.u = x * tpt; v.v = y * tpt;
         auto c = st::Color::Lerp(LightGreen, LightBrown, state);
@@ -229,10 +239,12 @@ void TerrainComponent::DrawInto(WorldState& world, Framebuffer& target) {
     float cx0 = (float)std::max<int32_t>(0, target.ClipX0), cy0 = (float)std::max<int32_t>(0, target.ClipY0);
     float cx1 = (float)std::min(target.Width, target.ClipX1), cy1 = (float)std::min(target.Height, target.ClipY1);
     for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) {
-        auto& a = verts[(size_t)((y - y0) * vw + (x - x0))];
-        auto& b = verts[(size_t)((y - y0) * vw + (x + 1 - x0))];
-        auto& c = verts[(size_t)((y + 1 - y0) * vw + (x + 1 - x0))];
-        auto& d = verts[(size_t)((y + 1 - y0) * vw + (x - x0))];
+        auto* m = &verts[(size_t)((y - y0) * vw + (x - x0))];
+        float ax = m[0].x + K.X, bx = m[1].x + K.X, dx = m[vw].x + K.X, cx = m[vw + 1].x + K.X;
+        if ((ax < cx0 && bx < cx0 && cx < cx0 && dx < cx0) || (ax >= cx1 && bx >= cx1 && cx >= cx1 && dx >= cx1)) continue;
+        RasterVertex a = m[0], b = m[1], c = m[vw + 1], d = m[vw];
+        a.x = ax; b.x = bx; c.x = cx; d.x = dx;
+        a.y += K.Y; b.y += K.Y; c.y += K.Y; d.y += K.Y;
         float minX = std::min(std::min(a.x, b.x), std::min(c.x, d.x)), maxX = std::max(std::max(a.x, b.x), std::max(c.x, d.x));
         float minY = std::min(std::min(a.y, b.y), std::min(c.y, d.y)), maxY = std::max(std::max(a.y, b.y), std::max(c.y, d.y));
         if (maxX < cx0 || maxY < cy0 || minX >= cx1 || minY >= cy1) continue;

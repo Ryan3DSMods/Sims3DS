@@ -13,6 +13,8 @@
 #include <cstdlib>
 #include <unordered_set>
 #include <limits>
+#include <map>
+#include <functional>
 #include <cstring>
 #include <algorithm>
 
@@ -152,12 +154,12 @@ void World2D::PreDraw(WorldState& state) {
         if (recacheObjects) redrawStaticObjects = true;
     }
     damage.clear();
-    st::Rectangle cutRect; // buffer-independent world pixels; Width 0 = nothing
+    std::vector<st::Rectangle> cutRects; // world pixels (independent of the buffer)
     if (cutChanged && !redrawWall) {
-        if (!CutDirtyRect(state, cutRect)) redrawWall = true;
-        if (getenv("WORLD_DAMAGE")) printf("cut change: rect %d,%d %dx%d full %d\n", cutRect.X, cutRect.Y, cutRect.Width, cutRect.Height, (int)redrawWall);
+        if (!CutDirtyRects(state, cutRects)) redrawWall = true;
+        if (getenv("WORLD_DAMAGE")) printf("cut change: %d columns, full %d\n", (int)cutRects.size(), (int)redrawWall);
     }
-    if (redrawWall || cutRect.Width > 0) { LastCut = Blueprint->Cutaway; LastCutLevel = state.Level(); }
+    if (redrawWall || !cutRects.empty()) { LastCut = Blueprint->Cutaway; LastCutLevel = state.Level(); }
     // FSO_CPP: World3D drew the roof every frame when State.DrawRoofs; here it lives in the cached wall layer.
     if (state.DrawRoofs != LastDrawRoofs) { LastDrawRoofs = state.DrawRoofs; redrawWall = true; }
 
@@ -170,6 +172,8 @@ void World2D::PreDraw(WorldState& state) {
     bool sizeChanged = Composite.Width != bw || Composite.Height != bh;
     auto newOrigin = GetBufferOrigin(pxOffset);
     bool anyInvalid = !StaticFloor.Valid || !StaticWall.Valid || !StaticObjects.Valid || !CompositeValid || !HaveOrigin;
+    static const bool always = getenv("WORLD_REDRAW_ALL") != nullptr; // tests: no caching, the reference picture
+    if (always) anyInvalid = true;
     if (sizeChanged || anyInvalid) {
         redrawFloor = redrawWall = redrawStaticObjects = true;
         HaveOrigin = false;
@@ -179,7 +183,17 @@ void World2D::PreDraw(WorldState& state) {
     AmbientLight = Blueprint->RoomColors.data();
     OutsideLight = state.OutsideColor;
     if (OutsideLight.A == 0) OutsideLight = st::Color::White();
-    if (sizeChanged) Composite.Resize(bw, bh);
+    if (sizeChanged) {
+        // FIX(sims) SMOOTH: room to scroll 96 rows before a plane is copied, each plane at another moment
+        size_t slack = (size_t)bw * 96;
+        Framebuffer* fbs[4] = { &StaticFloor.Buffer, &StaticWall.Buffer, &StaticObjects.Buffer, &Composite };
+        for (int i = 0; i < 4; i++) {
+            fbs[i]->Color.SetSlack(slack, 1 + i * 4);
+            fbs[i]->Depth.SetSlack(slack, 2 + i * 4);
+            fbs[i]->Room.SetSlack(slack, 3 + i * 4);
+        }
+        Composite.Resize(bw, bh);
+    }
 
     // scrolling: shift the cached pixels, render only what scrolled in
     std::vector<st::Rectangle> strips;
@@ -193,8 +207,10 @@ void World2D::PreDraw(WorldState& state) {
             if (!compositeAll) ShiftBuffer(Composite, sx, sy);
             if (sx > 0) strips.push_back(st::Rectangle(0, 0, sx, bh));
             else if (sx < 0) strips.push_back(st::Rectangle(bw + sx, 0, -sx, bh));
-            if (sy > 0) strips.push_back(st::Rectangle(0, 0, bw, sy));
-            else if (sy < 0) strips.push_back(st::Rectangle(0, bh + sy, bw, -sy));
+            // FIX(sims) SMOOTH: without the corner the first strip has drawn already
+            int32_t hx = std::max<int32_t>(0, sx), hw = bw - std::abs(sx);
+            if (sy > 0) strips.push_back(st::Rectangle(hx, 0, hw, sy));
+            else if (sy < 0) strips.push_back(st::Rectangle(hx, bh + sy, hw, -sy));
         }
     }
     Origin = newOrigin;
@@ -207,35 +223,63 @@ void World2D::PreDraw(WorldState& state) {
 
     for (int l = 0; l < 3; l++) {
         if (redraw[l]) { RenderLayer(l, state, nullptr); StaticRedraws++; }
-        else for (auto& r : strips) { RenderLayer(l, state, &r); StripRedraws++; StripPixels += (int64_t)r.Width * r.Height; }
+        else if (!strips.empty()) {
+            RenderLayer(l, state, &strips);
+            for (auto& r : strips) { StripRedraws++; StripPixels += (int64_t)r.Width * r.Height; }
+        }
     }
     if (compositeAll) BuildComposite(st::Rectangle(0, 0, bw, bh));
     else for (auto& r : strips) BuildComposite(r);
-    if (!redraw[WALL] && cutRect.Width > 0) {
-        int32_t x0 = std::max<int32_t>(0, cutRect.X - (int32_t)Origin.X), y0 = std::max<int32_t>(0, cutRect.Y - (int32_t)Origin.Y);
-        int32_t x1 = std::min<int32_t>(bw, cutRect.X + cutRect.Width - (int32_t)Origin.X), y1 = std::min<int32_t>(bh, cutRect.Y + cutRect.Height - (int32_t)Origin.Y);
-        if (x1 > x0 && y1 > y0) {
-            st::Rectangle r(x0, y0, x1 - x0, y1 - y0);
-            RenderLayer(WALL, state, &r); DirtyRedraws++; StripPixels += (int64_t)r.Width * r.Height;
-            if (!compositeAll) BuildComposite(r);
+    // world pixels -> the part of a rect inside the buffer
+    auto inBuffer = [&](const st::Rectangle& w, int32_t m, st::Rectangle& r) {
+        int32_t x0 = std::max<int32_t>(0, w.X - (int32_t)Origin.X - m), y0 = std::max<int32_t>(0, w.Y - (int32_t)Origin.Y - m);
+        int32_t x1 = std::min<int32_t>(bw, w.X + w.Width - (int32_t)Origin.X + m), y1 = std::min<int32_t>(bh, w.Y + w.Height - (int32_t)Origin.Y + m);
+        r = st::Rectangle(x0, y0, x1 - x0, y1 - y0);
+        return x1 > x0 && y1 > y0;
+    };
+    if (redraw[WALL]) CutPending.clear();
+    else if (!cutRects.empty() || !CutPending.empty()) {
+        // a new change first: it is where the pointer is
+        for (auto& p : CutPending) {
+            bool covered = false;
+            for (auto& c : cutRects) covered = covered || (p.X >= c.X && p.Y >= c.Y && p.X + p.Width <= c.X + c.Width && p.Y + p.Height <= c.Y + c.Height);
+            if (!covered) cutRects.push_back(p);
+        }
+        CutPending.clear();
+        static const int32_t budget = getenv("WORLD_CUT_ATONCE") ? 0x7FFFFFFF : CUT_BUDGET; // (tests)
+        int32_t used = 0;
+        std::vector<st::Rectangle> rects;
+        st::Rectangle r;
+        for (auto w : cutRects) {
+            // wide areas in pieces
+            while (w.Width > 0) {
+                st::Rectangle piece(w.X, w.Y, std::min<int32_t>(32, w.Width), w.Height);
+                if (used >= budget) { CutPending.push_back(w); break; }
+                if (inBuffer(piece, 0, r)) { rects.push_back(r); used += r.Width * r.Height; }
+                w = st::Rectangle(w.X + piece.Width, w.Y, w.Width - piece.Width, w.Height);
+            }
+        }
+        if (!rects.empty()) {
+            RenderLayer(WALL, state, &rects); DirtyRedraws++;
+            for (auto& q : rects) { StripPixels += (int64_t)q.Width * q.Height; if (!compositeAll) BuildComposite(q); }
         }
     }
     if (!redraw[OBJECTS] && !objDirty.empty()) {
         int64_t area = 0;
         std::vector<st::Rectangle> rects;
         for (auto& w : objDirty) {
-            int32_t x0 = std::max<int32_t>(0, w.X - (int32_t)Origin.X - 2), y0 = std::max<int32_t>(0, w.Y - (int32_t)Origin.Y - 2);
-            int32_t x1 = std::min<int32_t>(bw, w.X + w.Width - (int32_t)Origin.X + 2), y1 = std::min<int32_t>(bh, w.Y + w.Height - (int32_t)Origin.Y + 2);
-            if (x1 <= x0 || y1 <= y0) continue;
-            rects.push_back(st::Rectangle(x0, y0, x1 - x0, y1 - y0));
-            area += (int64_t)(x1 - x0) * (y1 - y0);
+            st::Rectangle r;
+            if (!inBuffer(w, 2, r)) continue;
+            rects.push_back(r);
+            area += (int64_t)r.Width * r.Height;
         }
         if (area * 2 > (int64_t)bw * bh) {
             RenderLayer(OBJECTS, state, nullptr); StaticRedraws++;
             if (!compositeAll) BuildComposite(st::Rectangle(0, 0, bw, bh));
         } else {
             for (auto& r : rects) {
-                RenderLayer(OBJECTS, state, &r); DirtyRedraws++; StripPixels += (int64_t)r.Width * r.Height;
+                std::vector<st::Rectangle> one(1, r); // (they can overlap: one after the other)
+                RenderLayer(OBJECTS, state, &one); DirtyRedraws++; StripPixels += (int64_t)r.Width * r.Height;
                 if (!compositeAll) BuildComposite(r);
             }
         }
@@ -246,33 +290,45 @@ void World2D::PreDraw(WorldState& state) {
 
 // FSO_CPP: world-pixel bounds of the walls whose cut changed since the wall layer was rendered. A tile's walls (and
 // the junctions/end caps its neighbours draw) lie within the tiles around it, from the floor of the current level up
-// to wall height. Returns false when the whole layer should be redrawn (no previous cut, level change, larger than
-// the buffer).
-bool World2D::CutDirtyRect(WorldState& state, st::Rectangle& out) {
-    out = st::Rectangle();
+// to wall height. Returns false when the whole layer should be redrawn (no previous cut, level change).
+// FIX(sims) SMOOTH: only the walls that really look different (WallComponent::ChangedTiles), as columns, each as high as
+// those walls. The walls of a room run diagonally over the screen: one box around every tile of the room was often larger
+// than the view, for every step of the view or the pointer.
+bool World2D::CutDirtyRects(WorldState& state, std::vector<st::Rectangle>& out) {
+    out.clear();
     auto& cut = Blueprint->Cutaway;
     if (LastCut.size() != cut.size() || LastCutLevel != state.Level() || Blueprint->Width <= 0) return false;
-    float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
-    int w = Blueprint->Width, n = 0;
-    float z0 = (state.Level() - 1) * 2.95f;
-    for (size_t i = 0; i < cut.size(); i++) {
-        if (cut[i] == LastCut[i]) continue;
-        n++;
-        int tx = (int)(i % (size_t)w), ty = (int)(i / (size_t)w);
-        for (int cx = 0; cx < 2; cx++) for (int cy = 0; cy < 2; cy++) {
-            auto p = state.WorldSpace.GetScreenFromTile(st::Vector3((float)(tx - 1 + cx * 3), (float)(ty - 1 + cy * 3), z0));
-            minX = std::min(minX, p.X); maxX = std::max(maxX, p.X); minY = std::min(minY, p.Y); maxY = std::max(maxY, p.Y);
+    std::vector<int32_t> tiles;
+    if (!Blueprint->WallComp->ChangedTiles((int8_t)state.Level(), LastCut, tiles)) return false;
+    const int32_t COLUMN = 16;
+    auto& ws = state.WorldSpace;
+    int32_t m = (int32_t)(ws.TilePxWidth / 4); // end caps reach a little over the tile
+    std::map<int32_t, std::pair<int32_t, int32_t>> columns; // column -> top, bottom
+    for (int32_t t : tiles) {
+        int tx = t % Blueprint->Width, ty = t / Blueprint->Width;
+        // same space as ObjectScreenBounds (GetScreenFromTile, buffer pixel = value - Origin)
+        auto p = ws.GetScreenFromTile(st::Vector3((float)tx, (float)ty, (state.Level() - 1) * 2.95f + Blueprint->GetAltitude(tx, ty)));
+        int32_t x0 = (int32_t)std::floor(p.X) - m, x1 = (int32_t)std::ceil(p.X + ws.CadgeWidth) + m;
+        int32_t y0 = (int32_t)std::floor(p.Y), y1 = (int32_t)std::ceil(p.Y + ws.CadgeHeight + ws.TilePxHeight / 2);
+        for (int32_t c = (int32_t)std::floor(x0 / (float)COLUMN); c * COLUMN < x1; c++) {
+            auto it = columns.find(c);
+            if (it == columns.end()) columns[c] = { y0, y1 };
+            else { it->second.first = std::min(it->second.first, y0); it->second.second = std::max(it->second.second, y1); }
         }
     }
-    if (n == 0) return true; // nothing visible changed
-    // walls rise one story above the floor (FreeSims wall heights: 57 / 115 / 231 px at far / medium / near)
-    int32_t wallH = state.Zoom() == WorldZoom::Far ? 57 : (state.Zoom() == WorldZoom::Medium ? 115 : 231);
-    int32_t m = (int32_t)(state.WorldSpace.TilePxWidth / 2);
-    // same space as ObjectScreenBounds (GetScreenFromTile, buffer pixel = value - Origin)
-    out = st::Rectangle((int32_t)std::floor(minX) - m, (int32_t)std::floor(minY) - wallH - m,
-                        (int32_t)std::ceil(maxX - minX) + 2 * m, (int32_t)std::ceil(maxY - minY) + wallH + 2 * m);
-    int64_t bw = (int64_t)state.WorldSpace.WorldPxWidth + SCROLL_BUFFER, bh = (int64_t)state.WorldSpace.WorldPxHeight + SCROLL_BUFFER;
-    return (int64_t)out.Width * out.Height < bw * bh;
+    for (auto& c : columns) {
+        // the same height as the column before (nearly): one rect
+        if (!out.empty()) {
+            auto& r = out.back();
+            if (r.X + r.Width == c.first * COLUMN && std::abs(r.Y - c.second.first) <= 8 && std::abs(r.Y + r.Height - c.second.second) <= 8) {
+                int32_t y0 = std::min(r.Y, c.second.first), y1 = std::max(r.Y + r.Height, c.second.second);
+                r = st::Rectangle(r.X, y0, r.Width + COLUMN, y1 - y0);
+                continue;
+            }
+        }
+        out.push_back(st::Rectangle(c.first * COLUMN, c.second.first, COLUMN, c.second.second - c.second.first));
+    }
+    return true;
 }
 
 st::Rectangle World2D::ObjectScreenBounds(ObjectComponent* obj, WorldState& state) {
@@ -303,66 +359,77 @@ st::Vector2 World2D::GetScrollIncrement(const st::Vector2& pxOffset, WorldState&
 }
 
 // The view [px, px + view) must stay inside [origin, origin + view + SCROLL_BUFFER): origin moves in steps of
-// SCROLL_BUFFER/4 and keeps a margin on both sides.
+// SCROLL_BUFFER/8 and keeps a margin on both sides.
 st::Vector2 World2D::GetBufferOrigin(const st::Vector2& px) const {
-    int32_t step = std::max<int32_t>(1, SCROLL_BUFFER / 4);
+    int32_t step = std::max<int32_t>(1, SCROLL_BUFFER / 8); // FIX(sims) SMOOTH: was / 4: thinner strips, more often
     int32_t m = (SCROLL_BUFFER - step) / 2;
     auto f = [&](float v) { return (float)((int32_t)std::floor(v / step) * step - m); };
     return st::Vector2(f(px.X), f(px.Y));
 }
 
-void World2D::RenderLayer(int layer, WorldState& state, const st::Rectangle* clip) {
+void World2D::RenderLayer(int layer, WorldState& state, const std::vector<st::Rectangle>* clips) {
     auto _2d = state._2D;
     auto& buf = LayerBuffer(layer);
     auto& fb = buf.Buffer;
     int32_t bw = Composite.Width, bh = Composite.Height;
-    if (clip == nullptr) {
+    if (clips == nullptr) {
         if (layer == OBJECTS) StaticBounds.clear();
         fb.Resize(bw, bh);
         if (fb.Room.size() != fb.Color.size()) fb.EnableRoom(true);
         fb.Clear(0);
         fb.ResetClip();
         buf.Valid = true;
-    } else {
-        fb.ClearRect(clip->X, clip->Y, clip->X + clip->Width, clip->Y + clip->Height, 0);
-        fb.SetClip(clip->X, clip->Y, clip->X + clip->Width, clip->Y + clip->Height);
-    }
+    } else for (auto& c : *clips) fb.ClearRect(c.X, c.Y, c.X + c.Width, c.Y + c.Height, 0);
+    // what is drawn is collected for the box around all rects, then painted rect by rect
+    auto clipAll = [&]() {
+        if (clips == nullptr || clips->empty()) { fb.ResetClip(); return; }
+        int32_t x0 = bw, y0 = bh, x1 = 0, y1 = 0;
+        for (auto& c : *clips) { x0 = std::min(x0, c.X); y0 = std::min(y0, c.Y); x1 = std::max(x1, c.X + c.Width); y1 = std::max(y1, c.Y + c.Height); }
+        fb.SetClip(x0, y0, x1, y1);
+    };
+    auto inAnyClip = [&](int32_t x, int32_t y, int32_t w, int32_t h) {
+        for (auto& c : *clips) if (x < c.X + c.Width && y < c.Y + c.Height && x + w > c.X && y + h > c.Y) return true;
+        return false;
+    };
+    auto direct = [&](std::function<void()> draw) { // the 3D meshes: straight into each rect
+        if (clips == nullptr) { fb.ResetClip(); draw(); return; }
+        for (auto& c : *clips) { fb.SetClip(c.X, c.Y, c.X + c.Width, c.Y + c.Height); draw(); }
+        clipAll();
+    };
     _2d->Target = &fb;
     _2d->SetScroll(Origin);
+    clipAll();
     switch (layer) {
         case FLOOR:
             /** Draw archetecture to a texture **/
             if (Blueprint->Terrain) {
                 // FSO_CPP: the terrain mesh (3D in FreeSims) is rasterized straight into the floor layer
                 Blueprint->Terrain->DepthMode = _2d->OutputDepth;
-                Blueprint->Terrain->DrawInto(state, fb);
+                direct([&]() { Blueprint->Terrain->DrawInto(state, fb); });
             }
             _2d->Begin(state.Camera());
             Blueprint->FloorComp->Draw(state);
-            _2d->End();
+            _2d->End(clips);
             break;
         case WALL:
             _2d->Begin(state.Camera());
             Blueprint->WallComp->Draw(state);
-            _2d->End();
+            _2d->End(clips);
             // FSO_CPP: World3D drew the roof every frame when State.DrawRoofs; here it lives in the cached wall layer.
-            if (state.DrawRoofs) Blueprint->RoofComp.DrawInto(state, fb);
+            if (state.DrawRoofs) direct([&]() { Blueprint->RoofComp.DrawInto(state, fb); });
             break;
         case OBJECTS: {
             /** Draw static objects to a texture **/
-            int32_t cx0 = std::max<int32_t>(0, fb.ClipX0), cy0 = std::max<int32_t>(0, fb.ClipY0);
-            int32_t cx1 = std::min(fb.Width, fb.ClipX1), cy1 = std::min(fb.Height, fb.ClipY1);
             _2d->Begin(state.Camera());
             for (auto obj : Blueprint->Objects) {
                 if (obj->Level > state.Level()) continue;
                 if (obj->renderInfo.Layer == WorldObjectRenderLayer::STATIC) {
                     auto tilePosition = obj->DrawPosition();
                     auto oPx = state.WorldSpace.GetScreenFromTile(tilePosition);
-                    if (clip != nullptr) {
+                    if (clips != nullptr) {
                         obj->ValidateSprite(state);
                         auto b = obj->Bounding();
-                        int32_t x = b.X + (int32_t)oPx.X - (int32_t)Origin.X, y = b.Y + (int32_t)oPx.Y - (int32_t)Origin.Y;
-                        if (x >= cx1 || y >= cy1 || x + b.Width <= cx0 || y + b.Height <= cy0) continue;
+                        if (!inAnyClip(b.X + (int32_t)oPx.X - (int32_t)Origin.X, b.Y + (int32_t)oPx.Y - (int32_t)Origin.Y, b.Width, b.Height)) continue;
                     }
                     _2d->OffsetPixel(oPx);
                     _2d->OffsetTile(tilePosition);
@@ -371,7 +438,7 @@ void World2D::RenderLayer(int layer, WorldState& state, const st::Rectangle* cli
                     StaticBounds[obj] = ObjectScreenBounds(obj, state);
                 }
             }
-            _2d->End();
+            _2d->End(clips);
             break;
         }
     }
@@ -380,19 +447,12 @@ void World2D::RenderLayer(int layer, WorldState& state, const st::Rectangle* cli
 }
 
 void World2D::ShiftBuffer(Framebuffer& fb, int32_t sx, int32_t sy) {
-    // content moves by (sx, sy): new[x + sx, y + sy] = old[x, y]
-    int32_t W = fb.Width, H = fb.Height;
-    if (W <= 0 || H <= 0) return;
-    int32_t n = W - std::abs(sx);
-    if (n <= 0 || std::abs(sy) >= H) return;
-    int32_t dstX = std::max<int32_t>(0, sx), srcX = std::max<int32_t>(0, -sx);
-    auto moveRow = [&](int32_t dy, int32_t syRow) {
-        std::memmove(&fb.Color[(size_t)dy * W + dstX], &fb.Color[(size_t)syRow * W + srcX], (size_t)n * sizeof(uint32_t));
-        std::memmove(&fb.Depth[(size_t)dy * W + dstX], &fb.Depth[(size_t)syRow * W + srcX], (size_t)n * sizeof(float));
-        if (!fb.Room.empty()) std::memmove(&fb.Room[(size_t)dy * W + dstX], &fb.Room[(size_t)syRow * W + srcX], (size_t)n * sizeof(uint16_t));
-    };
-    if (sy > 0) { for (int32_t y = H - 1; y >= sy; y--) moveRow(y, y - sy); }
-    else { for (int32_t y = 0; y < H + sy; y++) moveRow(y, y - sy); }
+    // content moves by (sx, sy): new[x + sx, y + sy] = old[x, y]. FIX(sims) SMOOTH: nothing is copied (PixelPlane); the
+    // pixels that wrap around the side land in the strip that is drawn next.
+    ptrdiff_t by = (ptrdiff_t)sy * fb.Width + sx;
+    fb.Color.Shift(by);
+    fb.Depth.Shift(by);
+    if (!fb.Room.empty()) fb.Room.Shift(by);
 }
 
 // drawSimpleRestoreDepth: copies a cached layer (colour + absolute depth) into dst with the depth test.

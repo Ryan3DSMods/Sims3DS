@@ -12,7 +12,7 @@
 // FSO_CPP (3DS performance):
 //  * The depth in the layers is absolute world depth, so scrolling shifts the cached pixels and only the strip that
 //    scrolled into view is rendered (clipped), instead of re-rendering every layer when the view leaves the buffer
-//    (C# re-rendered all layers every SCROLL_BUFFER pixels). The buffer origin moves in steps of SCROLL_BUFFER/4.
+//    (C# re-rendered all layers every SCROLL_BUFFER pixels). The buffer origin moves in steps of SCROLL_BUFFER/8.
 //  * The three layers are merged (depth tested, as drawSimpleRestoreDepth) into one Composite buffer whenever one of
 //    them changes; a frame starts with a plain row copy of the composite (colour + depth) instead of clearing the
 //    target and depth-testing three full-screen layers.
@@ -84,8 +84,9 @@ private:
 
     enum Layer { FLOOR = 0, WALL = 1, OBJECTS = 2 };
     ScrollBuffer& LayerBuffer(int layer) { return layer == FLOOR ? StaticFloor : (layer == WALL ? StaticWall : StaticObjects); }
-    /// Renders a layer into its buffer; clip == nullptr: whole buffer (cleared first), else only that rect.
-    void RenderLayer(int layer, WorldState& state, const st::Rectangle* clip);
+    /// Renders a layer into its buffer; clips == nullptr: whole buffer (cleared first), else only those rects.
+    /// FIX(sims) SMOOTH: all rects in one go over the walls / floors / objects.
+    void RenderLayer(int layer, WorldState& state, const std::vector<st::Rectangle>* clips);
     /// Merges the layers into the composite inside rect (buffer coordinates).
     void BuildComposite(const st::Rectangle& rect);
     static void ShiftBuffer(Framebuffer& fb, int32_t sx, int32_t sy);
@@ -97,7 +98,11 @@ private:
     /// changed (the cursor cutaway changes a few tiles at a time; C# re-rendered the whole layer).
     std::vector<bool> LastCut;
     int32_t LastCutLevel = -1;
-    bool CutDirtyRect(WorldState& state, st::Rectangle& out);
+    /// FIX(sims) SMOOTH: areas of changed walls still to be drawn (world pixels), at most CUT_BUDGET pixels per frame: the
+    /// walls of a large room go up or down over a few frames instead of holding one frame up.
+    std::vector<st::Rectangle> CutPending;
+    static const int32_t CUT_BUDGET = 16000;
+    bool CutDirtyRects(WorldState& state, std::vector<st::Rectangle>& out);
     st::Vector2 GetBufferOrigin(const st::Vector2& pxOffset) const;
 };
 

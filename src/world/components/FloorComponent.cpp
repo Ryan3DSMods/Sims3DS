@@ -57,7 +57,9 @@ void FloorComponent::Draw(WorldState& world) {
                 if (comp.Pattern != 0) {
                     uint16_t room = (uint16_t)((rMap == nullptr) ? 0 : (*rMap)[(size_t)(x + y * blueprint->Width)]);
                     st::Vector3 tilePosition(x, y, (level - 1) * 2.95f + blueprint->GetAltitude(x, y)); // TS1(sims): FreeSO altitude
-                    world._2D->OffsetPixel(world.WorldSpace.GetScreenFromTile(tilePosition));
+                    auto tilePx = world.WorldSpace.GetScreenFromTile(tilePosition);
+                    if (!world._2D->TileInClip(tilePx, world.WorldSpace)) continue; // FIX(sims) SMOOTH
+                    world._2D->OffsetPixel(tilePx);
                     world._2D->OffsetTile(tilePosition);
 
                     if (comp.Pattern > 65533) {
@@ -157,7 +159,9 @@ void FloorComponent::Draw(WorldState& world) {
                 } else if (world.BuildMode() > 1 && level > 1 && blueprint->Supported != nullptr
                            && (*blueprint->Supported)[(size_t)(level - 2)][(size_t)(y * blueprint->Height + x)]) {
                     st::Vector3 tilePosition(x, y, (level - 1) * 2.95f + blueprint->GetAltitude(x, y)); // TS1(sims): FreeSO altitude
-                    world._2D->OffsetPixel(world.WorldSpace.GetScreenFromTile(tilePosition));
+                    auto tilePx = world.WorldSpace.GetScreenFromTile(tilePosition);
+                    if (!world._2D->TileInClip(tilePx, world.WorldSpace)) continue; // FIX(sims) SMOOTH
+                    world._2D->OffsetPixel(tilePx);
                     world._2D->OffsetTile(tilePosition);
 
                     auto floor = GetAirSprite(world);

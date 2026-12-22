@@ -350,6 +350,15 @@ What is already done for the 3DS: static layer caching (World2D scroll buffers) 
 touch-screen thumbnail refreshed every 2nd frame, no extra VBlank wait when a frame already took > 15 ms (avoids
 quantizing 35 ms frames to 50 ms), the N3DS 804 MHz + L2 mode, UIText.iff strings extracted and the file dropped.
 
+**Smooth scrolling (22 Dec, `// FIX(sims) SMOOTH`)**: moving the view made every few frames 2-3x as long. Now the cached
+layers scroll without being copied (`PixelPlane`: the picture's start moves inside a slightly larger block, +1.8 MB), the
+lawn's mesh is kept (`TerrainComponent::Mesh`), only the wall / floor tiles of the strip are visited, strips are 8 px
+instead of 16, walls that go up or down are redrawn exactly (`WallComponent::ChangedTiles`, in columns) and at most
+`CUT_BUDGET` pixels per frame, and the camera's sines are computed once. Host, 4 houses, all zooms: average frame while
+moving -8..-32 %, 95th percentile mostly -20..-45 %. Host tools: `framebench LABEL cstick|circle|drag DX DY N` (time and
+redraws of every frame); `WORLD_REDRAW_ALL=1` draws everything anew in every frame, `WORLD_CUT_ATONCE=1` without the wall
+budget, `SIM3DS_PICTURES=file` stores the top screens: 6 houses, 6360 frames, no pixel off by more than the light's rounding.
+
 Next steps with the biggest wins (they are in `src/world` / `src/vitaboy`, so left to their owners):
 1. `World::DrawAvatarComponents` converts the whole 400x240 depth buffer to NDC and back every frame
    (~2.5 M instr/frame, ~20 % of a frame): restrict it to the avatars' screen bounds or convert per pixel inside

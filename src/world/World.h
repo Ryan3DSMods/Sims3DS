@@ -69,6 +69,8 @@ public:
 
     /// Static layer re-render scroll margin (pixels, see World2D::SCROLL_BUFFER).
     void SetScrollBuffer(int32_t px) { _2DWorld.SCROLL_BUFFER = px; }
+    /// For tools: static layers drawn in full, strips, changed areas, pixels of strips + areas (since the start).
+    std::vector<int64_t> Redraws() const { return { _2DWorld.StaticRedraws, _2DWorld.StripRedraws, _2DWorld.DirtyRedraws, _2DWorld.StripPixels }; }
     World2D& Get2DWorld() { return _2DWorld; }
     Utils::_2DWorldBatch& Batch() { return _2DBatch; }
 

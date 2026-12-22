@@ -79,6 +79,7 @@
 #endif
 #endif
 #include <cstdio>
+#include <ctime>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -937,6 +938,46 @@ int main(int argc, char** argv) {
 #endif
             printf("[bench] %d frames, speed %d: avg total %.2f ms = VM %.2f ms (%.1f updates) + world draw %.2f ms + UI/compose %.2f ms\n",
                    n, h.app.Speed, total / n, vm / n, (double)upd / n, world / n, ui / n);
+        }
+        else if (cmd == "framebench") { // FIX(sims) SMOOTH: "framebench LABEL circle|cstick|drag DX DY N": the CPU time of every frame while moving
+            std::string label, kind; float dx = 0, dy = 0; int n = 60;
+            ss >> label >> kind >> dx >> dy >> n;
+            auto cpu = []() { timespec t; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; };
+            printf("[frames] %s", label.c_str());
+            float tx = 160, ty = 120;
+            std::vector<std::string> redraws; // what World2D had to draw anew in each frame
+            std::vector<uint32_t> sums; // of both screens: two builds must draw the same pictures
+            for (int i = 0; i < n; i++) {
+                if (kind == "circle") { h.in.CircleX = dx; h.in.CircleY = dy; }
+                else if (kind == "cstick") { h.in.CStickX = dx; h.in.CStickY = dy; }
+                auto w0 = h.app.Session() ? h.app.Session()->World()->Redraws() : std::vector<int64_t>(4);
+                auto io0 = FSO::Files::FilePool::Stats;
+                double t0 = cpu();
+                if (kind == "drag") {
+                    if (tx + dx < 60 || tx + dx > 260 || ty + dy < 50 || ty + dy > 170) { h.Release(); tx = 160; ty = 120; t0 = cpu(); }
+                    tx += dx; ty += dy; h.Touch((int)tx, (int)ty);
+                } else h.Step();
+                printf(" %.3f", cpu() - t0);
+                if (h.app.Session()) {
+                    auto w1 = h.app.Session()->World()->Redraws();
+                    redraws.push_back(std::to_string(w1[0] - w0[0]) + "/" + std::to_string(w1[1] - w0[1]) + "/" + std::to_string(w1[2] - w0[2]) + "/" + std::to_string((w1[3] - w0[3]) / 1000));
+                    auto& io1 = FSO::Files::FilePool::Stats;
+                    if (io1.Reads != io0.Reads) redraws.back() += "/SD:" + std::to_string(io1.Reads - io0.Reads) + "x" + std::to_string((io1.BytesRead - io0.BytesRead) / 1024) + "K";
+                }
+                uint32_t sum = 2166136261u;
+                for (auto c : { &h.app.Top, &h.app.Bottom }) for (uint32_t px : c->Px) sum = (sum ^ px) * 16777619u;
+                sums.push_back(sum);
+                if (const char* file = getenv("SIM3DS_PICTURES")) if (FILE* f = fopen(file, "ab")) { // every top screen, to compare builds
+                    fwrite(h.app.Top.Px.data(), 4, h.app.Top.Px.size(), f); fclose(f);
+                }
+            }
+            if (h.in.Touching) h.Release();
+            h.in.CircleX = h.in.CircleY = h.in.CStickX = h.in.CStickY = 0;
+            printf("\n[redraws] %s (full/strips/areas/kpx)", label.c_str());
+            for (auto& v : redraws) printf(" %s", v.c_str());
+            printf("\n[pictures] %s", label.c_str());
+            for (auto v : sums) printf(" %08x", v);
+            printf("\n");
         }
         else if (cmd == "waithouse" || cmd == "expecthouse") {
             // H1: "waithouse N H": step up to N frames until the lot loaded is house H (global 10), e.g. a phone trip
