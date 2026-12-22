@@ -34,7 +34,8 @@ struct UICatalogElement {
     uint32_t GUID = 0;
     uint32_t Price = 0;
     std::string Name;           // OBJD chunk label until the CTSS name is loaded
-    uint16_t FunctionFlags = 0, RoomFlags = 0, BuildModeType = 0, Subsort = 0, CommunitySubsort = 0;
+    uint16_t FunctionFlags = 0, RoomFlags = 0, BuildModeType = 0, Subsort = 0;
+    uint16_t TownSubsort[5] = { 0 }; // FIX(sims) #13: Downtown, Vacation, Old Town, Studio Town, Magic Town (OBJD 93, 95, 97, 101, 102)
     uint16_t CatalogStringsID = 0;
     int16_t InitialDepreciation = 0, DepreciationLimit = 0;
     int32_t FarIndex = -1;      // WorldObjectProvider::Archives index (-1 loose file)
@@ -58,11 +59,15 @@ public:
     static const uint16_t FunctionBits[8];
     static const uint16_t RoomBits[8];
     /// subsort: -1 all, 0..3 the four sub-sort buttons, 4 = "other".
-    /// FIX(sims): TS1 shows an object in the residential catalogue only when its FunctionSubsort (OBJD 92) is set and on a
-    /// community lot only when its CommunitySubsort (OBJD 97) is set (community-only objects: Downtown trash cans, pay
-    /// phone, dartboard, Vacation mailbox...; never: NPC pets, dragons, dead mouse, pet templates). Set before ByFunction.
-    bool CommunityLot = false;
-    uint16_t EffectiveSubsort(const UICatalogElement& e) const { return CommunityLot ? e.CommunitySubsort : e.Subsort; }
+    /// FIX(sims) #13: TS1 has one sort field per kind of lot: an object is sold at home when its FunctionSubsort (OBJD 92)
+    /// is set, Downtown when DTSubsort (93) is, on Vacation Island VacationSubsort (95), in Old Town and on the
+    /// neighbourhood's community lots CommunitySubsort (97), Studio Town 101, Magic Town 102. (531 of the 859 are sold
+    /// everywhere; Old Town's field was used for every town, so ski lifts and buffets were missing and pet pens offered.)
+    /// None at all: never sold (NPC pets, dragons, dead mouse, pet templates). Set by UseLot before ByFunction.
+    enum class Lot : uint8_t { Home, Downtown, Vacation, OldTown, StudioTown, MagicTown };
+    Lot LotKind = Lot::Home;
+    void UseLot(int houseNumber);
+    uint16_t EffectiveSubsort(const UICatalogElement& e) const { return LotKind == Lot::Home ? e.Subsort : e.TownSubsort[(int)LotKind - 1]; }
     std::vector<const UICatalogElement*> ByFunction(int index, int subsort) const;
     std::vector<const UICatalogElement*> ByRoom(int index) const;
     // Build mode
@@ -88,9 +93,10 @@ private:
     std::vector<UICatalogElement> _Specials;
     std::map<uint64_t, Details> _Details; // key: GUID or (special << 32 | id)
     std::vector<uint64_t> _DetailOrder;
-    void Scan();
-    bool LoadCache(const std::string& path);
-    void SaveCache(const std::string& path);
+    static const uint16_t SUBSORT_OTHER = 0x80; // no sort button bit: ByFunction's "other"
+    void Scan(bool mods, std::vector<UICatalogElement>& out);
+    bool LoadCache(const std::string& path, const std::string& key, std::vector<UICatalogElement>& out);
+    void SaveCache(const std::string& path, const std::string& key, const std::vector<UICatalogElement>& in);
     void AddSpecials();
     static void Sort(std::vector<const UICatalogElement*>& v);
 };

@@ -17,6 +17,14 @@
 #include <sys/stat.h>
 #if !defined(__3DS__) || defined(ST_HAVE_DIRENT)
 #include <dirent.h>
+#ifdef __3DS__
+#include <3ds/types.h>
+#include <3ds/result.h>
+extern "C" {
+#include <3ds/archive.h> // archive_dir_t: the sizes readdir already fetched
+}
+#include <sys/iosupport.h>
+#endif
 #define ST_POOL_DIRENT 1
 #endif
 
@@ -220,6 +228,15 @@ std::vector<DirEntry> ListDirectory(const std::string& dir, bool* opened) {
         else if (e->d_type == DT_REG) known = true;
 #endif
         if (!known) { struct stat st; de.IsDir = stat((dir + "/" + de.Name).c_str(), &st) == 0 && S_ISDIR(st.st_mode); }
+        if (!de.IsDir) { // FIX(sims) #5
+#ifdef __3DS__
+            auto ad = (archive_dir_t*)d->dirData->dirStruct;
+            if (ad != nullptr && ad->index >= 0 && ad->index < 32) de.Size = ad->entry_data[ad->index].fileSize;
+#else
+            struct stat st;
+            if (stat((dir + "/" + de.Name).c_str(), &st) == 0) de.Size = (uint64_t)st.st_size;
+#endif
+        }
         r.push_back(de);
     }
     closedir(d);
@@ -298,6 +315,18 @@ std::vector<DirEntry> ListInstallDirectory(const std::string& dirIn, bool live) 
     g_DirMemo[dir] = l;
     return l.Entries;
 }
+
+uint64_t FileModTime(const std::string& path) {
+#ifdef __3DS__
+    u64 t = 0;
+    return R_SUCCEEDED(archive_getmtime(path.c_str(), &t)) ? (uint64_t)t : 0;
+#else
+    struct stat st;
+    return stat(path.c_str(), &st) == 0 ? (uint64_t)st.st_mtime : 0;
+#endif
+}
+
+void ForgetInstallDirectory(const std::string& dir) { g_DirMemo.erase(dir); }
 
 static bool InstallLookup(const std::string& path, bool wantDir) {
     std::string parent = Parent(path);

@@ -81,6 +81,7 @@ public:
 struct DirEntry {
     std::string Name;
     bool IsDir = false;
+    uint64_t Size = 0; // FIX(sims) #5: file size when the listing was read live (0 = remembered); not compared
     bool operator==(const DirEntry& o) const { return Name == o.Name && IsDir == o.IsDir; }
 };
 /// Entries of a directory ("." / ".." skipped), sorted by name; empty when it cannot be opened (or without dirent).
@@ -93,6 +94,10 @@ std::vector<DirEntry> ListDirectory(const std::string& dir, bool* opened = nullp
 /// (Downloads/: a new download is a new folder there, so its subfolders can come from the cache). Never use it for
 /// save folders.
 std::vector<DirEntry> ListInstallDirectory(const std::string& dir, bool live = false);
+/// FIX(sims) #5: the next ListInstallDirectory(dir, live) reads the card again (a remembered listing was only peeked at).
+void ForgetInstallDirectory(const std::string& dir);
+/// FIX(sims) #5: modification time of a file (0 = unknown); ~2 ms on the 3DS, so for the player's own files only.
+uint64_t FileModTime(const std::string& path);
 /// stat-free existence checks backed by ListInstallDirectory of the parent (case-sensitive name match).
 bool InstallFileExists(const std::string& path);
 bool InstallDirExists(const std::string& path);

@@ -57,11 +57,7 @@ void UIBuyMode::Deactivate() {
 
 void UIBuyMode::Refresh() {
     auto& cat = UICatalog::Get();
-    // FIX(sims): residential vs community catalogue (UICatalog::CommunityLot)
-    {
-        auto content = FSO::Content::Content::Get();
-        cat.CommunityLot = content && content->Neighborhood && L && L->S && content->Neighborhood->GetZoning((int16_t)L->S->HouseNumber) != 0;
-    }
+    if (L && L->S) cat.UseLot(L->S->HouseNumber); // FIX(sims): the catalogue of this kind of lot
     Current.clear();
     if (Category >= 0) Current = RoomCategories ? cat.ByRoom(Category) : cat.ByFunction(Category, Subsort);
     Page = 0;

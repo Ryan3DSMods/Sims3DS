@@ -148,6 +148,7 @@ public:
     // object" (controllers, phone plugins, help systems, plumb bobs) that every lot creates on load.
     bool GlobalSimObject = false;
     bool Person = false;    // OBJD.ObjectType == Person
+    bool Custom = false;    // FIX(sims) #5: from a mod (loose .iff, or a .far of the player's in Downloads)
 };
 
 /// Provides access to object (*.iff, *.otf) data in FAR1 archives.
@@ -176,7 +177,13 @@ public:
         std::unordered_map<std::string, FSO::Files::FAR1::FarEntry> EntriesByName; // lowercase name -> entry
     };
     std::vector<Archive> Archives;
+    /// FIX(sims) #5: mods. Loose .iff files of GameData/Objects, GameData/UserObjects, ExpansionShared, ExpansionPack*
+    /// and Downloads (any depth), and the player's own .far archives in Downloads (every one that is not the shipped
+    /// "X/X.far"): Archives[FirstCustomFar..]. They win over the shipped objects with the same GUID.
     std::vector<std::string> LooseIffPaths;
+    int32_t FirstCustomFar = 0;
+    /// Names and sizes of the mods (hash; "0" = none): keys the caches made from them.
+    std::string CustomSignature;
     /// TS1(sims): progress of the first-boot object scan (files done, files total).
     std::function<void(size_t, size_t)> ScanProgress;
 
@@ -211,7 +218,12 @@ public:
     std::string RelativeToInstall(const std::string& path) const; // TS1(sims): also keys avatars.cache
 private:
     void SaveCache(const std::string& path);
-    void ScanArchives();
+    void ScanArchives(size_t first, size_t last, bool custom);
+    // FIX(sims) #5
+    void FindMods(std::vector<std::string>& shippedFars, std::vector<std::string>& customFars);
+    void LoadMods();
+    void AddCustom(Chunks::OBJD* obj, const std::string& file, int32_t farIndex);
+    static std::string ResourceKey(const GameObjectReference& r) { return r.Custom && r.FarIndex >= 0 ? "#" + std::to_string(r.FarIndex) + "/" + r.FileName : r.FileName; }
     IffFile* LoadIffFromArchives(const std::string& name, int32_t preferredFar);
     OTFFile* LoadOtfFromArchives(const std::string& name);
 };
@@ -221,6 +233,7 @@ class WorldGlobalProvider {
 public:
     explicit WorldGlobalProvider(Content* contentManager) : ContentManager(contentManager) {}
     std::unique_ptr<FSO::Files::FAR1::FAR1Archive> GlobalFar;
+    std::unordered_map<std::string, std::string> LooseGlobals; // FIX(sims) #5: GameData/Global/*.iff (lower-case name -> path)
 
     /// Creates a new cache for loading of globals.
     void Init();

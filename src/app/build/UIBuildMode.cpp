@@ -107,6 +107,7 @@ void UIBuildMode::SetTool(Tool t) {
 
 void UIBuildMode::Refresh() {
     auto& cat = UICatalog::Get();
+    if (L && L->S) cat.UseLot(L->S->HouseNumber); // FIX(sims) #13: as buy mode does
     Current.clear();
     switch (CurrentTool) {
         case Tool::Wall: Current = cat.WallStyles(); { auto cols = cat.ByBuildType(6); Current.insert(Current.end(), cols.begin(), cols.end()); } break;

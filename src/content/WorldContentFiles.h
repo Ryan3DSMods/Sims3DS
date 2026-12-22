@@ -70,14 +70,15 @@ inline std::string Find(const std::string& base, const std::string& rel) {
 /// Files with the given lowercase extension (".flr") directly in dir and one level of subfolders, sorted by name.
 /// TS1(sims) hardware pass: typed listings (files/FilePool.h), no stat per entry (~36 ms per directory on the 3DS).
 /// install = the read-only install tree (listings remembered in <cache>/dirs.cache); false for save folders.
-inline std::vector<std::string> FilesWithExt(const std::string& dir, const std::string& ext, bool recurseOnce, bool install = false) {
+inline std::vector<std::string> FilesWithExt(const std::string& dir, const std::string& ext, bool recurseOnce, bool install = false, int depth = 0) {
     std::vector<std::string> r;
     if (dir.empty()) return r;
-    auto entries = install ? FSO::Files::ListInstallDirectory(dir, recurseOnce) : FSO::Files::ListDirectory(dir);
+    auto entries = install ? FSO::Files::ListInstallDirectory(dir, recurseOnce && depth == 0) : FSO::Files::ListDirectory(dir);
     for (auto& e : entries) {
         std::string p = dir + "/" + e.Name;
         if (e.IsDir) {
-            if (recurseOnce) for (auto& m : FilesWithExt(p, ext, false, install)) r.push_back(m);
+            // FIX(sims) #5: every level of Downloads (mods come in nested folders)
+            if (recurseOnce && depth < 6) for (auto& m : FilesWithExt(p, ext, true, install, depth + 1)) r.push_back(m);
         } else {
             std::string l = Lower(e.Name);
             if (l.size() > ext.size() && l.compare(l.size() - ext.size(), ext.size(), ext) == 0) r.push_back(p);

@@ -141,28 +141,15 @@ void WorldObjectProvider::Init(bool withSprites) {
     if (InstallDirExists(base + "/ExpansionShared")) FarFiles.push_back(base + "/ExpansionShared/ExpansionShared.far");
     if (InstallDirExists(base + "/Deluxe")) FarFiles.push_back(base + "/Deluxe/Deluxe.far");
 
-#ifdef ST_DIRENT
-    if (InstallDirExists(base + "/Downloads")) {
-        size_t firstDownload = FarFiles.size();
-        for (auto& e : FSO::Files::ListInstallDirectory(base + "/Downloads", true)) { // live: new downloads
-            std::string sub = base + "/Downloads/" + e.Name;
-            if (e.IsDir) {
-                for (auto& e2 : FSO::Files::ListInstallDirectory(sub))
-                    if (!e2.IsDir && EndsWith(ToLowerInvariant(e2.Name), ".far")) FarFiles.push_back(sub + "/" + e2.Name);
-            } else if (EndsWith(ToLowerInvariant(e.Name), ".far")) {
-                FarFiles.push_back(sub);
-            }
-        }
-        // TS1(sims): directory order differs between file systems (ext4/APFS/FAT on the SD card): sort, so the
-        // archive indexes in objects.cache (and the caches made by tools/simcache) match on every machine
-        std::sort(FarFiles.begin() + (long)firstDownload, FarFiles.end(), [](const std::string& a, const std::string& b) {
-            return ToLowerInvariant(a) < ToLowerInvariant(b);
-        });
-    }
+    std::vector<std::string> customFars;
+    FindMods(FarFiles, customFars);
+    size_t shipped = FarFiles.size();
+    for (auto& f : customFars) FarFiles.push_back(f);
+    FirstCustomFar = -1;
 
-#endif
-
+    size_t opened = 0;
     for (auto& path : FarFiles) {
+        if (opened++ == shipped) FirstCustomFar = (int32_t)Archives.size();
         if (!InstallFileExists(path)) continue;
         Archive arch;
         arch.Path = path;
@@ -178,15 +165,164 @@ void WorldObjectProvider::Init(bool withSprites) {
         Archives.push_back(std::move(arch));
     }
 
+    if (FirstCustomFar < 0) FirstCustomFar = (int32_t)Archives.size();
+
     std::string cachePath = ContentManager->CacheDir + "/objects.cache";
     if (!LoadCache(cachePath)) {
-        ScanArchives();
+        Entries.clear();
+        ScanArchives(0, (size_t)FirstCustomFar, false);
         SaveCache(cachePath);
     }
-
-    //init local objects (loose iffs under <BasePath>/Objects)
-    for (auto& entry : LooseIffPaths) AddStandaloneIff(entry, true);
+    LoadMods(); // FIX(sims) #5
     RebuildIndexes();
+}
+
+// ---- FIX(sims) #5: mods (custom objects, hacked objects)
+
+void WorldObjectProvider::FindMods(std::vector<std::string>& shippedFars, std::vector<std::string>& customFars) {
+    LooseIffPaths.clear();
+    CustomSignature = "0";
+#ifdef ST_DIRENT
+    using FSO::Files::ListInstallDirectory;
+    const std::string& base = ContentManager->SimsCompleteDir;
+    uint64_t h = 1469598103934665603ULL;
+    size_t n = 0;
+    auto add = [&](const std::string& path, uint64_t size) {
+        for (unsigned char c : RelativeToInstall(path) + ":" + std::to_string(size) + ":" + std::to_string(FSO::Files::FileModTime(path)) + "|") { h ^= c; h *= 1099511628211ULL; }
+        n++;
+    };
+    // hacked shipped objects are also dropped next to the archive they come from
+    std::vector<std::string> dirs = { base + "/GameData/Objects", base + "/GameData/UserObjects", base + "/ExpansionShared", base + "/ExpansionPack", base + "/Deluxe" };
+    for (int i = 2; i <= 7; i++) dirs.push_back(base + "/ExpansionPack" + std::to_string(i));
+    auto byName = [](const std::string& a, const std::string& b) { return ToLowerInvariant(a) < ToLowerInvariant(b); };
+    std::vector<std::pair<std::string, uint64_t>> loose, fars;
+    for (auto& d : dirs) {
+        if (!FSO::Files::InstallDirExists(d)) continue;
+        for (auto& e : ListInstallDirectory(d, true)) if (!e.IsDir && EndsWith(ToLowerInvariant(e.Name), ".iff")) loose.push_back({ d + "/" + e.Name, e.Size });
+    }
+    if (FSO::Files::InstallDirExists(base + "/Downloads")) {
+        size_t firstDownload = shippedFars.size();
+        std::function<void(const std::string&, int)> walk = [&](const std::string& dir, int depth) {
+            for (auto& e : ListInstallDirectory(dir, true)) {
+                std::string p = dir + "/" + e.Name, l = ToLowerInvariant(e.Name);
+                if (e.IsDir) { if (depth < 6) walk(p, depth + 1); }
+                else if (EndsWith(l, ".iff")) loose.push_back({ p, e.Size });
+                else if (EndsWith(l, ".far")) fars.push_back({ p, e.Size });
+            }
+        };
+        for (auto& e : ListInstallDirectory(base + "/Downloads", true)) { // live: new downloads
+            std::string sub = base + "/Downloads/" + e.Name, l = ToLowerInvariant(e.Name);
+            if (!e.IsDir) {
+                if (EndsWith(l, ".far")) fars.push_back({ sub, e.Size });
+                else if (EndsWith(l, ".iff")) loose.push_back({ sub, e.Size });
+                continue;
+            }
+            // the shipped downloads are all "X/X.far": their remembered listing will do (36 ms each on the 3DS)
+            std::string own;
+            bool plain = true;
+            for (auto& e2 : ListInstallDirectory(sub)) {
+                auto l2 = ToLowerInvariant(e2.Name);
+                if (!e2.IsDir && l2 == l + ".far") own = sub + "/" + e2.Name;
+                else if (e2.IsDir || EndsWith(l2, ".far") || EndsWith(l2, ".iff")) plain = false;
+            }
+            if (!own.empty() && plain) shippedFars.push_back(own);
+            else { FSO::Files::ForgetInstallDirectory(sub); walk(sub, 1); }
+        }
+        // TS1(sims): directory order differs between file systems (ext4/APFS/FAT on the SD card): sort, so the
+        // archive indexes in objects.cache (and the caches made by tools/simcache) match on every machine
+        std::sort(shippedFars.begin() + (long)firstDownload, shippedFars.end(), byName);
+    }
+    auto byPath = [&](const std::pair<std::string, uint64_t>& a, const std::pair<std::string, uint64_t>& b) { return byName(a.first, b.first); };
+    std::sort(loose.begin(), loose.end(), byPath);
+    std::sort(fars.begin(), fars.end(), byPath);
+    for (auto& f : loose) { LooseIffPaths.push_back(f.first); add(f.first, f.second); }
+    for (auto& f : fars) { customFars.push_back(f.first); add(f.first, f.second); }
+    if (n) { char b[40]; snprintf(b, sizeof b, "%u-%016llx", (unsigned)n, (unsigned long long)h); CustomSignature = b; }
+#else
+    (void)shippedFars; (void)customFars;
+#endif
+}
+
+/// The objects of the mods: from <cache>/mods.cache while the same files are there, else read from every file.
+/// Lines: guid, archive (-1 = loose), file (loose: relative to the install), group, subindex, flags, name.
+void WorldObjectProvider::LoadMods() {
+    std::string cachePath = ContentManager->CacheDir + "/mods.cache";
+    if (LooseIffPaths.empty() && FirstCustomFar >= (int32_t)Archives.size()) return;
+    const std::string head = "STMOD1 " + std::to_string(FirstCustomFar) + " " + CustomSignature;
+    std::vector<uint8_t> bytes;
+    if (ReadAllBytes(cachePath, bytes)) {
+        std::string text(bytes.begin(), bytes.end());
+        size_t pos = text.find('\n');
+        if (pos != std::string::npos && text.compare(0, pos, head) == 0) {
+            for (pos++; pos < text.size();) {
+                size_t nl = text.find('\n', pos);
+                if (nl == std::string::npos) nl = text.size();
+                std::vector<std::string> c;
+                for (size_t s = pos;;) {
+                    size_t t = c.size() < 6 ? text.find('\t', s) : std::string::npos;
+                    if (t == std::string::npos || t > nl) { c.push_back(text.substr(s, nl - s)); break; }
+                    c.push_back(text.substr(s, t - s));
+                    s = t + 1;
+                }
+                pos = nl + 1;
+                if (c.size() < 7) continue;
+                GameObjectReference ref;
+                ref.ID = (uint64_t)strtoull(c[0].c_str(), nullptr, 16);
+                ref.FarIndex = atoi(c[1].c_str());
+                ref.Source = ref.FarIndex < 0 ? GameObjectSource::Standalone : GameObjectSource::Far;
+                ref.FileName = ref.FarIndex < 0 ? ContentManager->SimsCompleteDir + "/" + c[2] : c[2];
+                ref.Group = (int16_t)atoi(c[3].c_str()); ref.SubIndex = (int16_t)atoi(c[4].c_str());
+                int flags = atoi(c[5].c_str());
+                ref.GlobalSimObject = (flags & 1) != 0; ref.Person = (flags & 2) != 0;
+                ref.Name = c[6];
+                ref.Custom = ref.EpObject = true;
+                Entries[ref.ID] = ref;
+            }
+            return;
+        }
+    }
+    size_t done = 0;
+    for (auto& path : LooseIffPaths) {
+        FSO::Files::LoadProgress::Progress("Indexing mods", ++done, LooseIffPaths.size());
+        IffFile iff;
+        int64_t len = FSO::Files::FilePool::Size(path);
+        if (len < 64) continue;
+        std::vector<Chunks::OBJD*> objs;
+        try { iff.ReadFromFile(path, 0, (uint32_t)len, true, "OBJD"); objs = iff.List<Chunks::OBJD>(); } catch (...) { continue; }
+        for (auto* obj : objs) AddCustom(obj, path, -1);
+    }
+    ScanArchives((size_t)FirstCustomFar, Archives.size(), true);
+    FILE* f = FSO::Files::SafeFile::BeginWrite(cachePath);
+    if (!f) return;
+    fprintf(f, "%s\n", head.c_str());
+    for (auto& kv : Entries) {
+        auto& r = kv.second;
+        if (!r.Custom) continue;
+        std::string name = r.Name;
+        for (auto& ch : name) if (ch == '\t' || ch == '\n' || ch == '\r') ch = ' ';
+        fprintf(f, "%llX\t%d\t%s\t%d\t%d\t%d\t%s\n", (unsigned long long)r.ID, (int)r.FarIndex, (r.FarIndex < 0 ? RelativeToInstall(r.FileName) : r.FileName).c_str(),
+                (int)r.Group, (int)r.SubIndex, (r.GlobalSimObject ? 1 : 0) | (r.Person ? 2 : 0), name.c_str());
+    }
+    FSO::Files::SafeFile::EndWrite(cachePath, f);
+}
+
+/// A mod's object: replaces the shipped one with the same GUID; of two mods the first (loose files, then by name) wins.
+void WorldObjectProvider::AddCustom(Chunks::OBJD* obj, const std::string& file, int32_t farIndex) {
+    if (obj->GUID == 0) return;
+    auto have = Entries.find(obj->GUID);
+    if (have != Entries.end() && have->second.Custom) return;
+    GameObjectReference ref;
+    ref.ID = obj->GUID;
+    ref.FileName = file;
+    ref.Source = farIndex < 0 ? GameObjectSource::Standalone : GameObjectSource::Far;
+    ref.Name = TrimNulls(obj->ChunkLabel);
+    ref.Group = (int16_t)obj->MasterID;
+    ref.SubIndex = obj->SubIndex;
+    ref.EpObject = ref.Custom = true;
+    ref.FarIndex = farIndex;
+    ref.GlobalSimObject = obj->Global == 1 && obj->ObjectType != Chunks::OBJDType::GiftToken;
+    ref.Person = obj->ObjectType == Chunks::OBJDType::Person;
+    Entries[obj->GUID] = ref;
 }
 
 // TS1(sims): see ContentManager.h
@@ -262,10 +398,10 @@ void WorldObjectProvider::RebuildIndexes() {
 /// TS1(sims): reads only each file's resource map and its OBJD chunks (IffFile::ReadFromFile "OBJD": ~20 KB
 /// instead of the whole file; ~680 MB -> ~25 MB with the Complete Collection), in archive order so the SD card reads
 /// forward. ScanProgress (if set) gets (files done, files total) for the loading screen.
-void WorldObjectProvider::ScanArchives() {
+void WorldObjectProvider::ScanArchives(size_t first, size_t last, bool custom) {
     size_t total = 0, done = 0;
-    for (auto& arch : Archives) for (auto& kv : arch.EntriesByName) if (EndsWith(kv.first, ".iff")) total++;
-    for (size_t fi = 0; fi < Archives.size(); fi++) {
+    for (size_t fi = first; fi < last; fi++) for (auto& kv : Archives[fi].EntriesByName) if (EndsWith(kv.first, ".iff")) total++;
+    for (size_t fi = first; fi < last; fi++) {
         auto& arch = Archives[fi];
         std::vector<const FarEntry*> files;
         for (auto& kv : arch.EntriesByName) if (EndsWith(kv.first, ".iff")) files.push_back(&kv.second);
@@ -282,6 +418,7 @@ void WorldObjectProvider::ScanArchives() {
                 continue;
             }
             for (auto* obj : objs) {
+                if (custom) { AddCustom(obj, StripExtension(fe->Filename), (int32_t)fi); continue; } // FIX(sims) #5
                 if (Entries.find(obj->GUID) != Entries.end()) continue; //first archive wins (base game before expansions)
                 GameObjectReference ref;
                 ref.ID = obj->GUID;
@@ -329,7 +466,7 @@ bool WorldObjectProvider::LoadCache(const std::string& path) {
             // see src/tools/simcache.cpp).
             if (line.rfind("STOC3 ", 0) != 0) return false;
             size_t count = (size_t)atoi(line.c_str() + 6);
-            if (count != Archives.size()) return false;
+            if (count != (size_t)FirstCustomFar) return false;
             for (size_t i = 0; i < count; i++) {
                 size_t nl2 = text.find('\n', pos);
                 if (nl2 == std::string::npos) return false;
@@ -372,11 +509,11 @@ bool WorldObjectProvider::LoadCache(const std::string& path) {
 void WorldObjectProvider::SaveCache(const std::string& path) {
     FILE* f = FSO::Files::SafeFile::BeginWrite(path); // FIX(sims) SAVE: a cut objects.cache = missing objects
     if (!f) return;
-    fprintf(f, "STOC3 %u\n", (unsigned)Archives.size());
-    for (auto& a : Archives) fprintf(f, "%s\n", RelativeToInstall(a.Path).c_str());
+    fprintf(f, "STOC3 %u\n", (unsigned)FirstCustomFar);
+    for (size_t i = 0; i < (size_t)FirstCustomFar; i++) fprintf(f, "%s\n", RelativeToInstall(Archives[i].Path).c_str());
     for (auto& kv : Entries) {
         auto& r = kv.second;
-        if (r.Source != GameObjectSource::Far) continue;
+        if (r.Source != GameObjectSource::Far || r.Custom) continue;
         int flags = (r.GlobalSimObject ? 1 : 0) | (r.Person ? 2 : 0);
         fprintf(f, "%llX\t%d\t%s\t%d\t%d\t%d\t%s\n", (unsigned long long)r.ID, (int)r.FarIndex, r.FileName.c_str(), (int)r.Group, (int)r.SubIndex, flags, r.Name.c_str());
     }
@@ -440,7 +577,7 @@ GameObject* WorldObjectProvider::Get(uint64_t id, bool ts1) {
     GameObjectResource* resource = nullptr;
 
     //if a file is processed but an object in it is not in the cache, it may have changed. check for it again!
-    auto pf = ProcessedFiles.find(reference.FileName);
+    auto pf = ProcessedFiles.find(ResourceKey(reference)); // FIX(sims) #5: same file name in two mods
     if (pf != ProcessedFiles.end()) resource = pf->second.get();
 
     if (resource == nullptr) {
@@ -474,7 +611,7 @@ GameObject* WorldObjectProvider::Get(uint64_t id, bool ts1) {
 
         std::unique_ptr<GameObjectResource> res(new GameObjectResource(iff, sprites, tuning, reference.FileName, ts1));
         resource = res.get();
-        ProcessedFiles[reference.FileName] = std::move(res);
+        ProcessedFiles[ResourceKey(reference)] = std::move(res);
         FSO::Files::LoadProgress::Progress("Loading objects", ProcessedFiles.size(), 0); // TS1(sims)
     }
 
@@ -539,7 +676,14 @@ void WorldObjectProvider::ResetFile(IffFile* iff) {
 void WorldGlobalProvider::Init() {
     Cache.clear();
     GlobalEntries.clear();
+    LooseGlobals.clear();
     const std::string& base = ContentManager->SimsCompleteDir;
+    // FIX(sims) #5: a loose GameData/Global/X.iff replaces the archive's (hacked globals)
+    if (FSO::Files::InstallDirExists(base + "/GameData/Global"))
+        for (auto& e : FSO::Files::ListInstallDirectory(base + "/GameData/Global", true)) {
+            auto l = ToLowerInvariant(e.Name);
+            if (!e.IsDir && EndsWith(l, ".iff")) LooseGlobals[l] = base + "/GameData/Global/" + e.Name;
+        }
     std::string farPath = base + "/GameData/Global/Global.far";
     if (DirectoryExists(base + "/GameData/Global") && FileExists(farPath)) {
         try {
@@ -595,6 +739,15 @@ GameGlobal* WorldGlobalProvider::Get(const std::string& filenameIn, bool ts1) {
         }
     }
 
+    auto lg = LooseGlobals.find(filename + ".iff"); // FIX(sims) #5
+    if (iff == nullptr && lg != LooseGlobals.end()) {
+        try {
+            auto loose = IffFile::OpenReadOnly(lg->second);
+            loose->Filename = filename + ".iff";
+            iff = loose.get();
+            OwnedIffs.push_back(std::move(loose));
+        } catch (...) { iff = nullptr; }
+    }
     if (GlobalFar && iff == nullptr) {
         auto it = GlobalEntries.find(filename + ".iff");
         if (it != GlobalEntries.end()) {
@@ -765,6 +918,11 @@ void Content::Init(const std::string& simsCompleteDir, const std::string& cacheD
     {   // TS1(sims) hardware pass: the archive list keys <cache>/avatars.cache (the avatar file index, TS1AvatarProvider)
         std::string sig;
         for (auto& a : c->WorldObjects->Archives) sig += c->WorldObjects->RelativeToInstall(a.Path) + "|";
+        // FIX(sims) #5: new or removed skins (loose files of the Skins folders, archives of mods) make a new index
+        sig += c->WorldObjects->CustomSignature + "|";
+        for (const char* d : { "/GameData/Skins", "/ExpansionShared/SkinsBuy" })
+            if (FSO::Files::InstallDirExists(simsCompleteDir + d))
+                for (auto& e : FSO::Files::ListInstallDirectory(simsCompleteDir + d, true)) sig += e.Name + "|";
         FSO::Content::TS1::TS1AvatarContent::InstallSignature = sig;
     }
     LoadProgress::Step("content: walls");
