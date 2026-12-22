@@ -109,6 +109,14 @@ private:
     bool WallsDirty;
     bool FloorsDirty;
     bool Redraw;
+    /// FIX(sims) SMOOTH: what the world was last told to draw, to tell it only the tiles that differ. The build tools ask
+    /// for a redraw in every frame, and every one of them drew the whole lot anew.
+    std::vector<std::vector<FSO::LotView::Model::WallTile>> ShownWalls;
+    std::vector<std::vector<FSO::LotView::Model::FloorTile>> ShownFloors;
+    std::vector<std::vector<uint32_t>> ShownRooms;
+    std::vector<Model::VMArchitectureCommand> SimulatedCommands;
+    int SimulatedAge = 0;
+    void SignalChanges(bool committed);
     static const st::Color m_TimeColors[12];
     static const st::Point SupportSpread[4];
     FSO::Content::WallReference* GetPatternRef(uint16_t id);

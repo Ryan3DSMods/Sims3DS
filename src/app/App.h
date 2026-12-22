@@ -50,13 +50,14 @@ public:
         std::string SaveRoot;          // writable save area (default <DataRoot>/Saves: UserData, UserData2... copies)
         int SystemLanguage = -1;       // FIX(sims) #2: the console's language (CFG_Language; -1 = unknown)
         bool SkipIntro = false;        // no EA intro (host scripts)
+        bool AskLanguage = true;       // FIX(sims) #2: offer the languages at the first start
         // TS1(sims): loading diagnostics (front/AppFlow.cpp InstallLoadHooks)
         bool LogSteps = false;                 // print a timestamped line per loading step (3DS: log.txt, flushed)
         std::function<std::string()> MemInfo;  // platform memory summary for those lines ("heap 12.3 MB free ...")
         std::function<double()> CpuMs;         // host: process CPU time (the 3DS estimate of each step); empty on the 3DS
     };
 
-    enum class Mode { Boot, Front, Loading, Live, Error };
+    enum class Mode { Boot, Language, Front, Loading, Live, Error };
 
     App();
     ~App();
@@ -112,6 +113,11 @@ private:
     std::unique_ptr<front::FrontDialog> _LotDialog;
     int _LoadHouse = -1, _LoadFrames = 0;
     int _PendingLeave = 0; // 1 save+leave, 2 leave, 3 save+quit, 4 quit (set by the dialogs)
+    // FIX(sims) #2: "Choose your language", once, before the first text is read
+    int _LanguagePick = 1;      // index into Language::All() (0 = Automatic is not offered: the console's one is marked)
+    void LanguageFrame(const AppInput& in);
+    bool FinishInit();          // the rest of Init, in the language chosen
+    std::string OptionsFile() const { return (_Cfg.SaveRoot.empty() ? _Cfg.DataRoot + "/Saves" : _Cfg.SaveRoot) + "/sims_options.txt"; }
     bool FrontBoot();
     void FrontFrame(const AppInput& in, double dtMs);
     bool LotFlow(const AppInput& in);

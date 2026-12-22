@@ -186,6 +186,60 @@ void VMArchitecture::RegenRoomMap() {
     }
 }
 
+// FIX(sims) SMOOTH: compares what the blueprint shows now (the lot, or the lot with the preview) with what it showed last.
+void VMArchitecture::SignalChanges(bool committed) {
+    auto& walls = *WorldUI->Walls;
+    auto& floors = *WorldUI->Floors;
+    bool all = ShownWalls.size() != walls.size() || ShownFloors.size() != floors.size() || ShownRooms.size() != Rooms.size();
+    std::vector<TileChange> tiles;
+    size_t n = (size_t)(Width * Height);
+    for (size_t l = 0; !all && l < walls.size(); l++) {
+        auto& w0 = ShownWalls[l]; auto& w1 = walls[l];
+        auto& f0 = ShownFloors[l]; auto& f1 = floors[l];
+        auto& r0 = ShownRooms[l]; auto& r1 = Rooms[l].Map;
+        if (w0.size() != n || w1.size() != n || f0.size() != n || f1.size() != n || r0.size() != r1.size()) { all = true; break; }
+        for (size_t i = 0; i < n; i++) {
+            auto& a = w0[i]; auto& b = w1[i];
+            TileChange t;
+            t.Wall = a.Segments != b.Segments || a.TopLeftPattern != b.TopLeftPattern || a.TopRightPattern != b.TopRightPattern ||
+                     a.BottomLeftPattern != b.BottomLeftPattern || a.BottomRightPattern != b.BottomRightPattern ||
+                     a.TopLeftStyle != b.TopLeftStyle || a.TopRightStyle != b.TopRightStyle || a.ObjSetTLStyle != b.ObjSetTLStyle ||
+                     a.ObjSetTRStyle != b.ObjSetTRStyle || a.TopLeftDoor != b.TopLeftDoor || a.TopRightDoor != b.TopRightDoor;
+            t.Floor = f0[i].Pattern != f1[i].Pattern;
+            t.Near = t.Floor && (f0[i].Pattern > 65533 || f1[i].Pattern > 65533);
+            if (i < r1.size() && r0[i] != r1[i]) { // another room: another light
+                t.Floor = true;
+                t.Wall = t.Wall || b.Segments != 0 || (i > 0 && w1[i - 1].Segments != 0) || (i + 1 < n && w1[i + 1].Segments != 0) ||
+                         (i >= (size_t)Width && w1[i - (size_t)Width].Segments != 0) || (i + (size_t)Width < n && w1[i + (size_t)Width].Segments != 0);
+            }
+            if (!t.Wall && !t.Floor) continue;
+            t.X = (int16_t)(i % (size_t)Width); t.Y = (int16_t)(i / (size_t)Width); t.Level = (int8_t)(l + 1);
+            tiles.push_back(t);
+        }
+    }
+    if (all) {
+        WorldUI->SignalWallChange();
+        WorldUI->SignalFloorChange();
+    } else if (!tiles.empty() || committed) {
+        // (the roof, and on upper floors the tiles that can be built on, follow a real change)
+        if (committed) WorldUI->RoofComp.ShapeDirty = true;
+        WorldUI->ChangedTiles.insert(WorldUI->ChangedTiles.end(), tiles.begin(), tiles.end());
+        WorldUI->Damage.push_back(BlueprintDamage(BlueprintDamageType::TILES_CHANGED, 0, 0, committed ? 1 : 0));
+    }
+    for (auto& t : tiles) { // (all of them again when everything changed: below)
+        size_t l = (size_t)(t.Level - 1), i = (size_t)(t.Y * Width + t.X);
+        ShownWalls[l][i] = walls[l][i];
+        ShownFloors[l][i] = floors[l][i];
+        if (i < Rooms[l].Map.size()) ShownRooms[l][i] = Rooms[l].Map[i];
+    }
+    if (all) {
+        ShownWalls = walls;
+        ShownFloors = floors;
+        ShownRooms.resize(Rooms.size());
+        for (size_t l = 0; l < Rooms.size(); l++) ShownRooms[l] = Rooms[l].Map;
+    }
+}
+
 void VMArchitecture::Tick() {
     if (WallsDirty || FloorsDirty) {
         RegenRoomMap();
@@ -203,13 +257,22 @@ void VMArchitecture::Tick() {
         SyncTerrain(false);
         TerrainDirty = false;
     }
+    // FIX(sims) SMOOTH: the same preview on an unchanged lot: nothing to do (now and then anyway: a Sim or an object can have
+    // moved onto the tile, which changes what is allowed)
+    if (Redraw && !WallsDirty && !FloorsDirty && !TerrainDirty && !Commands.empty() && Commands.size() == SimulatedCommands.size() && ++SimulatedAge < 15) {
+        bool same = true;
+        for (size_t i = 0; same && i < Commands.size(); i++) {
+            auto& a = Commands[i]; auto& b = SimulatedCommands[i];
+            same = a.Type == b.Type && a.x == b.x && a.y == b.y && a.level == b.level && a.x2 == b.x2 && a.y2 == b.y2 && a.pattern == b.pattern && a.style == b.style;
+        }
+        if (same) Redraw = false;
+    }
     if (VM::UseWorld() && Redraw) {
         LastFailReason = 0;
+        SimulatedCommands = Commands;
+        SimulatedAge = 0;
         LastTestCost = SimulateCommands(Commands, true);
-        if (WorldUI != nullptr) {
-            WorldUI->SignalWallChange();
-            WorldUI->SignalFloorChange();
-        }
+        if (WorldUI != nullptr) SignalChanges(WallsDirty || FloorsDirty);
         if (TerrainDirty) {
             SyncTerrain(true); // the preview heights go to the terrain mesh only (FreeSO UpdateTerrain(VisHeights))
             TerrainDirty = false;

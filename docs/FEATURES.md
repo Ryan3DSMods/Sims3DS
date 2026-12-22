@@ -21,7 +21,7 @@
   [CHEATS.md](CHEATS.md).
 - **Mods**: custom and hacked objects, walls, floors and skins (see [Mods](#mods)).
 - **11 languages**: English, French, German, Italian, Spanish, Dutch, Portuguese, Danish, Swedish, Norwegian and Finnish,
-  taken from the game's own files (Options → Play Options → Language; "Automatic" follows the console). The few texts the
+  taken from the game's own files (asked once at the first start; later Options → Play Options → Language). The few texts the
   PC game does not have (touch-screen hints) are the port's own translations.
 - **Edit empty houses and community lots**: tap an empty house twice and choose *Build*; community lots of every town open
   for building directly. Time stands still and nothing is charged; what you build raises the price of the house.

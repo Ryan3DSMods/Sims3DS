@@ -359,6 +359,11 @@ moving -8..-32 %, 95th percentile mostly -20..-45 %. Host tools: `framebench LAB
 redraws of every frame); `WORLD_REDRAW_ALL=1` draws everything anew in every frame, `WORLD_CUT_ATONCE=1` without the wall
 budget, `SIM3DS_PICTURES=file` stores the top screens: 6 houses, 6360 frames, no pixel off by more than the light's rounding.
 
+**Smooth building (22 Dec)**: the wall, wallpaper, floor and pool tools drew the whole lot anew in every frame. Now the same
+preview is not simulated again, `VMArchitecture::SignalChanges` compares what is shown with what was shown and World2D draws
+only those tiles (`TileDirtyRects`); a finished tile no longer drops every sprite (`RegeneratePortalInfo`). Host, frame with
+a tool in hand: 3.5-3.9 -> 0.4-0.6 ms, the frame that places it 4.7-4.9 -> 1.4-2.9 ms. Test: `framebench LABEL line X0 Y0 N X1 Y1`.
+
 Next steps with the biggest wins (they are in `src/world` / `src/vitaboy`, so left to their owners):
 1. `World::DrawAvatarComponents` converts the whole 400x240 depth buffer to NDC and back every frame
    (~2.5 M instr/frame, ~20 % of a frame): restrict it to the avatars' screen bounds or convert per pixel inside

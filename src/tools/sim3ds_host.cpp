@@ -283,6 +283,7 @@ int main(int argc, char** argv) {
     cfg.ScrollBuffer = 64;
     if (const char* l = getenv("SIM3DS_LANG")) cfg.SystemLanguage = atoi(l); // CFG_Language: 1 English, 2 French, 3 German, 4 Italian, 5 Spanish
     cfg.NowMs = RealMs;
+    cfg.AskLanguage = getenv("SIM3DS_ASKLANG") != nullptr; // the first start's language screen only when asked for
     cfg.SkipIntro = getenv("SIM3DS_INTRO") == nullptr; // the EA intro (cache/intro.stv) only when asked for
     if (const char* sr = getenv("SIM3DS_SAVEROOT")) cfg.SaveRoot = sr;
     // FIX(sims) QA: SIM3DS_SEED=<n> makes the VM random numbers repeatable
@@ -945,6 +946,9 @@ int main(int argc, char** argv) {
             auto cpu = []() { timespec t; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; };
             printf("[frames] %s", label.c_str());
             float tx = 160, ty = 120;
+            float x0 = dx, y0 = dy, x1 = 0, y1 = 0; // "framebench LABEL line X0 Y0 N X1 Y1": the stylus dragged over the touch screen, then lifted
+            int held = n;
+            if (kind == "line") { ss >> x1 >> y1; n += 12; }
             std::vector<std::string> redraws; // what World2D had to draw anew in each frame
             std::vector<uint32_t> sums; // of both screens: two builds must draw the same pictures
             for (int i = 0; i < n; i++) {
@@ -953,7 +957,15 @@ int main(int argc, char** argv) {
                 auto w0 = h.app.Session() ? h.app.Session()->World()->Redraws() : std::vector<int64_t>(4);
                 auto io0 = FSO::Files::FilePool::Stats;
                 double t0 = cpu();
-                if (kind == "drag") {
+                if (kind == "line") {
+                    if (i < held) {
+                        float f = held > 1 ? i / (float)(held - 1) : 0;
+                        int bx = (int)std::lround(x0 + (x1 - x0) * f), by = (int)std::lround(y0 + (y1 - y0) * f);
+                        t0 = cpu();
+                        h.Touch(bx, by);
+                    } else if (i == held) h.Release();
+                    else h.Step();
+                } else if (kind == "drag") {
                     if (tx + dx < 60 || tx + dx > 260 || ty + dy < 50 || ty + dy > 170) { h.Release(); tx = 160; ty = 120; t0 = cpu(); }
                     tx += dx; ty += dy; h.Touch((int)tx, (int)ty);
                 } else h.Step();

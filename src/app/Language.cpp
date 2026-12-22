@@ -33,6 +33,8 @@ int Current() { return (int)STR::DefaultLangCode; }
 
 // English, French, German, Italian, Spanish, Dutch, Danish, Swedish, Norwegian, Finnish, Portuguese (UTF-8)
 static const char* const kText[][11] = {
+    { "Choose your language", "Choisissez votre langue", "Wähle deine Sprache", "Scegli la lingua", "Elige tu idioma", "Kies je taal", "Vælg dit sprog", "Välj ditt språk", "Velg språk", "Valitse kieli", "Escolha o seu idioma" },
+    { "You can change it later: Options, Play Options.", "Modifiable plus tard : Options, Options de jeu.", "Später änderbar: Optionen, Spieloptionen.", "Puoi cambiarla in seguito: Opzioni, Opzioni di gioco.", "Puedes cambiarlo luego: Opciones, Opciones de juego.", "Je kunt dit later wijzigen: Opties, Spelopties.", "Kan ændres senere: Indstillinger, Spil.", "Kan ändras senare: Alternativ, Spel.", "Kan endres senere: Alternativer, Spill.", "Voit vaihtaa myöhemmin: Asetukset, Peli.", "Pode mudar depois: Opções, Opções de jogo." },
     { "Place", "Placer", "Platzieren", "Posiziona", "Colocar", "Plaatsen", "Placer", "Placera", "Plasser", "Sijoita", "Colocar" },
     { "Buy", "Acheter", "Kaufen", "Compra", "Comprar", "Kopen", "Køb", "Köp", "Kjøp", "Osta", "Comprar" },
     { "Sell", "Vendre", "Verkaufen", "Vendi", "Vender", "Verkopen", "Sælg", "Sälj", "Selg", "Myy", "Vender" },

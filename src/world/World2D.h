@@ -103,6 +103,7 @@ private:
     std::vector<st::Rectangle> CutPending;
     static const int32_t CUT_BUDGET = 16000;
     bool CutDirtyRects(WorldState& state, std::vector<st::Rectangle>& out);
+    void TileDirtyRects(WorldState& state, std::vector<st::Rectangle>& floors, std::vector<st::Rectangle>& walls);
     st::Vector2 GetBufferOrigin(const st::Vector2& pxOffset) const;
 };
 

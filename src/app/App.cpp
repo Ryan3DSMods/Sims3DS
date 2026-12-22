@@ -122,11 +122,61 @@ bool App::Init(const Config& cfg) {
     InstallLoadHooks(); // TS1(sims): step log + loading progress (front/AppFlow.cpp)
     { // FIX(sims) #2: the language, before the first text is read
         front::FrontSettings st;
-        st.Load((cfg.SaveRoot.empty() ? cfg.DataRoot + "/Saves" : cfg.SaveRoot) + "/sims_options.txt");
+        st.Load(OptionsFile());
         Language::Apply(Language::Resolve(st.Language, cfg.SystemLanguage));
+        if (cfg.AskLanguage && !st.LanguageAsked) {
+            auto& all = Language::All();
+            for (size_t i = 1; i < all.size(); i++) if (all[i].Code == Language::Current()) _LanguagePick = (int)i;
+            _Mode = Mode::Language;
+            return true;
+        }
         if (cfg.LogSteps) std::printf("language: %d (setting %d, console %d)\n", Language::Current(), st.Language, cfg.SystemLanguage);
     }
-    _Str.Load(cfg.DataRoot + "/GameData");
+    return FinishInit();
+}
+
+// Each language under its own name; the console's is marked. Tap one, or the d-pad and A.
+void App::LanguageFrame(const AppInput& in) {
+    auto& all = Language::All();
+    const int n = (int)all.size() - 1, COLS = 2, rows = (n + COLS - 1) / COLS;
+    auto cell = [&](int i) { return Rect(14 + (i % COLS) * 149, 34 + (i / COLS) * 32, 143, 27); };
+    int i = _LanguagePick - 1, chosen = -1;
+    if (in.Down & BTN_RIGHT) i++;
+    if (in.Down & BTN_LEFT) i--;
+    if (in.Down & BTN_DOWN) i += COLS;
+    if (in.Down & BTN_UP) i -= COLS;
+    if (i >= 0 && i < n) _LanguagePick = i + 1;
+    if (in.Down & (BTN_A | BTN_START)) chosen = _LanguagePick;
+    if (in.TouchDown) for (int k = 0; k < n; k++) if (cell(k).Contains(in.TouchX, in.TouchY)) chosen = k + 1;
+    if (chosen > 0) _LanguagePick = chosen;
+    Language::Apply(all[(size_t)_LanguagePick].Code); // the title follows the marked language
+    Top.GradientV(0, 0, TOP_W, TOP_H, theme::PanelTop, theme::ScreenBg);
+    Bottom.GradientV(0, 0, BOT_W, BOT_H, theme::PanelBottom, theme::ScreenBg);
+    DrawTextCentered(Top, FontId::Title, Rect(0, 78, TOP_W, 30), "Sims Complete Collection", theme::TextYellow);
+    DrawTextCentered(Top, FontId::Bold, Rect(0, 118, TOP_W, 16), Language::Tr("Choose your language"), theme::TextBright);
+    DrawTextCentered(Top, FontId::Small, Rect(0, 142, TOP_W, 14), Language::Tr("You can change it later: Options, Play Options."), theme::Text);
+    DrawTextCentered(Bottom, FontId::Bold, Rect(0, 10, BOT_W, 16), Language::Tr("Choose your language"), theme::TextYellow);
+    for (int k = 0; k < n; k++) {
+        Rect r = cell(k);
+        bool on = k + 1 == _LanguagePick;
+        Bottom.FillRoundRect(r, 6, on ? RGBA(40, 100, 220) : RGBA(16, 34, 104));
+        Bottom.StrokeRoundRect(r.X, r.Y, r.W, r.H, 6, on ? RGBA(255, 255, 255) : RGBA(90, 120, 200));
+        DrawTextCentered(Bottom, FontId::Bold, Rect(r.X, r.Y + 7, r.W, 14), all[(size_t)k + 1].Name, theme::TextBright);
+    }
+    (void)rows;
+    if (chosen <= 0) return;
+    if (Present) Present(); // the choice stays on screen while the game starts
+    front::FrontSettings st;
+    st.Load(OptionsFile());
+    st.Language = all[(size_t)chosen].Code;
+    st.LanguageAsked = true;
+    front::UserDataSetup::MakeDirs(_Cfg.SaveRoot.empty() ? _Cfg.DataRoot + "/Saves" : _Cfg.SaveRoot);
+    st.Save(OptionsFile());
+    FinishInit();
+}
+
+bool App::FinishInit() {
+    _Str.Load(_Cfg.DataRoot + "/GameData");
     // the front end: EA intro, loading screen (the content boots behind it), neighbourhood (front/AppFlow.cpp)
     return FrontBoot();
 }
@@ -277,6 +327,7 @@ void App::Frame(const AppInput& inRaw, double dtMs) {
         if (Cheats.Update(in)) { in.Down &= ~(uint32_t)(BTN_A | BTN_B); }
     }
     switch (_Mode) {
+        case Mode::Language: LanguageFrame(in); break;
         case Mode::Boot:
             StatusScreen("sims", "Starting...");
             break;

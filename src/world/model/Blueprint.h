@@ -23,7 +23,8 @@ namespace FSO { namespace LotView { namespace Model {
 enum class BlueprintDamageType {
     OBJECT_MOVE, OBJECT_GRAPHIC_CHANGE, OBJECT_RETURN_TO_STATIC, FLOOR_CHANGED, WALL_CHANGED,
     SCROLL, ROTATE, ZOOM, PRECISE_ZOOM, WALL_CUT_CHANGED, LEVEL_CHANGED, LIGHTING_CHANGED,
-    ROOM_CHANGED, ROOF_STYLE_CHANGED
+    ROOM_CHANGED, ROOF_STYLE_CHANGED,
+    TILES_CHANGED // FIX(sims) SMOOTH: only the walls / floors in Blueprint::ChangedTiles
 };
 
 class BlueprintDamage {
@@ -39,9 +40,18 @@ public:
     BlueprintDamage(BlueprintDamageType type, int16_t tileX, int16_t tileY, int8_t level) : Type(type), TileX(tileX), TileY(tileY), Level(level) {}
 };
 
+/// FIX(sims) SMOOTH: a tile whose wall and / or floor looks different.
+struct TileChange {
+    int16_t X, Y;
+    int8_t Level;
+    bool Wall, Floor;
+    bool Near; // the tiles around it can look different too (pool edges)
+};
+
 class Blueprint {
 public:
     std::vector<BlueprintDamage> Damage;
+    std::vector<TileChange> ChangedTiles; // of the TILES_CHANGED damage; emptied when drawn
     int32_t Width;
     int32_t Height;
     int8_t Stories = 5;

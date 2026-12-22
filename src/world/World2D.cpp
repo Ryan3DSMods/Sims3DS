@@ -55,6 +55,7 @@ void World2D::PreDraw(WorldState& state) {
     auto recacheObjects = false;
     bool relight = false;
     bool cutChanged = false;
+    bool tilesChanged = false;
     std::vector<st::Rectangle> objDirty; // FSO_CPP: world-pixel areas of the static object layer to redraw
 
     if (TicksSinceLight++ > 60 * 4) damage.push_back(BlueprintDamage(BlueprintDamageType::LIGHTING_CHANGED));
@@ -140,6 +141,12 @@ void World2D::PreDraw(WorldState& state) {
                 Blueprint->RoofComp.ShapeDirty = true;
                 if (state.DrawRoofs) recacheWalls = true;
                 break;
+            case BlueprintDamageType::TILES_CHANGED:
+                // FIX(sims) SMOOTH: resolved after the loop. The roof covers it, or (Level 1 = a real change) the tiles an upper
+                // floor can be built on: all of it, as before.
+                tilesChanged = true;
+                if (state.DrawRoofs || (item.Level > 0 && state.Level() > 1)) recacheFloors = recacheWalls = true;
+                break;
             case BlueprintDamageType::FLOOR_CHANGED:
             case BlueprintDamageType::WALL_CHANGED:
                 recacheTerrain = true;
@@ -154,6 +161,9 @@ void World2D::PreDraw(WorldState& state) {
         if (recacheObjects) redrawStaticObjects = true;
     }
     damage.clear();
+    std::vector<st::Rectangle> floorRects, wallRects; // world pixels of the tiles that changed
+    if (tilesChanged && !(redrawFloor && redrawWall)) TileDirtyRects(state, floorRects, wallRects);
+    Blueprint->ChangedTiles.clear();
     std::vector<st::Rectangle> cutRects; // world pixels (independent of the buffer)
     if (cutChanged && !redrawWall) {
         if (!CutDirtyRects(state, cutRects)) redrawWall = true;
@@ -228,8 +238,7 @@ void World2D::PreDraw(WorldState& state) {
             for (auto& r : strips) { StripRedraws++; StripPixels += (int64_t)r.Width * r.Height; }
         }
     }
-    if (compositeAll) BuildComposite(st::Rectangle(0, 0, bw, bh));
-    else for (auto& r : strips) BuildComposite(r);
+    if (!compositeAll) for (auto& r : strips) BuildComposite(r);
     // world pixels -> the part of a rect inside the buffer
     auto inBuffer = [&](const st::Rectangle& w, int32_t m, st::Rectangle& r) {
         int32_t x0 = std::max<int32_t>(0, w.X - (int32_t)Origin.X - m), y0 = std::max<int32_t>(0, w.Y - (int32_t)Origin.Y - m);
@@ -237,6 +246,20 @@ void World2D::PreDraw(WorldState& state) {
         r = st::Rectangle(x0, y0, x1 - x0, y1 - y0);
         return x1 > x0 && y1 > y0;
     };
+    auto drawTiles = [&](int layer, const std::vector<st::Rectangle>& world) {
+        if (redraw[layer] || world.empty()) return;
+        std::vector<st::Rectangle> rects;
+        st::Rectangle r;
+        int64_t area = 0;
+        for (auto& w : world) if (inBuffer(w, 0, r)) { rects.push_back(r); area += (int64_t)r.Width * r.Height; }
+        if (rects.empty()) return;
+        DirtyRedraws++;
+        RenderLayer(layer, state, &rects);
+        StripPixels += area;
+        if (!compositeAll) for (auto& q : rects) BuildComposite(q);
+    };
+    drawTiles(FLOOR, floorRects);
+    drawTiles(WALL, wallRects);
     if (redraw[WALL]) CutPending.clear();
     else if (!cutRects.empty() || !CutPending.empty()) {
         // a new change first: it is where the pointer is
@@ -284,9 +307,51 @@ void World2D::PreDraw(WorldState& state) {
             }
         }
     }
+    // FIX(sims) SMOOTH: last: before, areas drawn anew in the frame the light changed in were missing from it
+    if (compositeAll) BuildComposite(st::Rectangle(0, 0, bw, bh));
     CompositeValid = true;
     _2d->Target = nullptr;
 }
+
+// FIX(sims) SMOOTH: an area as columns of 16 pixels, each as high as what was added to it. Walls and rows of tiles run
+// diagonally over the screen: one box around them is mostly made of things that did not change.
+struct ColumnArea {
+    static const int32_t COLUMN = 16;
+    std::map<int32_t, std::pair<int32_t, int32_t>> Columns; // column -> top, bottom
+    void Add(int32_t x0, int32_t y0, int32_t x1, int32_t y1) {
+        for (int32_t c = (int32_t)std::floor(x0 / (float)COLUMN); c * COLUMN < x1; c++) {
+            auto it = Columns.find(c);
+            if (it == Columns.end()) Columns[c] = { y0, y1 };
+            else { it->second.first = std::min(it->second.first, y0); it->second.second = std::max(it->second.second, y1); }
+        }
+    }
+    void Rects(std::vector<st::Rectangle>& out) const {
+        for (auto& c : Columns) {
+            // the same height as the column before (nearly): one rect
+            if (!out.empty()) {
+                auto& r = out.back();
+                if (r.X + r.Width == c.first * COLUMN && std::abs(r.Y - c.second.first) <= 8 && std::abs(r.Y + r.Height - c.second.second) <= 8) {
+                    int32_t y0 = std::min(r.Y, c.second.first), y1 = std::max(r.Y + r.Height, c.second.second);
+                    r = st::Rectangle(r.X, y0, r.Width + COLUMN, y1 - y0);
+                    continue;
+                }
+            }
+            out.push_back(st::Rectangle(c.first * COLUMN, c.second.first, COLUMN, c.second.second - c.second.first));
+        }
+    }
+    /// The walls of a tile. Same space as ObjectScreenBounds (GetScreenFromTile, buffer pixel = value - Origin).
+    void AddWall(WorldState& state, const FSO::LotView::Model::Blueprint& bp, int tx, int ty, int level) {
+        auto& ws = state.WorldSpace;
+        int32_t m = (int32_t)(ws.TilePxWidth / 4); // end caps reach a little over the tile
+        auto p = ws.GetScreenFromTile(st::Vector3((float)tx, (float)ty, (level - 1) * 2.95f + bp.GetAltitude(tx, ty)));
+        Add((int32_t)std::floor(p.X) - m, (int32_t)std::floor(p.Y), (int32_t)std::ceil(p.X + ws.CadgeWidth) + m, (int32_t)std::ceil(p.Y + ws.CadgeHeight + ws.TilePxHeight / 2));
+    }
+    void AddFloor(WorldState& state, const FSO::LotView::Model::Blueprint& bp, int tx, int ty, int level) {
+        auto& ws = state.WorldSpace;
+        auto p = ws.GetScreenFromTile(st::Vector3((float)tx, (float)ty, (level - 1) * 2.95f + bp.GetAltitude(tx, ty)));
+        Add((int32_t)std::floor(p.X), (int32_t)std::floor(p.Y + ws.CadgeHeight - 1.5f * ws.TilePxHeight), (int32_t)std::ceil(p.X + ws.CadgeWidth), (int32_t)std::ceil(p.Y + ws.CadgeHeight) + 2);
+    }
+};
 
 // FSO_CPP: world-pixel bounds of the walls whose cut changed since the wall layer was rendered. A tile's walls (and
 // the junctions/end caps its neighbours draw) lie within the tiles around it, from the floor of the current level up
@@ -300,35 +365,27 @@ bool World2D::CutDirtyRects(WorldState& state, std::vector<st::Rectangle>& out) 
     if (LastCut.size() != cut.size() || LastCutLevel != state.Level() || Blueprint->Width <= 0) return false;
     std::vector<int32_t> tiles;
     if (!Blueprint->WallComp->ChangedTiles((int8_t)state.Level(), LastCut, tiles)) return false;
-    const int32_t COLUMN = 16;
-    auto& ws = state.WorldSpace;
-    int32_t m = (int32_t)(ws.TilePxWidth / 4); // end caps reach a little over the tile
-    std::map<int32_t, std::pair<int32_t, int32_t>> columns; // column -> top, bottom
-    for (int32_t t : tiles) {
-        int tx = t % Blueprint->Width, ty = t / Blueprint->Width;
-        // same space as ObjectScreenBounds (GetScreenFromTile, buffer pixel = value - Origin)
-        auto p = ws.GetScreenFromTile(st::Vector3((float)tx, (float)ty, (state.Level() - 1) * 2.95f + Blueprint->GetAltitude(tx, ty)));
-        int32_t x0 = (int32_t)std::floor(p.X) - m, x1 = (int32_t)std::ceil(p.X + ws.CadgeWidth) + m;
-        int32_t y0 = (int32_t)std::floor(p.Y), y1 = (int32_t)std::ceil(p.Y + ws.CadgeHeight + ws.TilePxHeight / 2);
-        for (int32_t c = (int32_t)std::floor(x0 / (float)COLUMN); c * COLUMN < x1; c++) {
-            auto it = columns.find(c);
-            if (it == columns.end()) columns[c] = { y0, y1 };
-            else { it->second.first = std::min(it->second.first, y0); it->second.second = std::max(it->second.second, y1); }
-        }
-    }
-    for (auto& c : columns) {
-        // the same height as the column before (nearly): one rect
-        if (!out.empty()) {
-            auto& r = out.back();
-            if (r.X + r.Width == c.first * COLUMN && std::abs(r.Y - c.second.first) <= 8 && std::abs(r.Y + r.Height - c.second.second) <= 8) {
-                int32_t y0 = std::min(r.Y, c.second.first), y1 = std::max(r.Y + r.Height, c.second.second);
-                r = st::Rectangle(r.X, y0, r.Width + COLUMN, y1 - y0);
-                continue;
-            }
-        }
-        out.push_back(st::Rectangle(c.first * COLUMN, c.second.first, COLUMN, c.second.second - c.second.first));
-    }
+    ColumnArea area;
+    for (int32_t t : tiles) area.AddWall(state, *Blueprint, t % Blueprint->Width, t / Blueprint->Width, state.Level());
+    area.Rects(out);
     return true;
+}
+
+// FIX(sims) SMOOTH: the areas of the tiles in Blueprint::ChangedTiles.
+void World2D::TileDirtyRects(WorldState& state, std::vector<st::Rectangle>& floors, std::vector<st::Rectangle>& walls) {
+    ColumnArea f, w;
+    auto each = [&](const TileChange& t, int r, std::function<void(int, int)> add) {
+        for (int y = std::max<int32_t>(0, t.Y - r); y <= std::min<int32_t>(Blueprint->Height - 1, t.Y + r); y++)
+            for (int x = std::max<int32_t>(0, t.X - r); x <= std::min<int32_t>(Blueprint->Width - 1, t.X + r); x++) add(x, y);
+    };
+    for (auto& t : Blueprint->ChangedTiles) {
+        if (t.Level > state.Level()) continue;
+        if (t.Floor) each(t, t.Near ? 1 : 0, [&](int x, int y) { f.AddFloor(state, *Blueprint, x, y, t.Level); });
+        // the corners and ends of the walls around it follow
+        if (t.Wall) each(t, 1, [&](int x, int y) { w.AddWall(state, *Blueprint, x, y, t.Level); });
+    }
+    f.Rects(floors);
+    w.Rects(walls);
 }
 
 st::Rectangle World2D::ObjectScreenBounds(ObjectComponent* obj, WorldState& state) {

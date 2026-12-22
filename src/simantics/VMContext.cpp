@@ -196,7 +196,9 @@ void VMContext::RegeneratePortalInfo() {
     for (uint16_t i = 0; i < RoomInfo.size(); i++) {
         RefreshLighting(i, i == (RoomInfo.size() - 1));
     }
-    if (VM::UseWorld() && World != nullptr) World->InvalidateZoom();
+    // FIX(sims) SMOOTH: not World->InvalidateZoom() any more (it dropped every sprite and drew the lot anew after each wall, floor
+    // or pool tile): the tiles of a changed room (VMArchitecture::SignalChanges), the objects (ObjectComponent::SyncRenderer)
+    // and the light (RefreshLighting above) are signalled one by one.
 }
 
 void VMContext::RefreshLighting(uint16_t room, bool commit) {
