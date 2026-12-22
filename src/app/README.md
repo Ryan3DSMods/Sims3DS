@@ -528,7 +528,7 @@ falls back to Theme.h shapes. Strings come from UIText.iff / Live.iff (`ui/GameT
 
 | file | FreeSims / TS1 | what |
 |---|---|---|
-| `ui/UIUCP` | UIUCP.cs | gadget column: Live/Buy/Build/Options buttons (people/objects/arch/options.bmp), funds, clock, TS1 mood meter (Greenbars/Redbars) |
+| `ui/UIUCP` | UIUCP.cs | gadget column: Live/Buy/Build/Options buttons (people/objects/arch/options.bmp), funds, clock |
 | `live/UILiveMode` | UILiveMode, UIInteractionQueue, UIPersonGrid, UIPersonPage, UIJobInfo | portraits (character BMP_ 2002), speed buttons, touch view, cancellable queue (QueueCancel.bmp), sub-panels Mood / Job+skills / Personality / Relationships (BMP_ 2003 faces, daily+lifetime) / House; tap the open tab again = enlarged panel |
 | `live/UIMotiveDisplay` | UIMotiveDisplay.cs | 8 bars in TS1 order with the C# colours and rise/fall arrows |
 | `live/UIHeadlineRenderer` | UIHeadlineRenderer.cs | thought/speech/motive/relationship balloons, algorithmic icons, crossed-out route failure |
