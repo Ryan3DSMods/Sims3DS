@@ -7,7 +7,7 @@ Nothing is uploaded; there is no server code.
 | File | What it does |
 |---|---|
 | `index.html`, `style.css`, `app.js` | the page: input, output (SD card folder or zip), progress, intro conversion |
-| `update.html`, `update.js`, `qr-update.svg` | the updater for players who already have the game: a QR code for FBI (installs `dist/sims.cia` from this site) and an SD-card update that backs up `Saves` first. `tools/release/make_updater.py` packs it with the app into one offline html file |
+| `update.js`, `qr-update.svg` | the *Update the game* half of the page (`#update`), for players who already have the game: a QR code for FBI (installs `dist/sims.cia` from this site) and an SD-card update that backs up `Saves` first. `tools/release/make_updater.py` packs it with the app into one offline html file |
 | `worker.js` | runs the pipeline in a Web Worker; sinks: a folder (File System Access API) or a ZIP in OPFS |
 | `lib/lzma.js`, `lib/sevenzip.js` | LZMA/LZMA2 decoder and a minimal `.7z` reader (streams the disc image out of the archive) |
 | `lib/cdimage.js`, `lib/iso.js` | raw CD sectors (2352/2448) -> 2048-byte sectors; ISO 9660 / Joliet read on a stream |

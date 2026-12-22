@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 # distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Packs web/update.html and the built app into ONE html file that updates a player's SD card, offline.
+"""Packs the "Update the game" half of web/index.html and the built app into ONE html file that updates a player's SD card, offline.
 
     tools/release/make_updater.py 1.1                         -> dist/Sims3DS-Update-1.1.html
     tools/release/make_updater.py "test 22 Dec" --test        -> without the QR code (it installs the published release)
@@ -24,7 +24,8 @@ files = {'sims.3dsx': a.tdsx.read_bytes(), 'sims.cia': a.cia.read_bytes()}
 assert files['sims.3dsx'][:4] == b'3DSX', 'not a .3dsx'
 assert files['sims.cia'][:4] == b'\x20\x20\x00\x00', 'not a .cia'
 web = REPO / 'web'
-html = (web / 'update.html').read_text(encoding='utf-8')
+html = (web / 'index.html').read_text(encoding='utf-8')
+html = re.sub(r'<!--SETUP-->.*?<!--/SETUP-->', '', html, flags=re.S).replace('data-mode="setup"', 'data-mode="update"')
 def put(old, new):
     global html
     assert html.count(old) == 1, old

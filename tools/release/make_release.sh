@@ -139,6 +139,4 @@ rm -f "$ZIP"
 echo "make_release: CIA memory mode CIA_MEM=$CIA_MEM"
 echo "make_release: $(unzip -Z1 "$ZIP" | grep -vc '/$') files:"
 unzip -Z1 "$ZIP" | grep -v '/$' | sort | sed 's/^/  /'
-# the one-file updater for players who already have the game
-python3 "$REPO/tools/release/make_updater.py" "$VERSION" --3dsx "$F3DSX" --cia "$FCIA" --out "$OUTDIR"
 echo "make_release: OK -> $ZIP  ($(du -h "$ZIP" | cut -f1))"

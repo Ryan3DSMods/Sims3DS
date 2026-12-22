@@ -1,24 +1,39 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="setup">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sims3DS Builder</title>
+<title>Sims3DS</title>
 <meta name="description" content="Turn your own copy of The Sims Complete Collection into a ready-to-play SD card for the New 3DS, right in your browser.">
 <link rel="stylesheet" href="style.css">
+<!--SETUP--><script>
+  // "Set up the game" or "Update the game": index.html#update opens the second one directly
+  const mode = () => { document.documentElement.dataset.mode = location.hash === '#update' ? 'update' : 'setup'; };
+  mode(); addEventListener('hashchange', mode);
+</script><!--/SETUP-->
 </head>
 <body>
 <header class="hero">
   <div class="wrap">
-    <div class="brand"><span class="gem" aria-hidden="true"></span><span>Sims3DS Builder</span><span class="ver" id="ver"></span></div>
+    <div class="brand"><span class="gem" aria-hidden="true"></span><span>Sims3DS</span><span class="ver" id="ver"></span></div>
+    <!--SETUP--><div class="for-setup">
     <h1>Your copy of The Sims,<br>ready for your New 3DS.</h1>
     <p class="lead">Pick your own discs or installed game. The builder unpacks them and puts everything on your SD card:
       the game files, the app and the intro. It all happens here in your browser, and nothing is uploaded.</p>
-    <p class="lead" style="margin-top:12px"><a href="update.html" style="color:#fff;font-weight:700">Already have the game? Update it here.</a></p>
+    </div><!--/SETUP-->
+    <div class="for-update">
+    <h1>Already have the game?<br>Just update it.</h1>
+    <p class="lead">Only the app itself is replaced. Your game files, families and houses stay where they are.</p>
+    </div>
+    <!--SETUP--><nav class="tabs" aria-label="What do you want to do?">
+      <a href="#setup" id="tabSetup"><strong>Set up the game</strong><small>First time on this SD card</small></a>
+      <a href="#update" id="tabUpdate"><strong>Update the game</strong><small>It's already on my 3DS</small></a>
+    </nav><!--/SETUP-->
   </div>
 </header>
 
 <main class="wrap">
+<!--SETUP--><div class="for-setup">
   <section class="card" id="s1">
     <div class="step"><span>1</span><h2>Choose your game</h2></div>
     <div class="choices">
@@ -80,12 +95,61 @@
       <li><strong>Prefer a script?</strong> The <a href="https://github.com/Ryan3DSMods/Sims3DS#install-in-4-steps">extractor in the release zip</a> does the same on your computer.</li>
     </ul>
   </section>
+</div><!--/SETUP-->
+<div class="for-update">
+  <section class="card" id="qrCard">
+    <div class="step"><span>A</span><h2>On your 3DS, no computer needed</h2></div>
+    <div class="qr">
+      <!--QR--><img src="qr-update.svg" alt="QR code with the address of the newest sims.cia"><!--/QR-->
+      <ol>
+        <li>Connect the 3DS to Wi-Fi and close the game.</li>
+        <li>Open <strong>FBI</strong>, then <strong>Remote Install</strong>, then <strong>Scan QR Code</strong>.</li>
+        <li>Point the camera at this code and press <strong>A</strong> to install.</li>
+        <li>Start sims3ds from the HOME Menu.</li>
+      </ol>
+    </div>
+    <p class="hint">"Failed to verify TLS certificate" or a similar error means your FBI is too old for this site. Update FBI, or use the SD card below.
+      This way doesn't back up your saves; copy <code>3ds/sims/Saves</code> yourself if you want a spare.</p>
+  </section>
+
+  <section class="card">
+    <div class="step"><span id="sdStep">B</span><h2>With the SD card in your computer</h2></div>
+    <div id="canPick">
+      <p class="sub">Turn off the 3DS, put its SD card in your computer, then press the button and pick the card.</p>
+      <label class="pick"><input type="checkbox" id="optBackup" checked> Back up my saves first (recommended)</label>
+      <button id="uStart" class="go">Choose my SD card and update</button>
+    </div>
+    <div id="noPick" hidden>
+      <p class="sub">This browser can't write to an SD card by itself. Open this page in Chrome or Edge on a computer, or download the files and copy them yourself:</p>
+      <p><a class="dl" id="dlCia" download="sims.cia">sims.cia</a> goes in the card's <code>cia</code> folder. Install it with FBI.</p>
+      <p><a class="dl" id="dl3dsx" download="sims.3dsx">sims.3dsx</a> goes in <code>3ds/sims</code>, only if you use the Homebrew Launcher.</p>
+    </div>
+    <div id="uRun" hidden>
+      <div class="bar"><div id="uFill"></div></div>
+      <div class="stats"><span id="uPhase" role="status">Starting...</span></div>
+      <p class="hint">Keep this page open and leave the card in.</p>
+    </div>
+    <div id="uDone" hidden></div>
+    <div id="uErr" class="err" role="alert" hidden></div>
+  </section>
+
+  <section class="card faq">
+    <h2>Good to know</h2>
+    <ul>
+      <li><strong>Don't delete the old app first.</strong> The new one installs over it.</li>
+      <li><strong>Don't have the game yet?</strong> Choose <a href="https://ryan3dsmods.github.io/Sims3DS/#setup">Set up the game</a> and use your own copy of The Sims Complete Collection.</li>
+      <li><strong>To put a backup back:</strong> in <code>3ds/sims</code>, delete <code>Saves</code> and rename <code>Saves-backup-...</code> to <code>Saves</code>.</li>
+    </ul>
+  </section>
+</div>
 </main>
 
 <footer class="wrap foot">
   <p>Sims3DS by Ryan: <a href="https://github.com/Ryan3DSMods/Sims3DS">GitHub</a> · <a href="https://www.youtube.com/@Ryan3DSMods">YouTube</a> · <a href="https://www.tiktok.com/@ryan3dsmods">TikTok</a></p>
   <p class="small">An unofficial, non-commercial fan project, not affiliated with Electronic Arts or Maxis. "The Sims" is a trademark of Electronic Arts Inc. No game files are hosted here: everything comes from your own copy. The intro converter is <a href="https://ffmpegwasm.netlify.app/">ffmpeg.wasm</a>, loaded from jsDelivr only if you tick that option.</p>
 </footer>
-<script type="module" src="app.js"></script>
+<!--SETUP--><script type="module" src="app.js"></script><!--/SETUP-->
+<!--EMBED-->
+<script src="update.js"></script>
 </body>
 </html>

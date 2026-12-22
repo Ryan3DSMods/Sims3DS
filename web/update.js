@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// Sims3DS Updater: replaces only the app on a card that already has the game (update.html). Two ways to run:
+// Sims3DS Updater: replaces only the app on a card that already has the game (the "Update the game" half of index.html). Two ways to run:
 //   - on the site: the app files come from dist/ (filled from the latest release by pages.yml);
 //   - as one file (tools/release/make_updater.py): they are inside the page (window.SIMS3DS_EMBED), works offline.
 'use strict';
@@ -34,7 +34,7 @@
     if (sims && await sub(sims, 'GameData')) return { root: picked, sims };
     if ((await sub(picked, 'GameData')) || ((await sub(picked, 'sims')) && await sub(await sub(picked, 'sims'), 'GameData')))
       throw new Error('You picked a folder inside the card. Please pick the SD card itself (the drive).');
-    throw new Error('Sims3DS was not found on "' + picked.name + '" (no 3ds/sims/GameData folder). Pick the SD card itself. If you don\'t have the game yet, use the Sims3DS Builder.');
+    throw new Error('Sims3DS was not found on "' + picked.name + '" (no 3ds/sims/GameData folder). Pick the SD card itself. If you don\'t have the game yet, choose "Set up the game" instead.');
   }
 
   const same = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
@@ -90,16 +90,16 @@
     return name;
   }
 
-  function setPhase(t, f) { $('phase').textContent = t; if (f !== undefined) $('fill').style.width = Math.round(f * 100) + '%'; }
+  function setPhase(t, f) { $('uPhase').textContent = t; if (f !== undefined) $('uFill').style.width = Math.round(f * 100) + '%'; }
   function add(parent, tag, text) { const e = document.createElement(tag); e.textContent = text; parent.appendChild(e); return e; }
 
   async function update() {
-    $('err').hidden = $('done').hidden = true;
+    $('uErr').hidden = $('uDone').hidden = true;
     let picked;
     try { picked = await window.showDirectoryPicker({ id: 'sims3ds-sd', mode: 'readwrite' }); }
     catch (e) { if (e.name === 'AbortError') return; showError(e); return; }
-    $('start').disabled = $('optBackup').disabled = true;
-    $('run').hidden = false;
+    $('uStart').disabled = $('optBackup').disabled = true;
+    $('uRun').hidden = false;
     try {
       setPhase('Looking for the game...', 0.01);
       const { root, sims } = await findGame(picked);
@@ -123,7 +123,7 @@
         if (!back || !same(back, data[name])) throw new Error(name + ' did not read back correctly. Try again; if it keeps happening, the SD card may be failing.');
       }
       setPhase('Done', 1);
-      const box = $('done');
+      const box = $('uDone');
       box.textContent = '';
       add(box, 'h3', changed ? 'The new version is on your card.' : 'Your card already had this version.');
       if (saved) add(box, 'p', 'Your saves were copied to 3ds/sims/' + saved + '.');
@@ -134,20 +134,20 @@
       add(ol, 'li', 'Start sims3ds from the HOME Menu.');
       add(box, 'p', 'Do you start the game from the Homebrew Launcher? Then you can skip FBI: it is already updated.').className = 'hint';
       box.hidden = false;
-      $('run').hidden = true;
+      $('uRun').hidden = true;
     } catch (e) { showError(e); }
-    $('start').disabled = $('optBackup').disabled = false;
+    $('uStart').disabled = $('optBackup').disabled = false;
   }
   function showError(e) {
-    $('run').hidden = true;
+    $('uRun').hidden = true;
     const t = e && e.name === 'QuotaExceededError' ? 'The SD card is full. Free some space and try again.'
       : e && (e.name === 'NoModificationAllowedError' || e.name === 'NotAllowedError') ? 'The card could not be written. Check the lock switch on the side of the SD card, and allow access when the browser asks.'
       : (e && e.message) || String(e);
-    $('err').textContent = t;
-    $('err').hidden = false;
+    $('uErr').textContent = t;
+    $('uErr').hidden = false;
   }
 
-  if (typeof window.showDirectoryPicker === 'function') $('start').addEventListener('click', update);
+  if (typeof window.showDirectoryPicker === 'function') $('uStart').addEventListener('click', update);
   else {
     $('canPick').hidden = true; $('noPick').hidden = false;
     for (const [id, name] of [['dlCia', 'sims.cia'], ['dl3dsx', 'sims.3dsx']]) {
@@ -155,10 +155,11 @@
       else appFile(name).then((b) => { $(id).href = URL.createObjectURL(new Blob([b], { type: 'application/octet-stream' })); });
     }
   }
+  // the version is on the page once for both halves (app.js fills it on the site)
   const showVer = (v) => { if (v) $('ver').textContent = v.trim(); };
   if (embed) {
     showVer(embed.version);
     // the QR code always installs the published release: hidden in a test build
     if (!embed.qr) { $('qrCard').hidden = true; $('sdStep').textContent = '1'; }
-  } else fetch('dist/version.txt', { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : '')).then((v) => showVer(v && 'v' + v)).catch(() => {});
+  }
 })();

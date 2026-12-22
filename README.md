@@ -79,11 +79,10 @@ folder. If ffmpeg is installed, the EA intro video is converted too; otherwise t
 
 You don't need to set up the game again: only the app is replaced, your game files and saves stay.
 
-- **Without a computer:** open the [updater page](https://ryan3dsmods.github.io/Sims3DS/update.html) on your phone or PC,
+- **Without a computer:** open the [Sims3DS page](https://ryan3dsmods.github.io/Sims3DS/#update) (*Update the game*) on your phone or PC,
   then on the 3DS **FBI** → *Remote Install* → *Scan QR Code*.
 - **With the SD card in your computer:** open the same page in Chrome or Edge, press the button and pick the card. It backs
-  up your saves and puts the new version on; then install `cia/sims.cia` with FBI. The
-  `Sims3DS-Update-<version>.html` on the Releases page does the same offline.
+  up your saves and puts the new version on; then install `cia/sims.cia` with FBI.
 
 ## Controls
 
