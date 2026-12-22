@@ -1,9 +1,10 @@
-# Sims3DS — The Sims (2000) on the New Nintendo 3DS
+# Sims3DS — The Sims (2000) on the Nintendo 3DS
 
 By Ryan · [YouTube: Ryan3DSMods](https://www.youtube.com/@Ryan3DSMods) · [TikTok: @ryan3dsmods](https://www.tiktok.com/@ryan3dsmods)
 
-Play **The Sims Complete Collection** — the base game and all 7 expansion packs — on your New 3DS. It runs right on
-the console: no streaming, no PC needed while you play.
+Play **The Sims Complete Collection** — the base game and all 7 expansion packs — on your 3DS. It runs right on the
+console: no streaming, no PC needed while you play. Made for the New 3DS; there is a first, slower version for the regular
+3DS and 2DS.
 
 > **No game files are included.** You need **your own copy** of The Sims Complete Collection (your discs or your
 > installed PC game). A small tool in the download copies the game files from your copy for you.
@@ -28,6 +29,11 @@ the console: no streaming, no PC needed while you play.
   your own copy.
 - **The little details**: the EA intro (if ffmpeg was installed when you ran the extractor), the loading screen with its "Reticulating Splines" messages, the family
   info on the neighbourhood map, Sims with 3D bodies, and three zoom levels with four rotations.
+- **11 languages**, chosen at the first start: English, French, German, Italian, Spanish, Dutch, Danish, Swedish, Norwegian,
+  Finnish and Portuguese.
+- **Custom content**: objects (`.iff`, `.far`) and skins from the PC game go in a folder on the SD card
+  ([how](docs/FEATURES.md#mods)).
+- **Updates itself**: when there is a new version, the game asks at the start whether to download it.
 - **Cheats**: the PC cheat console with `rosebud`, `klapaucius`, `move_objects on` and more ([list](docs/CHEATS.md)).
 - **Safe saves**: saves use the original file formats, with a progress bar. If the power cuts out mid-save, your game
   is repaired automatically on the next start.
@@ -45,8 +51,8 @@ the console: no streaming, no PC needed while you play.
 
 ## What you need
 
-- A **New 3DS, New 3DS XL or New 2DS XL** with **custom firmware** (Luma3DS + FBI). Not set up yet? Follow
-  <https://3ds.hacks.guide>.
+- A **New 3DS, New 3DS XL or New 2DS XL**, or a regular **3DS, 3DS XL or 2DS** (slower, [first version](#supported-consoles)),
+  with **custom firmware** (Luma3DS + FBI). Not set up yet? Follow <https://3ds.hacks.guide>.
 - **Your own The Sims Complete Collection**: your discs (as disc images you made from them), or the game installed on
   your PC.
 - A **computer** (Windows, macOS or Linux) with [Python 3](https://www.python.org/downloads/), and an SD card with
@@ -79,7 +85,7 @@ folder. If ffmpeg is installed, the EA intro video is converted too; otherwise t
 
 You don't need to set up the game again: only the app is replaced, your game files and saves stay.
 
-- **In the game (from the version after 1.0):** with Wi-Fi on, the game says at the start when there is a new version. Choose
+- **In the game (from 1.1 on):** with Wi-Fi on, the game says at the start when there is a new version. Choose
   *Download now* or *Later*. To turn this off: Options → Play Options → *Look for updates*.
 - **Without a computer:** open the [Sims3DS page](https://ryan3dsmods.github.io/Sims3DS/#update) (*Update the game*) on your phone or PC,
   then on the 3DS **FBI** → *Remote Install* → *Scan QR Code*.
@@ -163,7 +169,7 @@ More help: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 ## How AI was used
 
 The 3DS port code was largely written with Claude, Anthropic's AI assistant. Ryan set the goal, supplied his own copy
-of the game, built the versions and tested them on his New 3DS.
+of the game, built the versions and tested them on his New 3DS and regular 3DS.
 
 ## Licence
 
