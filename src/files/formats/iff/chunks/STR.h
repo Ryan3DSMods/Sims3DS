@@ -69,6 +69,7 @@ public:
 
     std::vector<STRLanguageSet> LanguageSets; //20 entries (fewer only for format -4)
     static STRLangCode DefaultLangCode;
+    bool ScriptTable = false; // FIX(sims) #2: read by the scripts, not by the player: always English (STR.cpp IsScriptTable)
 
     STR();
 

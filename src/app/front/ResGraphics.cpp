@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // sims front end — see UIGraphics.h. TS1(sims): new code (no FreeSims equivalent).
+#include "app/Language.h"
 #include "app/front/ResGraphics.h"
 #include "files/FAR1/FAR1Archive.h"
 #include <algorithm>
@@ -348,6 +349,14 @@ void ResGraphics::ParseRT(const std::string& text) {
             id = 1000000 + (int)_Consts.size();
             _Consts[name] = id;
         }
+        // FIX(sims) #2: pictures with text on them come once per language: ours replaces the default entry
+        bool ours = false;
+        if (lang) {
+            size_t k = body.find("kRes_Language", q2), k2 = k;
+            while (k2 < body.size() && (std::isalnum((unsigned char)body[k2]) || body[k2] == '_')) k2++;
+            ours = Const(body.substr(k, k2 - k)) == Language::Current();
+        }
+        if (ours && Exists(path)) { _Paths[id] = path; continue; }
         if (lang && _Paths.count(id)) continue;
         if (!_Paths.count(id)) _Paths[id] = path;
     }

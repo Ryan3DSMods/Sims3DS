@@ -241,6 +241,11 @@ int main(int argc, char** argv) {
     App::Config cfg;
     cfg.DataRoot = DATA_ROOT;
     cfg.CacheDir = CACHE_DIR;
+    if (R_SUCCEEDED(cfguInit())) { // FIX(sims) #2
+        u8 lang = 0;
+        if (R_SUCCEEDED(CFGU_GetSystemLanguage(&lang))) cfg.SystemLanguage = lang;
+        cfguExit();
+    }
     cfg.ScrollBuffer = 64;      // 3 static layers x 464x304 x 8 bytes = 3.4 MB
     cfg.VMBudgetMs = 14.0;      // at most ~14 ms of SimAntics per frame; ultra speed degrades gracefully
     cfg.ThumbInterval = 2;      // touch-screen copy of the lot at half rate (saves ~1.5 M instructions/frame)

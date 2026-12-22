@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // sims app — see UIUCP.h
+#include "app/Language.h"
 #include "app/ui/UIUCP.h"
 #include "app/LotScreen.h"
 #include "app/Font.h"
@@ -38,7 +39,9 @@ std::string UIUCP::ClockText(LotScreen& L) {
     char tbuf[48];
     auto& gt = GameText::Get();
     snprintf(tbuf, sizeof tbuf, "%d:%02d %s", h, clock->Minutes, clock->Hours < 12 ? gt.UI(138, 21, "AM").c_str() : gt.UI(138, 22, "PM").c_str());
-    return tbuf;
+    // FIX(sims) #2: "4:15 vormittags" does not fit the panel: the 24-hour clock where the words are long
+    if (TextWidth(FontId::Small, ToLatin1(tbuf)) > 48) snprintf(tbuf, sizeof tbuf, "%d:%02d", clock->Hours, clock->Minutes);
+    return ToLatin1(tbuf);
 }
 
 void UIUCP::Draw(LotScreen& L, Canvas& c, const Rect& r) {
@@ -56,7 +59,7 @@ void UIUCP::Draw(LotScreen& L, Canvas& c, const Rect& r) {
 
     // funds and time
     int budget = L.S->Budget();
-    std::string m = L.S->EditOnly ? "Free" : Money(budget); // FIX(sims) #7: nobody pays on an empty lot
+    std::string m = L.S->EditOnly ? Language::Tr("Free") : Money(budget); // FIX(sims) #7: nobody pays on an empty lot
     FontId mf = TextWidth(FontId::Bold, m) <= r.W - 4 ? FontId::Bold : FontId::Small;
     DrawTextCentered(c, mf, Rect(r.X, r.Y + 161, r.W, 13), Ellipsize(mf, m, r.W - 2), RGBA(120, 255, 120));
     L.Hit(Rect(r.X, r.Y + 160, r.W, 14), "funds");

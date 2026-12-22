@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // sims app — see UIBuildMode.h (FreeSims UI/Panels/UIBuildMode.cs)
+#include "app/Language.h"
 #include "app/build/UIBuildMode.h"
 #include "app/build/UIWallPlacer.h"
 #include "app/build/UIWallPainter.h"
@@ -144,7 +145,7 @@ void UIBuildMode::Refresh() {
     } else if (CurrentTool == Tool::Roof) {
         static const char* pitchArt[4] = { "cpanel/Build/roofshallow.bmp", "cpanel/Build/roofmedium.bmp", "cpanel/Build/roofsteep.bmp", "cpanel/Build/roofflat.bmp" };
         static const char* pitchName[4] = { "Shallow Roof", "Medium Roof", "Steep Roof", "Flat Roof" };
-        for (int i = 0; i < 4; i++) { SubTool t; t.Art = pitchArt[i]; t.Popup = "cpanel/Build/popuproofpitch.bmp"; t.Name = pitchName[i]; t.Id = i; SubTools.push_back(t); }
+        for (int i = 0; i < 4; i++) { SubTool t; t.Art = pitchArt[i]; t.Popup = "cpanel/Build/popuproofpitch.bmp"; t.Name = Language::Tr(pitchName[i]); t.Id = i; SubTools.push_back(t); }
         // the roof is only drawn in the roof view (TS1 shows it while the roof tool is open)
         if (L->S->WallsMode != 3) L->S->SetWallsMode(3);
         _RoofPage = 0;
@@ -302,7 +303,7 @@ void UIBuildMode::PointerUpdate() {
                 placed = t->LastPlaced && t->LastFailReason == 0; cost = t->LastCost;
                 // TS1(sims): the terrain under walls, floors or objects cannot move
                 if (t->LastFailReason != 0 && !t->MarkerError) PlayUISound(UISounds::Error); // FIX(sims) SND: FreeSO UITerrainRaiser ShowErrorAtMouse (unless the preview already did)
-                if (t->LastFailReason != 0) L->ShowTopTip(t->LastFailReason == 1 ? "Something is in the way" : GameText::Get().PlacementError((int)VMPlacementError::LocationOutOfBounds), P.X, P.Y - 30, RGBA(170, 0, 0));
+                if (t->LastFailReason != 0) L->ShowTopTip(t->LastFailReason == 1 ? Language::Tr("Something is in the way") : GameText::Get().PlacementError((int)VMPlacementError::LocationOutOfBounds), P.X, P.Y - 30, RGBA(170, 0, 0));
             }
             if (placed) {
                 if (cost != 0) L->MoneyPopupAt(-cost, P.X, P.Y - 20); // FIX(sims) QA2
@@ -344,10 +345,10 @@ void UIBuildMode::Draw(Canvas& c, const Rect& a) {
         if (CurrentTool == Tool::Hand) {
             L->DrawArtButton(c, Rect(tb.X + 4, tb.Y + 4, 40, 34), "cpanel/Buttons/toolBtnHand.bmp", 4, true, false, "Hand", "tool8");
             DrawText(c, FontId::Bold, tb.X + 50, tb.Y + 6, gt.UI(139, 11, "Hand Tool"), RGBA(255, 230, 120));
-            DrawText(c, FontId::Small, tb.X + 50, tb.Y + 22, "Tap an object to move or sell it.", theme::Text);
+            DrawText(c, FontId::Small, tb.X + 50, tb.Y + 22, Language::Tr("Tap an object to move or sell it."), theme::Text);
             Rect back(tb.Right() - 80, tb.Y + 44, 74, 26);
             c.FillRoundRect(back, 6, theme::ButtonBg);
-            DrawTextCentered(c, FontId::Bold, back, "Tools", theme::TextBright);
+            DrawTextCentered(c, FontId::Bold, back, Language::Tr("Tools"), theme::TextBright);
             L->Hit(back, "catalog");
             return;
         }
@@ -358,16 +359,16 @@ void UIBuildMode::Draw(Canvas& c, const Rect& a) {
         Rect er(tb.X + 4, tb.Y + 4, 64, 28), sr(tb.X + 72, tb.Y + 4, 72, 28), dr(tb.Right() - 70, tb.Y + 4, 64, 28);
         c.FillRoundRect(er, 6, Erase ? RGBA(160, 50, 40) : theme::ButtonBg);
         if (!terrain) {
-            DrawTextCentered(c, FontId::Bold, er, wall || pool ? "Delete" : "Erase", theme::TextBright);
+            DrawTextCentered(c, FontId::Bold, er, Language::Tr(wall || pool ? "Delete" : "Erase"), theme::TextBright);
             L->Hit(er, "draw_erase");
         } else c.FillRoundRect(er, 6, RGBA(6, 10, 60));
         if (!pool) {
             c.FillRoundRect(sr, 6, Shift ? RGBA(30, 120, 170) : theme::ButtonBg);
-            DrawTextCentered(c, FontId::Bold, sr, wall ? "Room" : (terrain ? "Invert" : "Fill"), theme::TextBright);
+            DrawTextCentered(c, FontId::Bold, sr, Language::Tr(wall ? "Room" : (terrain ? "Invert" : "Fill")), theme::TextBright);
             L->Hit(sr, "draw_shift");
         }
         c.FillRoundRect(dr, 6, RGBA(30, 120, 50));
-        DrawTextCentered(c, FontId::Bold, dr, "Done", theme::TextBright);
+        DrawTextCentered(c, FontId::Bold, dr, Language::Tr("Done"), theme::TextBright);
         L->Hit(dr, "draw_done");
         std::string name = _ActiveElement ? UICatalog::Get().GetDetails(*_ActiveElement).Name : std::string("");
         int price = _ActiveElement ? (int)_ActiveElement->Price : 0;
@@ -375,7 +376,7 @@ void UIBuildMode::Draw(Canvas& c, const Rect& a) {
         char line[160];
         snprintf(line, sizeof line, "%s  %s", name.c_str(), price ? UIUCP::Money(price).c_str() : "");
         DrawText(c, FontId::Small, tb.X + 6, tb.Y + 37, Ellipsize(FontId::Small, line, tb.W - 12), RGBA(255, 230, 120));
-        DrawText(c, FontId::Small, tb.X + 6, tb.Y + 51, wall ? "Drag to build walls  (Y delete, X room)" : terrain ? "Tap/drag, hold to continue  (X invert)" : pool ? "Drag to dig  (Y delete)" : "Drag to paint  (Y erase, X fill)", RGBA(120, 130, 200));
+        DrawText(c, FontId::Small, tb.X + 6, tb.Y + 51, Ellipsize(FontId::Small, Language::Tr(wall ? "Drag to build walls  (Y delete, X room)" : terrain ? "Tap/drag, hold to continue  (X invert)" : pool ? "Drag to dig  (Y delete)" : "Drag to paint  (Y erase, X fill)"), tb.W - 12), RGBA(120, 130, 200));
         return;
     }
     // ---- tool rows (TS1 order, two rows of six)
@@ -395,7 +396,7 @@ void UIBuildMode::Draw(Canvas& c, const Rect& a) {
     y += 16;
     Rect grid(a.X + 14, y, a.W - 28, 46 * 3);
     if (CurrentTool == Tool::None) {
-        DrawTextCentered(c, FontId::Small, Rect(grid.X, grid.Y + 30, grid.W, 14), "Pick a tool", theme::Text);
+        DrawTextCentered(c, FontId::Small, Rect(grid.X, grid.Y + 30, grid.W, 14), Language::Tr("Pick a tool"), theme::Text);
         _Pages = 1;
     } else if (CurrentTool == Tool::Terrain || CurrentTool == Tool::Pool) {
         DrawSubTools(c, grid);
@@ -421,7 +422,7 @@ void UIBuildMode::Draw(Canvas& c, const Rect& a) {
     int iy = grid.Bottom() + 2;
     if (a.Bottom() - iy > 14) {
         c.FillRect(a.X + 1, iy, a.W - 2, a.Bottom() - iy - 1, RGBA(4, 8, 50));
-        DrawText(c, FontId::Small, a.X + 6, iy + 2, "Pick an item, then draw or place it.  Game paused.", theme::TextDim);
+        DrawText(c, FontId::Small, a.X + 6, iy + 2, Language::Tr("Pick an item, then draw or place it.  Game paused."), theme::TextDim);
     }
 }
 
@@ -441,9 +442,9 @@ void UIBuildMode::DrawSubTools(Canvas& c, const Rect& grid) {
     if (SubSelection >= 0 && SubSelection < (int)SubTools.size()) {
         auto& t = SubTools[(size_t)SubSelection];
         DrawText(c, FontId::Bold, grid.X, ty, t.Name, RGBA(255, 230, 120));
-        const char* hint = CurrentTool == Tool::Pool ? "Drag to dig  (Y: delete)" :
-            (t.Id == 2 ? "Drag across to level" : (t.Id == 3 ? "Drag to plant grass" : "Tap or drag; hold to keep going  (X: invert)"));
-        DrawText(c, FontId::Small, grid.X, ty + 15, hint, RGBA(120, 130, 200));
+        const char* hint = CurrentTool == Tool::Pool ? "Drag to dig  (Y delete)" :
+            (t.Id == 2 ? "Drag across to level" : (t.Id == 3 ? "Drag to plant grass" : "Tap/drag, hold to continue  (X invert)"));
+        DrawText(c, FontId::Small, grid.X, ty + 15, Language::Tr(hint), RGBA(120, 130, 200));
     } else {
         DrawText(c, FontId::Small, grid.X, ty, CurrentTool == Tool::Pool ? "Pick the pool or the water tool." : "Pick raise, lower or level.", theme::Text);
     }

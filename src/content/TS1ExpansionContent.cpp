@@ -81,6 +81,7 @@ std::vector<TS1ExpansionContent::ArchiveItem> TS1ExpansionContent::ListArchiveIt
     for (auto& r : result) byRef[MakeReference(r)] = &r;
     bool cached = false;
     std::string mods = content->WorldObjects->CustomSignature == "0" ? "" : " " + content->WorldObjects->CustomSignature; // FIX(sims) #5
+    if (STR::DefaultLangCode != FSO::Files::Formats::IFF::Chunks::STRLangCode::EnglishUS) mods += " L" + std::to_string((int)STR::DefaultLangCode); // FIX(sims) #2: names in that language
     std::vector<uint8_t> bytes;
     if (ReadAllBytes(cachePath, bytes)) {
         std::string text(bytes.begin(), bytes.end());

@@ -45,6 +45,7 @@ struct FrontSettings {
     // TS1(sims): 3DS
     bool PlayIntro = true;
     int LastNeighbourhood = 0;
+    int Language = 0;                            // FIX(sims) #2: 0 = the console's language, else STRLangCode
 
     void Load(const std::string& path);
     void Save(const std::string& path) const;

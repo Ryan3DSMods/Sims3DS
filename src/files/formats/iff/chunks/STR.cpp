@@ -6,6 +6,7 @@
 // Translated from FreeSims sims.files/formats/iff/chunks/STR.cs
 #include "files/formats/iff/chunks/STR.h"
 #include "files/formats/iff/IffFile.h"
+#include <cctype>
 
 namespace FSO { namespace Files { namespace Formats { namespace IFF { namespace Chunks {
 
@@ -45,8 +46,12 @@ STRLanguageSet* STR::GetLanguageSet(STRLangCode set)
 {
     if (set == STRLangCode::Default) set = DefaultLangCode;
     int code = (int)set;
-    if (LanguageSets[code-1].Strings.size() == 0) return &LanguageSets[0]; //if undefined, fallback to English US
-    else return &LanguageSets[code-1];
+    if (code > (int)LanguageSets.size() || ScriptTable) code = 1;
+    if (LanguageSets[code-1].Strings.size() != 0) return &LanguageSets[code-1];
+    //if undefined, fallback to English US
+    // FIX(sims) #2: a disc without the English set: whatever language there is
+    if (LanguageSets[0].Strings.size() == 0) for (auto& s : LanguageSets) if (s.Strings.size() != 0) return &s;
+    return &LanguageSets[0];
 }
 
 bool STR::IsSetInit(STRLangCode set)
@@ -107,6 +112,11 @@ void STR::SetString(int32_t index, const std::string& value)
 
 void STR::SetString(int32_t index, const std::string& value, STRLangCode language)
 {
+    // FIX(sims) #2: text the player types (family, house names) is the same in every language of the file
+    if (language == STRLangCode::Default) {
+        for (auto& set : LanguageSets) if (index >= 0 && index < (int32_t)set.Strings.size()) set.Strings[index].Value = value;
+        return;
+    }
     auto languageSet = GetLanguageSet(language);
     if (index < (int32_t)languageSet->Strings.size())
     {
@@ -160,16 +170,33 @@ STRItem* STR::GetStringEntry(int32_t index)
 STRItem* STR::GetStringEntry(int32_t index, STRLangCode language)
 {
     auto languageSet = GetLanguageSet(language);
-    if (index >= 0 && index < (int32_t)languageSet->Strings.size())
-    {
-        return &languageSet->Strings[index];
-    }
-    return nullptr;
+    // FIX(sims) #2: a line that is missing or empty in this language is shown in English
+    auto english = &LanguageSets[0];
+    bool have = index >= 0 && index < (int32_t)languageSet->Strings.size();
+    if (languageSet != english && index >= 0 && index < (int32_t)english->Strings.size()
+        && (!have || (languageSet->Strings[index].Value.empty() && !english->Strings[index].Value.empty()))) return &english->Strings[index];
+    return have ? &languageSet->Strings[index] : nullptr;
+}
+
+// FIX(sims) #2: tables the scripts work with, not shown to the player: animation names (128..150), body strings (200), tree
+// names, ... Their copies in the other languages are leftovers of older versions (blank or different entries), so these
+// stay English. In the interface files (GameData/*.iff) the same numbers are texts.
+static bool IsScriptTable(const STR& str, IffFile* iff)
+{
+    if (iff == nullptr || str.ChunkType != "STR#") return false;
+    if (!((str.ChunkID >= 128 && str.ChunkID < 300) || str.ChunkID == 303 || str.ChunkID == 304)) return false;
+    std::string name = iff->SourcePath.empty() ? iff->Filename : iff->SourcePath;
+    size_t slash = name.find_last_of("/\\");
+    if (slash != std::string::npos) name = name.substr(slash + 1);
+    for (auto& c : name) c = (char)tolower((unsigned char)c);
+    for (auto ui : { "uitext.iff", "live.iff", "build.iff", "walls.iff", "floors.iff", "credits.iff", "fame.iff", "magic.iff" }) if (name == ui) return false;
+    return true;
 }
 
 void STR::Read(IffFile* iff, st::Reader& stream)
 {
     st::Reader& io = stream;
+    ScriptTable = IsScriptTable(*this, iff); // FIX(sims) #2
     io.ByteOrder(st::Endian::Little);
     {
         auto formatCode = io.ReadInt16();
@@ -231,11 +258,14 @@ void STR::Read(IffFile* iff, st::Reader& stream)
             // of the decoded string memory (object and character STR#s carry all translations).
             bool onlyDefault = iff != nullptr && !iff->SourcePath.empty() && !IffFile::RETAIN_CHUNK_DATA;
             int keepLang = (int)DefaultLangCode;
+            if (ScriptTable) keepLang = 1; // FIX(sims) #2
+            int stray = 0; // FIX(sims) #2: a file with neither language keeps the first one it has
             for (int i = 0; i < numStrings; i++)
             {
                 STRItem item;
                 item.LanguageCode = io.ReadByte();
-                if (onlyDefault && item.LanguageCode > 1 && item.LanguageCode != keepLang) {
+                if (stray == 0 && i == 0 && item.LanguageCode > 1) stray = item.LanguageCode;
+                if (onlyDefault && item.LanguageCode > 1 && item.LanguageCode != keepLang && item.LanguageCode != stray) {
                     io.ReadNullTerminatedString(); io.ReadNullTerminatedString();
                     continue;
                 }

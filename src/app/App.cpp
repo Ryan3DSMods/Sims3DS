@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // sims app — see App.h
+#include "app/Language.h"
 #include "app/App.h"
 #include "files/LoadProgress.h"
 #include <new>
@@ -117,6 +118,12 @@ void App::StatusScreen(const std::string& title, const std::string& msg) {
 bool App::Init(const Config& cfg) {
     _Cfg = cfg;
     InstallLoadHooks(); // TS1(sims): step log + loading progress (front/AppFlow.cpp)
+    { // FIX(sims) #2: the language, before the first text is read
+        front::FrontSettings st;
+        st.Load((cfg.SaveRoot.empty() ? cfg.DataRoot + "/Saves" : cfg.SaveRoot) + "/sims_options.txt");
+        Language::Apply(Language::Resolve(st.Language, cfg.SystemLanguage));
+        if (cfg.LogSteps) std::printf("language: %d (setting %d, console %d)\n", Language::Current(), st.Language, cfg.SystemLanguage);
+    }
     _Str.Load(cfg.DataRoot + "/GameData");
     // the front end: EA intro, loading screen (the content boots behind it), neighbourhood (front/AppFlow.cpp)
     return FrontBoot();

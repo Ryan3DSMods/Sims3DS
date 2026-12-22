@@ -46,6 +46,7 @@ public:
         bool ShowStats = false;        // frame timings on the top screen
         int ThumbInterval = 1;         // refresh the touch-screen copy of the lot every N frames (3DS: 2)
         std::string SaveRoot;          // writable save area (default <DataRoot>/Saves: UserData, UserData2... copies)
+        int SystemLanguage = -1;       // FIX(sims) #2: the console's language (CFG_Language; -1 = unknown)
         bool SkipIntro = false;        // no EA intro (host scripts)
         // TS1(sims): loading diagnostics (front/AppFlow.cpp InstallLoadHooks)
         bool LogSteps = false;                 // print a timestamped line per loading step (3DS: log.txt, flushed)

@@ -5,6 +5,7 @@
  */
 #include <algorithm>
 // sims app — see UIOptionsPanel.h
+#include "app/Language.h"
 #include "app/ui/UIOptionsPanel.h"
 #include "app/LotScreen.h"
 #include "app/Font.h"
@@ -23,11 +24,11 @@ void UIOptionsPanel::Draw(Canvas& c, const Rect& a) {
     auto& s = *L->S;
     DrawText(c, FontId::Bold, a.X + 8, a.Y + 4, gt.UI(138, 13, "Options"), RGBA(255, 230, 120));
     // TS1(sims): the cheat console (PC: Ctrl+Shift+C; on the console also L+R+SELECT), see app/ui/UICheatConsole.h
-    L->DrawArtButton(c, Rect(a.Right() - 58, a.Y + 3, 52, 16), "", 1, false, false, "Cheat", "opt_cheat");
+    L->DrawArtButton(c, Rect(a.Right() - 58, a.Y + 3, 52, 16), "", 1, false, false, Language::Tr("Cheat"), "opt_cheat");
 
     // ---- view controls (TS1 camera panel)
     int x0 = a.X + 8, y = a.Y + 24;
-    DrawText(c, FontId::Small, x0, y, "View", RGBA(150, 170, 255));
+    DrawText(c, FontId::Small, x0, y, Language::Tr("View"), RGBA(150, 170, 255));
     y += 14;
     L->DrawArtButton(c, Rect(x0, y, 30, 30), "cpanel/Buttons/rotleft.bmp", 4, false, false, "<", "opt_rotl");
     L->DrawArtButton(c, Rect(x0 + 34, y, 30, 30), "cpanel/Buttons/rotright.bmp", 4, false, false, ">", "opt_rotr");

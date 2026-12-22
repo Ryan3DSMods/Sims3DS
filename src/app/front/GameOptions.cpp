@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // sims front end — see GameOptions.h
+#include "app/Language.h"
 #include "app/front/GameOptions.h"
 #include "app/front/FrontAudio.h"
 #include "app/front/FrontStrings.h"
@@ -90,11 +91,15 @@ void GameOptions::Draw(Canvas& c, const Rect& r, const std::function<void(const 
     auto check = [&](int cx, int cy, const std::string& label, bool on, const std::string& id, bool disabled) {
         if (g_Check.Width > 0) DrawFrame(c, g_Check, 6, disabled ? (on ? 5 : 4) : (on ? 2 : 0), cx, cy);
         else { c.StrokeRect(cx + 1, cy + 1, 12, 12, RGBA(200, 220, 255)); if (on) c.FillRect(cx + 4, cy + 4, 6, 6, RGBA(0, 255, 255)); }
-        Text(c, TS1Size::S10, cx + 17, cy + 1, label, disabled ? RGBA(120, 130, 170) : RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
+        // FIX(sims) #2: translated labels are longer: smaller font, then cut, inside their column
+        int room = (cx < r.X + r.W / 2 - 10 ? r.X + r.W / 2 : r.Right()) - cx - 19;
+        TS1Size fs = TextW(TS1Size::S10, label) <= room ? TS1Size::S10 : TS1Size::S9;
+        Text(c, fs, cx + 17, cy + (fs == TS1Size::S10 ? 1 : 2), Fit(fs, label, room), disabled ? RGBA(120, 130, 170) : RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
         if (!disabled) hit(Rect(cx - 2, cy - 2, 17 + TextW(TS1Size::S10, label) + 4, 18), id);
     };
     auto radios = [&](int cx, int cy, const std::string& label, int value, int count, const std::string& idBase, const std::vector<std::string>& names) {
-        Text(c, TS1Size::S10, cx, cy + 1, label, RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
+        { TS1Size fs = TextW(TS1Size::S10, label) <= 98 ? TS1Size::S10 : TS1Size::S9; // FIX(sims) #2
+          Text(c, fs, cx, cy + 1, Fit(fs, label, 98), RGBA(255, 255, 255), RGBA(0, 0, 30, 160)); }
         int rx = cx + 104;
         for (int i = 0; i < count; i++) {
             const Canvas& art = (i == value) ? g_RadioSel : g_Radio;
@@ -140,7 +145,17 @@ void GameOptions::Draw(Canvas& c, const Rect& r, const std::function<void(const 
         check(r.X + 6, py + 36, T.Get(145, 75, "Auto Snapshot"), st.AutoSnapshot, "gopt_snapshot", false);
         check(col2, py + 36, T.Get(145, 78, "Live PIP"), st.LivePIP, "gopt_pip", false);
         // TS1(sims): how much the family's Sims act on their own (0 = wait for orders .. 3 = full free will)
-        radios(r.X + 6, py + 58, "Autonomy", st.FreeWill ? st.AutonomyLevel : 0, 4, "gopt_autonomy", { "0", "1", "2", "3" });
+        { // FIX(sims) #2: the language (tap = the next one)
+            std::string name;
+            for (auto& l : Language::All()) if (l.Code == st.Language) name = l.Code ? std::string(l.Name) : Language::Tr("Automatic");
+            std::string label = Language::Tr("Language");
+            Text(c, TS1Size::S10, r.X + 6, py + 77, label, RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
+            Rect br(r.X + 104, py + 74, 110, 17);
+            c.FillRoundRect(br, 5, RGBA(20, 50, 140)); c.StrokeRoundRect(br.X, br.Y, br.W, br.H, 5, RGBA(120, 150, 230));
+            TextCentered(c, TS1Size::S10, Rect(br.X, br.Y + 2, br.W, 14), name, RGBA(255, 255, 255), RGBA(0, 0, 30, 160));
+            hit(br, "gopt_lang");
+        }
+        radios(r.X + 6, py + 57, Language::Tr("Autonomy"), st.FreeWill ? st.AutonomyLevel : 0, 4, "gopt_autonomy", { "0", "1", "2", "3" });
     }
 }
 
@@ -170,6 +185,14 @@ bool GameOptions::Tap(const std::string& id, int) {
         if (which == "fx") { st.SoundVolume = v; help(44); }
         else if (which == "music") { st.MusicVolume = v; help(47); }
         else { st.VoxVolume = v; help(50); }
+        Changed();
+    }
+    else if (id == "gopt_lang") {
+        auto& all = Language::All();
+        size_t i = 0;
+        while (i < all.size() && all[i].Code != st.Language) i++;
+        st.Language = all[(i + 1) % all.size()].Code;
+        Help = Language::Tr("Language") + "\n" + Language::Tr("The language changes when you start the game again."); HelpTime = 6000;
         Changed();
     }
     else if (id == "gopt_autocenter") { st.AutoCentering = !st.AutoCentering; help(56); Changed(); }

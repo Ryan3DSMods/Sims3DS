@@ -280,6 +280,7 @@ int main(int argc, char** argv) {
     cfg.DataRoot = argv[1];
     cfg.CacheDir = argv[2];
     cfg.ScrollBuffer = 64;
+    if (const char* l = getenv("SIM3DS_LANG")) cfg.SystemLanguage = atoi(l); // CFG_Language: 1 English, 2 French, 3 German, 4 Italian, 5 Spanish
     cfg.NowMs = RealMs;
     cfg.SkipIntro = getenv("SIM3DS_INTRO") == nullptr; // the EA intro (cache/intro.stv) only when asked for
     if (const char* sr = getenv("SIM3DS_SAVEROOT")) cfg.SaveRoot = sr;

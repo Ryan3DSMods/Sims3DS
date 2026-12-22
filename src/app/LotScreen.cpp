@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // sims app — see LotScreen.h
+#include "app/Language.h"
 #include "app/LotScreen.h"
 #include <cstring>
 #include "files/formats/iff/chunks/STR.h"
@@ -409,7 +410,7 @@ void LotScreen::OpenPieAt(int tx, int ty) {
     int fam = S->IndexOfFamily(target);
     if (fam >= 0 && fam != S->Selected) {
         PieChoice sel;
-        sel.Name = "Select " + FirstName(ToLatin1(target->ToString()));
+        sel.Name = Language::Tr("Select ") + FirstName(ToLatin1(target->ToString()));
         sel.ID = 255; sel.Param0 = SELECT_SIM_PARAM;
         pie.insert(pie.begin(), sel);
     }

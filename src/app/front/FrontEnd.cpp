@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // sims front end — see FrontEnd.h
+#include "app/Language.h"
 #include "files/SafeFile.h" // FIX(sims) SAVE
 #include "app/front/FrontEnd.h"
 #include "app/front/FrontStrings.h"
@@ -45,6 +46,7 @@ void FrontSettings::Load(const std::string& path) {
         else if (k == "AutonomyLevel") AutonomyLevel = v;
         else if (k == "PlayIntro") PlayIntro = v != 0;
         else if (k == "LastNeighbourhood") LastNeighbourhood = v;
+        else if (k == "Language") Language = v;
     }
     fclose(f);
 }
@@ -56,7 +58,7 @@ void FrontSettings::Save(const std::string& path) const {
     fprintf(f, "Shadows=%d\nLighting=%d\nInterfaceEffects=%d\nTerrainDetail=%d\nCharacterDetail=%d\n", Shadows, Lighting, InterfaceEffects, TerrainDetail, CharacterDetail);
     fprintf(f, "SoundVolume=%d\nMusicVolume=%d\nVoxVolume=%d\n", SoundVolume, MusicVolume, VoxVolume);
     fprintf(f, "AutoCentering=%d\nFreeWill=%d\nEdgeScrolling=%d\nQuickTips=%d\nAutoSnapshot=%d\nLivePIP=%d\nAutonomyLevel=%d\n", AutoCentering, FreeWill, EdgeScrolling, QuickTips, AutoSnapshot, LivePIP, AutonomyLevel);
-    fprintf(f, "PlayIntro=%d\nLastNeighbourhood=%d\n", PlayIntro, LastNeighbourhood);
+    fprintf(f, "PlayIntro=%d\nLastNeighbourhood=%d\nLanguage=%d\n", PlayIntro, LastNeighbourhood, Language);
     FSO::Files::SafeFile::EndWrite(path, f);
 }
 
@@ -226,7 +228,7 @@ void FrontEnd::Frame(const AppInput& in, double dtMs, Canvas& top, Canvas& botto
             if (!_Video.Update(vdt) || skip) { EndIntro(); _State = State::Loading; if (Music) Music("Load"); }
             _Video.Draw(top);
             bottom.Clear(RGBA(0, 0, 0));
-            TextCentered(bottom, TS1Size::S9, Rect(0, 222, bottom.Width, 14), "Tap to skip", RGBA(70, 70, 70));
+            TextCentered(bottom, TS1Size::S9, Rect(0, 222, bottom.Width, 14), Language::Tr("Tap to skip"), RGBA(70, 70, 70));
             break;
         }
         case State::Loading: {

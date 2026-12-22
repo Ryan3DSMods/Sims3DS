@@ -5,6 +5,7 @@
  */
 // sims app — see UILiveMode.h (FreeSims UI/Panels/UILiveMode.cs, UIInteractionQueue.cs, UIPersonGrid.cs,
 // UIPersonPage.cs, UIJobInfo.cs)
+#include "app/Language.h"
 #include "app/live/UILiveMode.h"
 #include "app/ui/PersonArt.h"
 #include "audio/GameAudio.h"
@@ -401,7 +402,7 @@ void UILiveMode::DrawRelationships(Canvas& c, const Rect& r, VMAvatar* sim) {
     int16_t me = VMTS1Neighbourhood::NeighborIDOf(sim);
     auto mine = me > 0 ? VMTS1Neighbourhood::GetNeighbor(me) : nullptr;
     if (provider == nullptr || mine == nullptr || mine->Relationships.empty()) {
-        DrawTextCentered(c, FontId::Small, r, "No relationships yet", theme::TextDim);
+        DrawTextCentered(c, FontId::Small, r, Language::Tr("No relationships yet"), theme::TextDim);
         return;
     }
     auto people = FSO::Content::Content::Get();

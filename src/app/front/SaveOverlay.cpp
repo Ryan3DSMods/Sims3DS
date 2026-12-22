@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // ADDED(sims): see SaveOverlay.h.
+#include "app/Language.h"
 #include "app/front/SaveOverlay.h"
 #include "app/front/FrontUI.h"
 #include "app/front/TS1Font.h"
@@ -43,15 +44,15 @@ void SaveOverlay::Begin(const Canvas& top, const Canvas& bottom, const std::stri
     _Bottom = bottom;
     _Top.Dim(0, 0, _Top.Width, _Top.Height, 110);
     _Bottom.Dim(0, 0, _Bottom.Width, _Bottom.Height, 110);
-    // top screen: the lot (dimmed) with "Saving..." and the lot's name
+    // top screen: the lot (dimmed) with Language::Tr("Saving...") and the lot's name
     bool sub = !lotName.empty();
     Rect p((_Top.Width - 240) / 2, (_Top.Height - (sub ? 66 : 48)) / 2, 240, sub ? 66 : 48);
     Panel(_Top, p);
-    TextCentered(_Top, TS1Size::S16, Rect(p.X, p.Y + 10, p.W, 24), "Saving...", kGold, kShadow);
+    TextCentered(_Top, TS1Size::S16, Rect(p.X, p.Y + 10, p.W, 24), Language::Tr("Saving..."), kGold, kShadow);
     if (sub) TextCentered(_Top, TS1Size::S10, Rect(p.X, p.Y + 38, p.W, 16), Fit(TS1Size::S10, lotName, p.W - 24), kWhite, kShadow);
     // touch screen: the panel; the bar's frame and the note under it do not change either
     Panel(_Bottom, kPanel);
-    TextCentered(_Bottom, TS1Size::S9, Rect(kPanel.X, kPanel.Y + 84, kPanel.W, 14), "Please do not turn off the power.", RGBA(200, 210, 240), RGBA(0, 0, 30, 160));
+    TextCentered(_Bottom, TS1Size::S9, Rect(kPanel.X, kPanel.Y + 84, kPanel.W, 14), Language::Tr("Please do not turn off the power."), RGBA(200, 210, 240), RGBA(0, 0, 30, 160));
 }
 
 void SaveOverlay::Draw(Canvas& top, Canvas& bottom, const std::string& step, float fraction) const {

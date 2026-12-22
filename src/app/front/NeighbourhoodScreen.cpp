@@ -4,6 +4,7 @@
  * http://mozilla.org/MPL/2.0/.
  */
 // sims front end — see NeighbourhoodScreen.h. TS1(sims).
+#include "app/Language.h"
 #include "app/front/NeighbourhoodScreen.h"
 #include "app/front/LotSave.h"
 #include "app/ui/UIGraphics.h"
@@ -331,7 +332,7 @@ void NeighbourhoodScreen::OpenPicker(int target) {
         _Mode = Mode::MoveIn;
         _MovingFamily = fam;
         auto f = _FE->Model().Family(fam);
-        Tip(f ? "Move In: " + Format(FrontStrings::Get().Get(134, 0, "The %s Family"), { f->Name }).substr(0, std::string::npos) : std::string("Move In"));
+        Tip(f ? Language::Tr("Move In") + ": " + Format(FrontStrings::Get().Get(134, 0, "The %s Family"), { f->Name }).substr(0, std::string::npos) : Language::Tr("Move In"));
     };
     Picker.OnCreate = [this, target]() {
         // "Create New Family": the Create-A-Sim screen (src/app/cas, see CASBridge.h)
@@ -494,7 +495,7 @@ void NeighbourhoodScreen::Activate(int idx) {
     // FIX(sims) #7: or build on it (the lots of every town map can be edited too: EnterLot above)
     int house = lot.House;
     if (_Area != Area::Neighbourhood) { EnterLot(house); return; } // nobody moves into the towns
-    Dialog.Show(lot.Name.empty() ? lot.Address : lot.Name, "Nobody lives here. Move a family in, or build and furnish the lot first?", { "Move In", "Build", FrontStrings::Get().Get(152, 1, "Cancel") }, [this, house](int r) {
+    Dialog.Show(lot.Name.empty() ? lot.Address : lot.Name, Language::Tr("Nobody lives here. Move a family in, or build and furnish the lot first?"), { Language::Tr("Move In"), Language::Tr("Build"), FrontStrings::Get().Get(152, 1, "Cancel") }, [this, house](int r) {
         if (r == 0) OpenPicker(house);
         else if (r == 1) EnterLot(house);
     });
@@ -778,7 +779,7 @@ void NeighbourhoodScreen::DrawTop(Canvas& top) {
     std::string mode;
     if (_PickDone) mode = _PickTitle;
     else if (_Mode == Mode::Evict) mode = T.Get(151, M.Unleashed() ? 10 : 1, "Evict or Bulldoze");
-    else if (_Mode == Mode::MoveIn) { if (auto f = M.Family(_MovingFamily)) mode = "Move In: " + f->Name; }
+    else if (_Mode == Mode::MoveIn) { if (auto f = M.Family(_MovingFamily)) mode = Language::Tr("Move In") + ": " + f->Name; }
     if (!mode.empty()) {
         mode = Fit(TS1Size::S12, mode, top.Width - 24); // FIX(sims) REL: long titles ran off the right edge ("...drifting nearb")
         int w = TextW(TS1Size::S12, mode) + 16;
