@@ -74,6 +74,7 @@ std::unique_ptr<WavStream> WavStream::Open(const std::string& path, long offset,
         if (s->_Info.DataBytes > avail) s->_Info.DataBytes = avail;
     }
     s->_F = f;
+    s->_Path = path;
     s->_Base = offset;
     s->Rewind();
     return s;
@@ -83,7 +84,18 @@ WavStream::~WavStream() { if (_F) std::fclose(_F); }
 
 bool WavStream::Rewind() {
     _Pos = 0;
-    return _F && std::fseek(_F, _Base + (long)_Info.DataOffset, SEEK_SET) == 0;
+    if (!_F) return Reopen();
+    return std::fseek(_F, _Base + (long)_Info.DataOffset, SEEK_SET) == 0;
+}
+
+void WavStream::ReleaseFile() { if (_F) std::fclose(_F); _F = nullptr; }
+
+bool WavStream::Reopen() {
+    if (!_F) {
+        _F = std::fopen(_Path.c_str(), "rb");
+        if (_F) std::fseek(_F, _Base + (long)(_Info.DataOffset + _Pos), SEEK_SET);
+    }
+    return _F != nullptr;
 }
 
 double WavStream::DurationSeconds() const {
@@ -92,7 +104,7 @@ double WavStream::DurationSeconds() const {
 }
 
 int WavStream::Read(int16_t* out, int maxFrames) {
-    if (!_F || maxFrames <= 0) return 0;
+    if (maxFrames <= 0 || !Reopen()) return 0;
     int bps = _Info.Bits / 8;
     size_t frameBytes = (size_t)_Info.Channels * (size_t)bps;
     size_t left = _Info.DataBytes - _Pos;

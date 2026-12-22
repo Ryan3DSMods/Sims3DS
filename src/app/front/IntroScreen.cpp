@@ -17,7 +17,8 @@ namespace simapp { namespace front {
 
 // ======================================================================= intro video (TS1(sims))
 
-IntroVideo::~IntroVideo() { if (_F) fclose((FILE*)_F); }
+IntroVideo::~IntroVideo() { Close(); }
+void IntroVideo::Close() { if (_F) fclose((FILE*)_F); _F = nullptr; }
 
 bool IntroVideo::Open(const std::string& path) {
     FILE* f = fopen(path.c_str(), "rb");

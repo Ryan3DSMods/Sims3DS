@@ -35,6 +35,8 @@ namespace simapp {
 
 class App {
 public:
+    /// FIX(sims) HOME: closes the files the app itself holds (FilePool and the music are the platform's to close).
+    void ReleaseFiles();
     static const int TOP_W = 400, TOP_H = 240, BOT_W = 320, BOT_H = 240;
 
     struct Config {

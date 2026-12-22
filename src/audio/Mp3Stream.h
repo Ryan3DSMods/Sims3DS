@@ -25,6 +25,7 @@ public:
     int Rate() const override { return _Rate; }
     int Read(int16_t* out, int maxFrames) override;
     bool Rewind() override;
+    void ReleaseFile() override;
     double DurationSeconds() const override { return _Duration; }
 
     /// Decodes a whole file into memory (host tools / tests only).
@@ -36,7 +37,10 @@ private:
     bool Fill();        // tops up the file window
     struct Impl;
     std::unique_ptr<Impl> _I;
+    bool Reopen();      // FIX(sims) HOME: after ReleaseFile
     FILE* _F = nullptr;
+    std::string _Path;
+    long _FilePos = 0;  // where to go on after ReleaseFile
     int _Channels = 2, _Rate = 44100;
     long _FileSize = 0;
     double _Duration = -1;

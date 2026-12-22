@@ -31,6 +31,7 @@ public:
     bool Open(const std::string& path);
     bool IsOpen() const { return _F != nullptr; }
     ~IntroVideo();
+    void Close(); // FIX(sims) HOME: the file stayed open until the game was closed
     /// Advances by dt; false when the video is over. Decodes the current frame into `frame` (grey -> RGB).
     bool Update(double dtMs);
     void Draw(Canvas& top) const;

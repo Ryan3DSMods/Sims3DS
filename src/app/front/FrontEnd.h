@@ -152,6 +152,9 @@ private:
     UserDataSetup _Setup;
     NhoodModel _Model;
     IntroVideo _Video;
+public:
+    void ReleaseFiles() { _Video.Close(); } // FIX(sims) HOME: pressed during the intro: it is over on return
+private:
     bool _IntroStarted = false;  // ADDED(sims): the intro's first frame (and its sound) has started
     void EndIntro();             // ADDED(sims): stops the intro's sound
     LoadingScreen _Loading;

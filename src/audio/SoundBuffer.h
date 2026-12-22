@@ -37,6 +37,8 @@ public:
     virtual bool Rewind() = 0;
     /// Total length in seconds if known (else < 0).
     virtual double DurationSeconds() const { return -1.0; }
+    /// FIX(sims) HOME: closes the stream's file; the next Read reopens it at the same place.
+    virtual void ReleaseFile() {}
 };
 
 }

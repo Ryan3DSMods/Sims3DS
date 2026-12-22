@@ -27,6 +27,7 @@ std::unique_ptr<Mp3Stream> Mp3Stream::Open(const std::string& path) {
     if (!f) return nullptr;
     std::unique_ptr<Mp3Stream> s(new Mp3Stream());
     s->_F = f;
+    s->_Path = path;
     std::fseek(f, 0, SEEK_END);
     s->_FileSize = std::ftell(f);
     std::fseek(f, 0, SEEK_SET);
@@ -38,8 +39,22 @@ std::unique_ptr<Mp3Stream> Mp3Stream::Open(const std::string& path) {
     return s;
 }
 
+void Mp3Stream::ReleaseFile() {
+    if (!_F) return;
+    _FilePos = std::ftell(_F);
+    std::fclose(_F);
+    _F = nullptr;
+}
+
+bool Mp3Stream::Reopen() {
+    if (_F) return true;
+    _F = std::fopen(_Path.c_str(), "rb");
+    if (_F) std::fseek(_F, _FilePos, SEEK_SET);
+    return _F != nullptr;
+}
+
 bool Mp3Stream::Rewind() {
-    if (!_F) return false;
+    if (!Reopen()) return false;
     std::fseek(_F, 0, SEEK_SET);
     _BufPos = _BufLen = 0;
     _Eof = false;
@@ -55,7 +70,7 @@ bool Mp3Stream::Fill() {
         _BufPos = 0;
     }
     if (!_Eof && _BufLen < _Buf.size()) {
-        size_t got = std::fread(_Buf.data() + _BufLen, 1, _Buf.size() - _BufLen, _F);
+        size_t got = !Reopen() ? 0 : std::fread(_Buf.data() + _BufLen, 1, _Buf.size() - _BufLen, _F);
         if (got == 0) _Eof = true;
         _BufLen += got;
     }

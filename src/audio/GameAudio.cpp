@@ -218,6 +218,7 @@ bool GameAudio::FilePlaying() const {
 }
 
 void GameAudio::SetSuspended(bool suspended) {
+    if (_Mixer) _Mixer->SetSuspended(suspended); // FIX(sims) HOME: silence, and the music file closed
     if (_Backend) _Backend->SetSuspended(suspended);
 }
 

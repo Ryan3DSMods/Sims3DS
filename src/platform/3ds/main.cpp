@@ -87,6 +87,7 @@ void __system_allocateHeaps(void) {
 // newlib devoptab layout.
 namespace sdhook {
 static devoptab_t g_Orig;
+static int g_OpenFiles = 0; // FIX(sims) HOME: files open on the SD card right now, all threads (log.txt)
 enum Kind { kOpen, kClose, kRead, kWrite, kSeek, kStat, kDirOpen, kDirNext, kOther };
 static void Account(int kind, double ms, long long bytes) {
     auto& f = FSO::Files::Fs;
@@ -105,11 +106,16 @@ static void Account(int kind, double ms, long long bytes) {
 static bool g_InHook = false;
 template <typename T, T devoptab_t::*Field, int K> struct Hook;
 template <typename R, typename... A, R (*devoptab_t::*Field)(A...), int K> struct Hook<R (*)(A...), Field, K> {
+    static R Track(R r) {
+        if constexpr (K == kOpen) { if (r >= 0) __atomic_add_fetch(&g_OpenFiles, 1, __ATOMIC_RELAXED); }
+        if constexpr (K == kClose) __atomic_sub_fetch(&g_OpenFiles, 1, __ATOMIC_RELAXED);
+        return r;
+    }
     static R Call(A... a) {
         // other threads (the music stream) and the log writes made by the heartbeat itself are not counted
-        if (threadGetCurrent() != nullptr || g_InHook) return (g_Orig.*Field)(a...);
+        if (threadGetCurrent() != nullptr || g_InHook) return Track((g_Orig.*Field)(a...));
         u64 t0 = svcGetSystemTick();
-        R r = (g_Orig.*Field)(a...);
+        R r = Track((g_Orig.*Field)(a...));
         double ms = (double)(svcGetSystemTick() - t0) / (double)(SYSCLOCK_ARM11 / 1000);
         long long bytes = 0;
         if constexpr (std::is_integral<R>::value) bytes = (long long)r;
@@ -123,9 +129,10 @@ template <typename R, typename... A, R (*devoptab_t::*Field)(A...), int K> struc
     }
 };
 #define SIMS_HOOK(field, kind) if (dev->field) dev->field = &Hook<decltype(devoptab_t::field), &devoptab_t::field, kind>::Call
+static decltype(devoptab_t::open_r) g_Hooked = nullptr; // our open_r, once installed
 static void Install() {
     devoptab_t* dev = const_cast<devoptab_t*>(GetDeviceOpTab("sdmc"));
-    if (dev == nullptr) return;
+    if (dev == nullptr || dev->open_r == g_Hooked) return; // (a remounted card keeps its wrapped table)
     g_Orig = *dev;
     SIMS_HOOK(open_r, kOpen);
     SIMS_HOOK(close_r, kClose);
@@ -135,6 +142,7 @@ static void Install() {
     SIMS_HOOK(stat_r, kStat);
     SIMS_HOOK(diropen_r, kDirOpen);
     SIMS_HOOK(dirnext_r, kDirNext);
+    g_Hooked = dev->open_r;
 }
 #undef SIMS_HOOK
 } // namespace sdhook
@@ -184,18 +192,61 @@ static void PresentFrame(App& app) {
     g_lastPresent = NowMs();
 }
 
-// FIX(sims): HOME menu / sleep. Pause the game's own sound mixing while the app is suspended (HOME menu, sleep, power
-// menu) and flush the log, so nothing competes with the system applets for CPU/SD while they run.
+// FIX(sims) HOME: pressing HOME made the HOME Menu itself stop with an error (svcBreak in the menu process) on hardware, in
+// both memory modes, with a flat banner and with the sound device shut down. When it comes up the HOME Menu opens its
+// own files on the same SD card, and it aborts when that fails; the game kept up to 16 archives, the music file and the
+// SD archive open all that time. So the game now gives back everything on the card before it hands over the screens, and
+// takes it back on return. APT hooks run inside aptMainLoop() / aptExit() on the main thread, never in a save or a load.
+static const char* LOG_PATH = "sdmc:/3ds/sims/log.txt";
+static bool g_LogOpen = false;   // stdout goes to log.txt (the "debug" file exists)
+static bool g_SdReleased = false;
+static App* g_App = nullptr;
+static void ReleaseSdCard() {
+    if (g_SdReleased) return;
+    if (g_App) g_App->ReleaseFiles();
+    FSO::Files::FilePool::CloseAll();
+    if (g_LogOpen) { // the log itself is the one file left
+        printf("HOME: %d file(s) open besides the log, giving back the SD card\n", sdhook::g_OpenFiles - 1);
+        fclose(stdout);
+    }
+    archiveUnmount("sdmc");
+    g_SdReleased = true;
+}
+static void ReacquireSdCard() {
+    if (!g_SdReleased) return;
+    Result rc = -1;
+    for (int i = 0; i < 100; i++) { // the card can be busy for a moment while the HOME Menu finishes writing
+        rc = archiveMountSdmc();
+        if (R_SUCCEEDED(rc) && GetDeviceOpTab("sdmc") != nullptr) break;
+        svcSleepThread(20000000LL);
+    }
+    sdhook::Install();
+    g_SdReleased = false;
+    if (g_LogOpen) {
+        if (freopen(LOG_PATH, "a", stdout) == nullptr) g_LogOpen = false;
+        else { printf("HOME: back in the game, SD card %s (%08lX)\n", R_SUCCEEDED(rc) ? "open" : "FAILED", (unsigned long)rc); fflush(stdout); }
+    }
+}
+
 static aptHookCookie g_aptCookie;
 static void OnAptEvent(APT_HookType hook, void*) {
     switch (hook) {
-    case APTHOOK_ONSUSPEND: case APTHOOK_ONSLEEP:
+    case APTHOOK_ONSUSPEND: // the HOME Menu takes over
+        // the last swap must be on screen: libctru now tells the HOME Menu where our picture is
+        gspWaitForVBlank(); gspWaitForVBlank();
+        simaudio::GameAudio::Get().SetSuspended(true); // also closes the music file
+        ReleaseSdCard();
+        break;
+    case APTHOOK_ONRESTORE:
+        ReacquireSdCard();
+        simaudio::GameAudio::Get().SetSuspended(false);
+        break;
+    case APTHOOK_ONSLEEP: // lid closed: nobody else needs the card
         simaudio::GameAudio::Get().SetSuspended(true); fflush(stdout); break;
-    case APTHOOK_ONRESTORE: case APTHOOK_ONWAKEUP:
+    case APTHOOK_ONWAKEUP:
         simaudio::GameAudio::Get().SetSuspended(false); break;
-    // FIX(sims) SAVE: closed from the HOME menu / power button. APT hooks run inside aptMainLoop() / aptExit() on the
-    // main thread, and every save is a blocking call on that thread (files/SafeFile.h: .new written, flushed, closed,
-    // then renamed), so no save is ever half-done here; give back the read handles and push the log out.
+    // FIX(sims) SAVE: closed from the HOME menu / power button. Every save is a blocking call on this thread
+    // (files/SafeFile.h: .new written, flushed, closed, then renamed), so no save is ever half-done here.
     case APTHOOK_ONEXIT:
         FSO::Files::FilePool::CloseAll(); fflush(stdout); break;
     default: break;
@@ -219,7 +270,7 @@ int main(int argc, char** argv) {
     bool logSteps = false;
     if (FILE* dbg = fopen("sdmc:/3ds/sims/debug", "r")) {
         fclose(dbg);
-        freopen("sdmc:/3ds/sims/log.txt", "w", stdout);
+        g_LogOpen = freopen(LOG_PATH, "w", stdout) != nullptr;
         logSteps = true;
         printf("sims: %s 3DS, application memory %.1f MB (not mapped %.1f MB), app heap %.1f MB, linear heap %.1f MB (free %.1f MB)\n",
                isNew3DS ? "New" : "Old", osGetMemRegionSize(MEMREGION_APPLICATION) / 1048576.0,
@@ -275,6 +326,7 @@ int main(int argc, char** argv) {
         fflush(stdout);
     }
 
+    g_App = app;
     AppInput in;
     double last = NowMs();
     bool wasTouching = false;
@@ -340,6 +392,8 @@ int main(int argc, char** argv) {
         }
         PresentFrame(*app);
     }
+    ReacquireSdCard(); // FIX(sims) HOME: closed from the HOME Menu (no ONRESTORE then)
+    g_App = nullptr;
     delete app;
     simaudio::GameAudio::Get().Shutdown();
     gfxExit();

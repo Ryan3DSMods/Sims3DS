@@ -196,7 +196,7 @@ void FrontEnd::EndIntro() {
 
 void FrontEnd::FinishBootNow() {
     if (_State != State::Intro && _State != State::Loading) return;
-    if (_State == State::Intro) EndIntro(); // ADDED(sims)
+    if (_State == State::Intro) { _Video.Close(); EndIntro(); } // ADDED(sims)
     std::string label;
     if (!_BootDone) while (_State != State::Error && BootStep(label)) {}
     _BootDone = true;
@@ -225,7 +225,7 @@ void FrontEnd::Frame(const AppInput& in, double dtMs, Canvas& top, Canvas& botto
                 vdt = lat > 0 ? -lat : 0;
             }
             bool skip = in.TouchDown || (in.Down & (BTN_A | BTN_B | BTN_START));
-            if (!_Video.Update(vdt) || skip) { EndIntro(); _State = State::Loading; if (Music) Music("Load"); }
+            if (!_Video.Update(vdt) || skip) { _Video.Close(); EndIntro(); _State = State::Loading; if (Music) Music("Load"); }
             _Video.Draw(top);
             bottom.Clear(RGBA(0, 0, 0));
             TextCentered(bottom, TS1Size::S9, Rect(0, 222, bottom.Width, 14), Language::Tr("Tap to skip"), RGBA(70, 70, 70));

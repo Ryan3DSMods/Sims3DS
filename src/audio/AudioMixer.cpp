@@ -226,6 +226,12 @@ void AudioMixer::SetMasterVolume(float vol) {
     for (auto& vp : _Voices) if (vp->Active) TargetGains(vp.get());
 }
 
+void AudioMixer::SetSuspended(bool suspended) {
+    Guard g(*this); // waits for the block being mixed on the audio thread
+    _Suspended = suspended;
+    if (suspended) for (auto& vp : _Voices) if (vp->Active && vp->Stream) vp->Stream->ReleaseFile();
+}
+
 int AudioMixer::ActiveVoices() const {
     Guard g(*this);
     int n = 0;
@@ -293,6 +299,7 @@ void AudioMixer::MixVoice(Voice* v, int frames) {
 
 void AudioMixer::Mix(int16_t* out, int frames) {
     Guard g(*this);
+    if (_Suspended) { std::memset(out, 0, (size_t)frames * 2 * sizeof(int16_t)); _LastPeak = 0; return; }
     if ((int)_Acc.size() < frames * 2) _Acc.resize((size_t)frames * 2);
     std::fill(_Acc.begin(), _Acc.begin() + (size_t)frames * 2, 0);
     for (auto& vp : _Voices) {

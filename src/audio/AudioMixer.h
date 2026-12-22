@@ -48,6 +48,9 @@ public:
     void SetMasterVolume(float v);
     float MasterVolume() const { return _Master; }
 
+    /// FIX(sims) HOME: while suspended Mix gives silence, every voice keeps its place and the streams' files are closed.
+    void SetSuspended(bool suspended);
+
     /// Mixes `frames` stereo frames into out (interleaved L,R s16).
     void Mix(int16_t* out, int frames);
 
@@ -72,6 +75,7 @@ private:
     int _Rate;
     float _Groups[GroupCount] = { 1, 1, 1, 1 };
     float _Master = 1.0f;
+    bool _Suspended = false;
     uint64_t _FramesMixed = 0;
     int _LastPeak = 0;
     uint16_t _NextGen = 1;

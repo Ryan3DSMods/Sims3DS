@@ -115,6 +115,8 @@ void App::StatusScreen(const std::string& title, const std::string& msg) {
     if (Present) Present();
 }
 
+void App::ReleaseFiles() { if (_Front) _Front->ReleaseFiles(); } // FIX(sims) HOME
+
 bool App::Init(const Config& cfg) {
     _Cfg = cfg;
     InstallLoadHooks(); // TS1(sims): step log + loading progress (front/AppFlow.cpp)

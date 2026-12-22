@@ -13,10 +13,12 @@ HOME Menu (now 124 MB), interrupted saves (atomic save + recovery), a pet-only f
 
 Not yet exercised on the console: every expansion town feature in depth, very long sessions on one lot, the Old 3DS.
 
-Open hardware issue: **pressing HOME while the game is running can crash the HOME Menu** (with the 3D banner). It
-happened once in the 124 MB mode; a test build in the 96 MB mode (`make cia CIA_MEM=96`) crashed the same way, so the
-memory mode is not the cause and the CIA stays at 124 MB. Workaround: close the game with START → Quit. Being
-investigated.
+Open hardware issue: **pressing HOME while the game is running can crash the HOME Menu** (an abort in the menu's own
+process). It is not the memory mode (96 MB crashed too), the 3D banner or the sound device. Fix being tested: the game
+now closes every file and the SD card itself before the HOME Menu appears and reopens them on return (`OnAptEvent` in
+`src/platform/3ds/main.cpp`; before, up to 16 archives, the music file and the intro video stayed open). The hand-over
+was exercised in an emulator by calling the same code from a button; it is **not confirmed on a console yet**. If it
+still happens, Luma3DS's crash dump (`sdmc:/luma/dumps/arm11`) shows where. Workaround: START → Quit.
 
 ## On the PC build of the same code (`Makefile.port`)
 

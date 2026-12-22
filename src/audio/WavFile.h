@@ -36,9 +36,12 @@ public:
     int Read(int16_t* out, int maxFrames) override;
     bool Rewind() override;
     double DurationSeconds() const override;
+    void ReleaseFile() override;
 private:
     WavStream() {}
+    bool Reopen();       // FIX(sims) HOME: after ReleaseFile, at _Pos
     FILE* _F = nullptr;
+    std::string _Path;
     long _Base = 0;      // file offset of the RIFF header
     WavInfo _Info;
     size_t _Pos = 0;     // bytes of sample data consumed
