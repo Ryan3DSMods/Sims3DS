@@ -28,7 +28,7 @@ Each release candidate is checked from clean builds, an empty save area and an e
 | Neighbourhoods 1 and 2, Downtown, Vacation Island, Studio Town, Magic Town, Old Town maps | pass |
 | Create-A-Family (adults, child, traits, heads/bodies), move in, "Purchase Lot?" | pass |
 | Build mode (walls, floors, wallpaper, doors, windows, terrain, pools, roofs, costs) | pass |
-| Buy mode: 885 of 887 residential catalogue entries can be bought and placed; rotate, move, sell with depreciation | pass (2 items delete themselves off community lots, by the data) |
+| Buy mode: all 885 residential catalogue entries can be bought; rotate, move, sell with depreciation | pass (host `buysweep`; also 691 Downtown, 775 Vacation, 650 Studio Town, 655 Magic Town) |
 | Live mode 3+ game days: skills, jobs, car pool, school bus, socials, visitors, fires and the fire brigade | pass |
 | Save → quit → restart → reload: clock, budget, motives, skills, jobs, relationships kept | pass |
 | Travel by phone: Downtown (date, kiss, cab home), Vacation (check-in, hot tub), Magic Town, Studio Town (15/15 phone round trips over 5 towns × 3 seeds), Old Town | pass |

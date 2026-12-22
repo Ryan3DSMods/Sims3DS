@@ -42,8 +42,8 @@ What changed (all TS1(sims)-marked):
 - Caches (all text, relative paths, no endianness/pointer-size dependence; `cache_version.txt` = 3 rebuilds old ones):
   `objects.cache` (STOC3), `catalog.cache`, `wallfloorwll.cache` / `wallfloorflr.cache`, `cmxnames.cache` (names
   defined by the ~300 loose skin CMX files: saves ~300 SD opens on the first Sim of every boot); hardware pass:
-  `avatars.cache`, `bcfnames.cache`, `dirs.cache` (see "Hardware pass" below). After adding loose skins to a Skins
-  folder (not a new Downloads folder), delete `cache/avatars.cache`, `bcfnames.cache` and `dirs.cache`. Downloads/*.far are
+  `avatars.cache`, `bcfnames.cache`, `dirs.cache` (see "Hardware pass" below). Mods have their own `mods.cache` and
+  `catalog_mods.cache`, keyed by the names, sizes and dates of their files (issue #5); new loose skins are noticed too. Downloads/*.far are
   sorted so archive indexes match on every file system.
 - Robustness: every loading step writes `[  12.345 s] <step> | heap used .. MB (arena ..), app free .. MB, linear free
   .. MB | io .. MB, .. opens, .. seeks` to log.txt (when `sdmc:/3ds/sims/debug` exists; flushed per line) plus

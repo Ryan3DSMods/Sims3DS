@@ -98,7 +98,7 @@ bool Resume(FSO::SimAntics::VM* vm, VMAvatar* ava, const OBJMInstance& inst, int
     for (auto& use : person.ObjectUses) {
         auto obj = vm->GetObjectById(use.TargetID);
         if (obj == nullptr) return false;
-        for (size_t i = (size_t)std::max(0, use.StackLength - 1); i < frames.size(); i++) frames[i]->Callee = obj;
+        for (size_t i = (size_t)std::max<int32_t>(0, use.StackLength - 1); i < frames.size(); i++) frames[i]->Callee = obj;
     }
     if (frames[(size_t)entry]->Callee != target) return false;
     if (ava->Container != container && !container->PlaceInSlot(ava, containerSlot, true, vm->Context)) return false;

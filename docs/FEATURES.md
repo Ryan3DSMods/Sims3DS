@@ -19,8 +19,28 @@
   never leaves you with a broken save (atomic replace + automatic recovery).
 - **Cheats**: the PC cheat console (`rosebud`, `klapaucius`, `move_objects on`, `set_hour`, ...) — see
   [CHEATS.md](CHEATS.md).
+- **Mods**: custom and hacked objects, walls, floors and skins (see [Mods](#mods)).
+- **11 languages**: English, French, German, Italian, Spanish, Dutch, Portuguese, Danish, Swedish, Norwegian and Finnish,
+  taken from the game's own files (Options → Play Options → Language; "Automatic" follows the console). The few texts the
+  PC game does not have (touch-screen hints) are the port's own translations.
+- **Edit empty houses and community lots**: tap an empty house twice and choose *Build*; community lots of every town open
+  for building directly. Time stands still and nothing is charged; what you build raises the price of the house.
 - **Dual-screen UI**: the lot on the top screen with a pointer (circle pad), a touch view of the lot plus the panels
   (pie menus, motives, queue, catalogue) on the bottom screen.
+
+## Mods
+
+Copy custom content to `sdmc:/3ds/sims/Downloads/` as on the PC, best in a folder of its own (any depth):
+
+- objects as loose `.iff` files or `.far` archives; an object with the same GUID as one of the game's replaces it (hacks);
+- wallpapers and floors (`.wll`, `.flr`);
+- hacked globals: `GameData/Global/<name>.iff`; hacked objects may also go to `GameData/Objects`, `GameData/UserObjects`,
+  `ExpansionShared` or `ExpansionPack*`;
+- skins: `GameData/Skins/`.
+
+New, changed and removed files are noticed at the next start. An object whose mod was removed disappears from the houses
+the next time they are saved. Objects without catalogue sort data are under "+" (Other). Do not use the name of the
+game's own Downloads folders (`Downloads/X/X.far`) for a mod that replaces a game object.
 
 ## Original 3DS / 2DS
 
@@ -45,10 +65,11 @@ lower Sim speed).
 - **Gameplay is faithful, sometimes harshly so**: kitchen fires at cooking skill 0, unhappy Sims refusing the car pool
   or school bus, the Help System question and the expansion intro letters coming back on each lot load — these
   follow the game's own scripts.
-- **Small open issues**: a Sim saved while seated stands next to the seat after reloading (running actions are not
-  saved); a few community-only objects show in the residential buy catalogue; 2 of 887 residential catalogue items
-  cannot be picked up (they delete themselves off community lots); some queue icons fall back to a plain circle; wall
-  sconces can float above the floor with walls cut away; text is shortened with "..." in a few tight panels.
+- **Saving while Sims are busy**: a sleeping Sim sleeps on after loading; other actions start again from the beginning
+  and the queue is kept. Conversations and other things two Sims were doing on their own are not resumed.
+- **Small open issues**: some queue icons fall back to a plain circle; wall sconces can float above the floor with walls
+  cut away; text is shortened with "..." in a few tight panels, more often in the longer languages.
+- **Polish, Russian and the Asian languages** of the game's files are not offered: the port's fonts are Latin-1.
 - **Generated townies** (Downtown, Vacation, Magic Town, Studio Town) are created by the port: their number, names and
   looks are our own choice because the original rules live in the game's executable, which is not used.
 - **The intro video** needs a one-time conversion on a PC (the extractor does it when ffmpeg is installed); without it

@@ -266,7 +266,7 @@ void UIBuyMode::Draw(Canvas& c, const Rect& a) {
     _GridRect = grid;
     if (Category < 0) {
         DrawTextCentered(c, FontId::Bold, Rect(grid.X, grid.Y + 40, grid.W, 16), Language::Tr(RoomCategories ? "Pick a room" : "Pick a category"), theme::Text);
-        DrawTextCentered(c, FontId::Small, Rect(grid.X, grid.Y + 60, grid.W, 14), UIUCP::Money(L->S->Budget()) + Language::Tr(" to spend"), RGBA(120, 255, 120));
+        DrawTextCentered(c, FontId::Small, Rect(grid.X, grid.Y + 60, grid.W, 14), L->S->EditOnly ? Language::Tr("Free") : UIUCP::Money(L->S->Budget()) + Language::Tr(" to spend"), RGBA(120, 255, 120));
     } else {
         _Pages = DrawCatalogPage(L, c, grid, Current, Page, Selection, "item", L->S->Budget());
         bool prev = Page > 0, next = Page + 1 < _Pages;
