@@ -24,7 +24,16 @@ ndspWaveBuf g_Wave[NdspBackend::kBuffers];
 int16_t* g_Pcm = nullptr;
 AudioMixer* g_Mixer = nullptr;
 
-void LockFn(void*) { LightLock_Lock(&g_Lock); }
+// FIX(sims): the mixer thread takes this lock block after block; LightLock is not fair, so when mixing took all the time
+// core 1 gives it (regular 3DS: 30 %, with music and a few effects), the game thread could wait here for seconds.
+volatile int g_GameWaits = 0;
+void LockFn(void*) {
+    if (LightLock_TryLock(&g_Lock) == 0) return;
+    bool game = threadGetCurrent() != g_Thread;
+    if (game) __atomic_add_fetch(&g_GameWaits, 1, __ATOMIC_SEQ_CST);
+    LightLock_Lock(&g_Lock);
+    if (game) __atomic_sub_fetch(&g_GameWaits, 1, __ATOMIC_SEQ_CST);
+}
 void UnlockFn(void*) { LightLock_Unlock(&g_Lock); }
 
 void DspCallback(void*) { LightEvent_Signal(&g_Wake); }
@@ -42,7 +51,10 @@ void AudioThread(void*) {
     while (g_Run) {
         int queued = 0;
         for (auto& wb : g_Wave) {
-            if (wb.status == NDSP_WBUF_DONE || wb.status == NDSP_WBUF_FREE) Fill(wb);
+            if (wb.status == NDSP_WBUF_DONE || wb.status == NDSP_WBUF_FREE) {
+                Fill(wb);
+                for (int i = 0; i < 20 && __atomic_load_n(&g_GameWaits, __ATOMIC_SEQ_CST) > 0; i++) svcSleepThread(200000); // its turn
+            }
             else queued++;
         }
         if (queued == 0) NdspBackend::Underruns = NdspBackend::Underruns + 1; // every buffer had drained

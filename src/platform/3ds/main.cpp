@@ -27,6 +27,7 @@
 #include <new>
 #include <string>
 #include "app/App.h"
+#include "app/cas/TouchKeyboard.h"
 #include "audio/GameAudio.h"
 #include "platform/3ds/AudioNdsp.h"
 #include "files/FilePool.h"
@@ -187,6 +188,42 @@ static void PresentFrame(App& app) {
 // own files on the same SD card, and it aborts when that fails; the game kept up to 16 archives, the music file and the
 // SD archive open all that time. So the game now gives back everything on the card before it hands over the screens, and
 // takes it back on return. APT hooks run inside aptMainLoop() / aptExit() on the main thread, never in a save or a load.
+#ifdef SIMS_OLD3DS
+// ADDED(sims): the game's own keyboard (see TouchKeyboard.h); returns when the player is done, as the system's does.
+static bool RunTouchKeyboard(const cas::CASTextRequest& req, std::string& result) {
+    printf("keyboard: open\n"); fflush(stdout);
+    cas::TouchKeyboard kb(req);
+    Canvas c;
+    c.Resize(320, 240);
+    AppInput in;
+    bool was = true; // the touch that opened it does not count
+    double last = NowMs();
+    auto r = cas::TouchKeyboard::Result::Open;
+    while (r == cas::TouchKeyboard::Result::Open && aptMainLoop()) {
+        hidScanInput();
+        u32 d = hidKeysDown(), h = hidKeysHeld();
+        in.Down = ((d & KEY_START) ? BTN_START : 0) | ((d & KEY_SELECT) ? BTN_SELECT : 0) | ((d & KEY_B) ? BTN_B : 0) |
+                  ((d & KEY_L) ? BTN_L : 0) | ((d & KEY_R) ? BTN_R : 0);
+        in.Touching = (h & KEY_TOUCH) != 0;
+        if (in.Touching) { touchPosition tp; hidTouchRead(&tp); in.TouchX = tp.px; in.TouchY = tp.py; }
+        in.TouchDown = in.Touching && !was;
+        in.TouchUp = !in.Touching && was;
+        was = in.Touching;
+        double now = NowMs();
+        r = kb.Update(in, now - last);
+        last = now;
+        if (kb.Changed) { kb.Draw(c); }
+        BlitCanvas(c, GFX_BOTTOM);
+        gspWaitForVBlank();
+    }
+    hidScanInput();
+    printf("keyboard: closed\n"); fflush(stdout);
+    if (r != cas::TouchKeyboard::Result::Ok) return false;
+    result = kb.Text;
+    return true;
+}
+#endif
+
 static const char* LOG_PATH = "sdmc:/3ds/sims/log.txt";
 static bool g_LogOpen = false;   // stdout goes to log.txt (the "debug" file exists)
 static bool g_SdReleased = false;
@@ -294,6 +331,9 @@ int main(int argc, char** argv) {
             simaudio::GameAudio::Get().SetBackend(std::unique_ptr<simaudio::AudioBackend>(new simaudio::NdspBackend()));
     }
 
+#ifdef SIMS_OLD3DS
+    cas::TouchKeyboardLoop = RunTouchKeyboard;
+#endif
     App* app = new App();
     App::Config cfg;
     cfg.DataRoot = DATA_ROOT;

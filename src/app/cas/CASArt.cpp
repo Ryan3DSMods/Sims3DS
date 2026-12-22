@@ -162,8 +162,8 @@ bool CASArt::Load(const std::string& dataRoot) {
     FamilyTop = Resample(famBack, Rect(66, 94, 526, 322), 400, 240);
     PreviewPanel = Resample(charBack, Rect(563, 102, 209, 293), 166, 233);
     Cluster = Resample(charBack, origin, (int)std::lround(origin.W * ClusterScale), (int)std::lround(origin.H * ClusterScale));
-    if (far.Get("nbhd/designcharpersled.bmp", img)) LEDOn = Resample(img, Rect(0, 0, img.Width, img.Height), 86, 13);
-    LEDOff = Resample(charBack, Rect(228, 131, 59, 25), 86, 13);
+    if (far.Get("nbhd/designcharpersled.bmp", img)) LEDOn = Resample(img, Rect(0, 0, img.Width, img.Height), 78, 13);
+    LEDOff = Resample(charBack, Rect(228, 131, 59, 25), 78, 13);
     if (far.Get("nbhd/cacpointremainingbars.bmp", img)) PointsOn = Resample(img, Rect(0, 0, img.Width, img.Height), 140, 13);
     PointsOff = Resample(charBack, Rect(115, 343, 149, 25), 140, 13);
 

@@ -39,6 +39,8 @@ public:
     /// Advances the idle animation (ms of real time).
     void Update(double ms);
     /// Restarts the idles from the neutral breathing loop (e.g. when the Sim is changed).
+    /// ADDED(sims): lets go of the Sim (before TS1AvatarContent::ReleaseCaches); Set() builds it again.
+    void Reset();
     void ResetIdle();
 
     /// Draws the Sim standing with its feet at (footX, footY) of the canvas, `heightPx` tall (approx.),

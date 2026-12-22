@@ -12,6 +12,7 @@
 #include "app/cas/CASScreen.h"
 #include "files/LoadProgress.h"
 #include "app/Font.h"
+#include "app/Language.h"
 #include "app/Theme.h"
 #include "audio/GameAudio.h"
 #include "content/ContentManager.h"
@@ -35,15 +36,15 @@ static const uint32_t TextHint   = RGBA(110, 125, 185);
 static const uint32_t TextCyan   = RGBA(0x9C, 0xE6, 0xFF);
 
 namespace L { // bottom screen, Create A Sim
-static const Rect Name(4, 3, 204, 22);
-static const Rect Points(212, 3, 104, 22);
+static const Rect Name(4, 3, 166, 22);
+static const Rect Points(174, 3, 142, 22); // FIX(sims): was 104 wide, the number stood on longer words (PERSOONLIJKHEID)
 static const Rect Personality(4, 28, 150, 129);
-static const int TraitY0 = 34, TraitDY = 20, LedX = 64, LedW = 86, LedH = 13;
+static const int TraitY0 = 34, TraitDY = 20, LedX = 66, LedW = 78, LedH = 13; // FIX(sims): was 64 + 86, over the edge of the panel
 static const Rect PointsBar(9, 137, 140, 13);
 static const Rect ClusterAt(156, 28, 84, 149);
 static const Rect Arrows(244, 28, 72, 149);
 static const Rect Bio(4, 160, 150, 46);
-static const Rect Random(244, 181, 72, 25);
+static const Rect Random(206, 181, 110, 25);
 static const Rect Cancel(4, 211, 98, 24);
 static const Rect Done(218, 211, 98, 24);
 }
@@ -150,6 +151,14 @@ void CASScreen::CancelEdit() {
 // FIX(sims) #11: a skin whose mesh does not load is skipped in the direction the player is browsing (headStep / bodyStep)
 // and keeps its number, so the counter never jumps back and the total never changes.
 void CASScreen::ApplyLook(bool resetIdle, int headStep, int bodyStep) {
+    // FIX(sims) memory: every head and body looked at stayed loaded (26 MB after browsing them all). No lot is open here,
+    // so the drawn Sims are the only users: past a few MB everything is dropped and the visible ones load again.
+    if (TS1AvatarContent::Get()->AvatarTextures.MemoryBytes() > 5u << 20) {
+        _Preview.Reset();
+        for (auto& p : _Lineup) p->Reset();
+        TS1AvatarContent::Get()->ReleaseCaches();
+        for (size_t i = 0; i < _Lineup.size() && i < _Family.Members.size(); i++) _Lineup[i]->Set(_Family.Members[i]);
+    }
     for (int attempt = 0; attempt < 64; attempt++) {
         auto& heads = Heads();
         auto& bodies = Bodies();
@@ -717,7 +726,7 @@ void CASScreen::DrawSimBottom(Canvas& c) {
     DrawPanel(c, L::Points);
     {
         std::string s = std::to_string(_Edit.PointsLeft());
-        DrawText(c, FontId::Small, L::Points.X + 6, L::Points.Y + 5, _Art.Str(130, 16, "PERSONALITY"), TextHint);
+        DrawText(c, FontId::Small, L::Points.X + 6, L::Points.Y + 5, Ellipsize(FontId::Small, _Art.Str(130, 16, "PERSONALITY"), L::Points.W - 18 - TextWidth(FontId::Bold, s)), TextHint);
         DrawText(c, FontId::Bold, L::Points.X + L::Points.W - 6 - TextWidth(FontId::Bold, s), L::Points.Y + 4, s,
                  _Edit.PointsLeft() > 0 ? TextCyan : theme::TextDim);
     }
@@ -727,7 +736,7 @@ void CASScreen::DrawSimBottom(Canvas& c) {
         int y = L::TraitY0 + t * L::TraitDY;
         bool sel = t == _TraitSel;
         if (sel) c.FillRoundRect(L::Personality.X + 3, y - 3, L::Personality.W - 6, L::TraitDY - 1, 3, RGBA(20, 40, 120));
-        DrawText(c, FontId::Small, L::Personality.X + 6, y, TraitName(t), sel ? theme::TextBright : theme::Text);
+        DrawText(c, FontId::Small, L::Personality.X + 6, y, Ellipsize(FontId::Small, TraitName(t), L::LedX - 8), sel ? theme::TextBright : theme::Text);
         int lx = L::Personality.X + L::LedX;
         int lit = _Edit.Traits[t] * L::LedW / 10;
         if (_Art.LEDOff.Width) {
@@ -767,7 +776,7 @@ void CASScreen::DrawSimBottom(Canvas& c) {
     DrawPanel(c, L::Arrows);
     for (int k = 0; k < 2; k++) {
         int y = L::Arrows.Y + 4 + k * 72;
-        std::string lab = k == 0 ? "Head" : "Body";
+        std::string lab = Language::Tr(k == 0 ? "Head" : "Body");
         DrawTextCentered(c, FontId::Bold, Rect(L::Arrows.X, y, L::Arrows.W, 14), lab, theme::TextBright);
         std::string pid = k == 0 ? "headprev" : "bodyprev", nid = k == 0 ? "headnext" : "bodynext";
         DrawArtButton(c, _Art.ArrowL, Rect(L::Arrows.X + 2, y + 12, 24, 30), pid, false, true, "<");
@@ -796,7 +805,10 @@ void CASScreen::DrawSimBottom(Canvas& c) {
         bool pr = _Pressed == "random" && _Touching;
         DrawPanel(c, L::Random);
         DrawDice(c, Rect(L::Random.X, L::Random.Y + 1, 24, 23), pr);
-        DrawText(c, FontId::Bold, L::Random.X + 28, L::Random.Y + 5, "Random", pr ? TextCyan : theme::TextBright);
+        Rect t(L::Random.X + 26, L::Random.Y, L::Random.W - 30, L::Random.H);
+        std::string s = Language::Tr("Random");
+        FontId f = TextWidth(FontId::Bold, s) <= t.W ? FontId::Bold : FontId::Small;
+        DrawTextCentered(c, f, t, Ellipsize(f, s, t.W), pr ? TextCyan : theme::TextBright);
     }
     // done / cancel
     DrawArtButton(c, _Art.SimCancel, L::Cancel, "cancel", false, true, _Art.Str(130, 12, "Cancel"), 6);
@@ -815,7 +827,7 @@ void CASScreen::DrawFamilyTop(Canvas& c) {
     int n = (int)_Family.Members.size();
     if (n == 0) {
         DrawTextCentered(c, FontId::Bold, Rect(0, 100, 400, 20), _Art.Str(129, 0, "Add a New Sim"), TextCyan);
-        DrawTextCentered(c, FontId::Small, Rect(0, 122, 400, 16), "Tap the  +  button on the touch screen", TextHint);
+        DrawTextCentered(c, FontId::Small, Rect(0, 122, 400, 16), Language::Tr("Tap the  +  button on the touch screen"), TextHint);
         return;
     }
     SyncLineup();

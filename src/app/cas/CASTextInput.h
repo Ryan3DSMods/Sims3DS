@@ -22,6 +22,9 @@ struct CASTextRequest {
 /// The console keyboard. Returns true and the text (Latin-1) when the player confirmed. Always false on the host.
 bool CASSystemKeyboard(const CASTextRequest& req, std::string& result);
 
+/// ADDED(sims): when set, this shows the game's own keyboard (TouchKeyboard) in place of the system's.
+extern bool (*TouchKeyboardLoop)(const CASTextRequest& req, std::string& result);
+
 /// TS1(sims) host test hook: texts queued here answer CASSystemKeyboard on the host (sim3ds_host "text" command).
 void CASQueueScriptedText(const std::string& text);
 

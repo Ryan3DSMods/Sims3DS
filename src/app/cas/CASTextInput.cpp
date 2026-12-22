@@ -13,6 +13,8 @@
 
 namespace simapp { namespace cas {
 
+bool (*TouchKeyboardLoop)(const CASTextRequest&, std::string&) = nullptr;
+
 #ifdef __3DS__
 // Latin-1 (the game's text) -> UTF-8 (swkbd)
 static std::string ToUTF8(const std::string& s) {
@@ -25,6 +27,7 @@ static std::string ToUTF8(const std::string& s) {
 }
 
 bool CASSystemKeyboard(const CASTextRequest& req, std::string& result) {
+    if (TouchKeyboardLoop) return TouchKeyboardLoop(req, result);
     SwkbdState kb;
     int maxLen = req.MaxLength > 0 ? req.MaxLength : 32;
     swkbdInit(&kb, SWKBD_TYPE_NORMAL, 2, maxLen);

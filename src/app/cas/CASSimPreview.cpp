@@ -89,6 +89,13 @@ void CASSimPreview::Set(const CASSimDesc& sim, bool* headOk, bool* bodyOk) {
     }
 }
 
+void CASSimPreview::Reset() {
+    _Avatar.reset(); // it points at the outfits: first
+    _Head.reset(); _Body.reset();
+    _Anim = nullptr;
+    _SkelName.clear(); _HeadKey.clear(); _BodyKey.clear(); _Key.clear();
+}
+
 void CASSimPreview::ResetIdle() {
     _Loops = 0;
     PickIdle(true);
