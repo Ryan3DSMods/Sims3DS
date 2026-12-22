@@ -147,7 +147,9 @@
     $('uErr').hidden = false;
   }
 
-  if (typeof window.showDirectoryPicker === 'function') $('uStart').addEventListener('click', update);
+  // shown inside another page (a chat or mail preview): browsers refuse the folder picker there
+  if (window.self !== window.top) { $('inPreview').hidden = false; $('canPick').hidden = true; }
+  else if (typeof window.showDirectoryPicker === 'function') $('uStart').addEventListener('click', update);
   else {
     $('canPick').hidden = true; $('noPick').hidden = false;
     for (const [id, name] of [['dlCia', 'sims.cia'], ['dl3dsx', 'sims.3dsx']]) {
