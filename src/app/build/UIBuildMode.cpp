@@ -422,7 +422,9 @@ void UIBuildMode::Draw(Canvas& c, const Rect& a) {
     int iy = grid.Bottom() + 2;
     if (a.Bottom() - iy > 14) {
         c.FillRect(a.X + 1, iy, a.W - 2, a.Bottom() - iy - 1, RGBA(4, 8, 50));
-        DrawText(c, FontId::Small, a.X + 6, iy + 2, Language::Tr("Pick an item, then draw or place it.  Game paused."), theme::TextDim);
+        bool ladder = CurrentTool == Tool::Pool && L->PoolNeedsLadder(); // FIX(sims): say why nobody uses the slide
+        std::string tip = ladder ? Language::Tr("The slide only works with a pool ladder.") : Language::Tr("Pick an item, then draw or place it.  Game paused.");
+        DrawText(c, FontId::Small, a.X + 6, iy + 2, Ellipsize(FontId::Small, tip, a.W - 10), ladder ? RGBA(255, 230, 120) : theme::TextDim);
     }
 }
 
@@ -446,7 +448,7 @@ void UIBuildMode::DrawSubTools(Canvas& c, const Rect& grid) {
             (t.Id == 2 ? "Drag across to level" : (t.Id == 3 ? "Drag to plant grass" : "Tap/drag, hold to continue  (X invert)"));
         DrawText(c, FontId::Small, grid.X, ty + 15, Language::Tr(hint), RGBA(120, 130, 200));
     } else {
-        DrawText(c, FontId::Small, grid.X, ty, CurrentTool == Tool::Pool ? "Pick the pool or the water tool." : "Pick raise, lower or level.", theme::Text);
+        DrawText(c, FontId::Small, grid.X, ty, Language::Tr(CurrentTool == Tool::Pool ? "Pick the pool or the water tool." : "Pick raise, lower or level."), theme::Text);
     }
 }
 

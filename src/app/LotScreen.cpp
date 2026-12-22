@@ -670,6 +670,20 @@ void LotScreen::DrawQueueTop(VMAvatar* sim) {
     }
 }
 
+// FIX(sims): the water slide first looks for a ladder in the same pool ("find ladder"), since a Sim could not get out again
+// (the diving board does not check). Without one the Sim only thinks of a ladder, a white picture that is hard to read on this screen.
+bool LotScreen::PoolNeedsLadder() {
+    std::vector<uint16_t> pools, ladders;
+    for (auto e : S->VM()->Entities) {
+        if (e == nullptr || e->Position().TileX() < 0) continue;
+        uint32_t guid = e->Object->OBJ->GUID;
+        if (guid == 0x77D217BB) pools.push_back(S->VM()->Context->GetObjectRoom(e)); // slide, end over the water
+        else if (guid == 0x4208CF6E) ladders.push_back(S->VM()->Context->GetObjectRoom(e)); // ladder, part in the pool
+    }
+    for (auto room : pools) if (std::find(ladders.begin(), ladders.end(), room) == ladders.end()) return true;
+    return false;
+}
+
 void LotScreen::DrawHeadlines() {
     auto world = S->World();
     int zoom = (int)world->State.Zoom();
@@ -693,6 +707,12 @@ void LotScreen::DrawHeadlines() {
         int by = av ? (int)y - h / 2 - (int)(14 * zs) : (int)y;
         by = std::max(h / 2 + 2, by);
         r->Draw(*Top, (int)x, by, zoom);
+        auto& op = e->Headline->Operand;
+        if (av && op.Group == FSO::SimAntics::Primitives::VMSetBalloonHeadlineOperandGroup::RouteFailure && op.Index == 4) { // the ladder
+            std::string t = Language::Tr("Needs a pool ladder");
+            int tw = TextWidth(FontId::Bold, t), ty = by - h / 2 - 15 >= 2 ? by - h / 2 - 15 : by + h / 2 + 1;
+            DrawTextShadow(*Top, FontId::Bold, std::max(2, std::min(TOP_W - tw - 2, (int)x - tw / 2)), ty, t, RGBA(255, 230, 120), RGBA(0, 0, 0, 200));
+        }
     }
 }
 

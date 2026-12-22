@@ -569,3 +569,9 @@ outfits of VMTS1Outfits::ValidOutfits(Sim, temp 0) as texture thumbnails, answer
 (imported .FAM members, babies) get their face drawn by the CAS preview. Not ported: undo / redo, stairs checks beyond
 the engine's own. Host commands: `center X Y`, `tiledrag X0 Y0 X1 Y1 N` (drag between tile corners in the touch view),
 `invadd <name part> <type> <max>`, `clothesdialog <type>`.  
+
+## Data tables and languages
+
+Some STR# lists are data, not text: lot positions (LotLocations.iff), lot zoning (LotZoning/MasterLotZoning.iff) and the spell
+and oven recipes (MagicMasterSpells.iff). Their non-English sets are old or empty in the original files. `STR::Read` therefore
+always takes the English set for `IsScriptTable` files and for any list that is mostly numbers (`IsNumberTable`).

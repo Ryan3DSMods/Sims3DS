@@ -148,6 +148,7 @@ public:
     static const Rect GadgetRect;   // left column of the control panel
     static const Rect PanelRect;    // right part (mode panel)
 
+    bool PoolNeedsLadder(); // FIX(sims): a water slide stands in a pool without a ladder
 private:
     struct Popup { int Amount; float X, Y; double Start; float Lift = 1.6f; bool Head = false; float Z = 0; int SX = -1, SY = -1; };
     std::vector<Popup> _Popups;

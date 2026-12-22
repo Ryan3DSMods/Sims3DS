@@ -82,6 +82,8 @@ static void RenderThumbnail(LotSession& s, int w, int h, int ax, int ay, bool ro
     st.Rotation(FSO::LotView::WorldRotation::TopLeft);
     st.Level((int8_t)top);
     st.DrawRoofs = roofs;
+    bool oldGrid = bp->Terrain && bp->Terrain->DrawGrid; // ADDED(sims): no building grid in the pictures
+    if (bp->Terrain) bp->Terrain->DrawGrid = false;
     st.CenterTile(st::Vector2(arch->Width / 2.0f, arch->Height / 2.0f));
     bp->Cutaway.assign((size_t)(arch->Width * arch->Height), false);
     arch->SetTimeOfDay(0.5); // noon (the game takes the pictures in daylight)
@@ -182,6 +184,7 @@ static void RenderThumbnail(LotSession& s, int w, int h, int ax, int ay, bool ro
     }
     st.Zoom(oldZoom); st.Rotation(oldRot); st.Level(oldLevel); st.CenterTile(oldCenter);
     st.DrawRoofs = oldRoofs;
+    if (bp->Terrain) bp->Terrain->DrawGrid = oldGrid;
     bp->Cutaway = oldCut;
     bp->OutsideColor = oldOutside;
     if (auto clock = ctx->Clock.get()) arch->SetTimeOfDay(clock->Hours / 24.0 + clock->Minutes / (24.0 * 60));

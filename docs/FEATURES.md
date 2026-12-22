@@ -11,7 +11,8 @@
   options.
 - **Create-A-Sim / Create-A-Family** with heads, bodies, personality, children.
 - **Live, Buy and Build mode** with the game's own catalogues, pie menus, action queue, motives, jobs, skills,
-  relationships, inventory, the clothing dialog, walls/floors/wallpaper/doors/windows/terrain/pools/roofs.
+  relationships, inventory, the clothing dialog, walls/floors/wallpaper/doors/windows/terrain/pools/roofs. A dotted tile grid
+  shows on the ground in Buy and Build mode.
 - **Audio**: the HIT sound engine (XA/UTK/WAV samples), mode music and radio stations (MP3) — read from your own
   `SoundData/` and `Music/` folders.
 - **Travel** by phone/cab to Downtown, Vacation Island, Old Town, Studio Town and Magic Town and back.
@@ -62,6 +63,8 @@ lower Sim speed).
 - **Not yet confirmed on the console** (verified only on the PC build): every expansion town feature in depth (for
   example a full Superstar career or Makin' Magic crafting), very long play sessions on one lot (the heap grows slowly
   as objects pile up — watch `app free` in `log.txt`), and the Old 3DS.
+- **The water slide needs a pool ladder** in the same pool, as in the original: without one a Sim walks up, thinks of a ladder
+  and gives up. The Water Tool page and a line over the Sim say so.
 - **Gameplay is faithful, sometimes harshly so**: kitchen fires at cooking skill 0, unhappy Sims refusing the car pool
   or school bus, the Help System question and the expansion intro letters coming back on each lot load — these
   follow the game's own scripts.

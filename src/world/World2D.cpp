@@ -171,6 +171,7 @@ void World2D::PreDraw(WorldState& state) {
     }
     if (redrawWall || !cutRects.empty()) { LastCut = Blueprint->Cutaway; LastCutLevel = state.Level(); }
     // FSO_CPP: World3D drew the roof every frame when State.DrawRoofs; here it lives in the cached wall layer.
+    if (Blueprint->Terrain && Blueprint->Terrain->DrawGrid != LastGrid) { LastGrid = Blueprint->Terrain->DrawGrid; redrawFloor = true; }
     if (state.DrawRoofs != LastDrawRoofs) { LastDrawRoofs = state.DrawRoofs; redrawWall = true; }
 
     if (_2d->AmbientLight == nullptr) _2d->AmbientLight = Blueprint->RoomColors.data();

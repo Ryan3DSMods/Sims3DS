@@ -120,6 +120,7 @@ public:
     /// <param name="iff">An Iff instance.</param>
     /// <param name="stream">A Stream object holding a STR chunk.</param>
     void Read(IffFile* iff, st::Reader& stream) override;
+    void ReadSets(IffFile* iff, st::Reader& stream);
     bool Write(IffFile* iff, st::Writer& stream) override;
 };
 

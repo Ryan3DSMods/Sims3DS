@@ -208,6 +208,9 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
         if (_Session->EditOnly) { _Session->Dialogs.clear(); _Lot->SetMode(LotScreen::Mode::Build); } // FIX(sims) #7
     }
     auto& lot = *_Lot;
+    // ADDED(sims): the tile grid on the ground while buying and building, as in TS1
+    if (auto bp = s.World() ? s.World()->GetBlueprint() : nullptr)
+        if (bp->Terrain) bp->Terrain->DrawGrid = lot.CurrentMode == LotScreen::Mode::Buy || lot.CurrentMode == LotScreen::Mode::Build;
     // the options panel's Neighborhood / Save / Quit and their dialogs (front/AppFlow.cpp)
     if (_PendingLeave) { int p = _PendingLeave; _PendingLeave = 0; FinishLeave(p == 1 || p == 3, p >= 3); return; }
     front::GameOptions::Get().FE = _Front.get();

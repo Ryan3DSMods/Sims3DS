@@ -251,6 +251,32 @@ void TerrainComponent::DrawInto(WorldState& world, Framebuffer& target) {
         DrawTriangle(target, a, b, c, &Blades, 0, bias, &LastStats);
         DrawTriangle(target, a, c, d, &Blades, 0, bias, &LastStats);
     }
+    if (!DrawGrid) return;
+    // ADDED(sims): buy and build mode: the edges of the tiles as dotted lines on the ground (floors are drawn over them, as in
+    // TS1). The dots are counted in world pixels, so a strip that scrolls in continues them.
+    auto line = [&](const RasterVertex& p, const RasterVertex& q) {
+        float dx = q.x - p.x, dy = q.y - p.y;
+        int32_t n = (int32_t)std::lround(std::max(std::fabs(dx), std::fabs(dy)));
+        if (n <= 0) return;
+        if (std::max(p.x, q.x) + K.X < cx0 - 1 || std::min(p.x, q.x) + K.X > cx1 || std::max(p.y, q.y) + K.Y < cy0 - 1 || std::min(p.y, q.y) + K.Y > cy1) return;
+        for (int32_t i = 0; i < n; i++) {
+            float t = (i + 0.5f) / n;
+            int32_t wx = (int32_t)std::floor(p.x + dx * t), wy = (int32_t)std::floor(p.y + dy * t);
+            if (((wx % 3) + 3) % 3 == 2) continue; // two dots, one gap: readable on the small screens
+            int32_t sx = wx + (int32_t)std::floor(K.X), sy = wy + (int32_t)std::floor(K.Y);
+            if (sx < cx0 || sy < cy0 || sx >= cx1 || sy >= cy1) continue;
+            size_t o = (size_t)sy * target.Width + sx;
+            if (p.z + (q.z - p.z) * t + bias > target.Depth[o] + 0.75f) continue; // behind a hill
+            uint32_t c = target.Color[o];
+            if ((c >> 24) == 0) continue;
+            target.Color[o] = ((c >> 3) & 0x001F1F1Fu) | 0xFF000000u;
+        }
+    };
+    for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+        auto* m = &verts[(size_t)((y - y0) * vw + (x - x0))];
+        if (x < x1) line(m[0], m[1]);
+        if (y < y1) line(m[0], m[vw]);
+    }
 }
 
 }}}

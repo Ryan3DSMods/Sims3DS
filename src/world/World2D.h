@@ -75,6 +75,7 @@ private:
     bool HaveOrigin = false;
     int32_t TicksSinceLight = 0;
     bool LastDrawRoofs = false;
+    bool LastGrid = false; // ADDED(sims): TerrainComponent::DrawGrid
     std::vector<uint32_t> LastRoomColors;
     /// world-pixel bounds of every object painted into the static object layer (keys may be deleted components:
     /// never dereferenced, only looked up)

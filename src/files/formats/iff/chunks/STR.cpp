@@ -184,16 +184,42 @@ STRItem* STR::GetStringEntry(int32_t index, STRLangCode language)
 static bool IsScriptTable(const STR& str, IffFile* iff)
 {
     if (iff == nullptr || str.ChunkType != "STR#") return false;
-    if (!((str.ChunkID >= 128 && str.ChunkID < 300) || str.ChunkID == 303 || str.ChunkID == 304)) return false;
+    bool script = (str.ChunkID >= 128 && str.ChunkID < 300) || str.ChunkID == 303 || str.ChunkID == 304;
+    if (!script && str.ChunkID > 10) return false;
     std::string name = iff->SourcePath.empty() ? iff->Filename : iff->SourcePath;
     size_t slash = name.find_last_of("/\\");
     if (slash != std::string::npos) name = name.substr(slash + 1);
     for (auto& c : name) c = (char)tolower((unsigned char)c);
+    // where the lots are on the maps, and which are community lots: only the English copies are of this version (the others
+    // hold places of the first game, and rubbish)
+    for (auto data : { "lotlocations.iff", "lotzoning.iff", "masterlotzoning.iff" }) if (name == data) return true;
+    if (!script) return false;
     for (auto ui : { "uitext.iff", "live.iff", "build.iff", "walls.iff", "floors.iff", "credits.iff", "fame.iff", "magic.iff" }) if (name == ui) return false;
     return true;
 }
 
+// FIX(sims) #2: a table of numbers ("1, 480, 84"; the spell and oven recipes of Makin' Magic) is data, whatever file it is in.
+static bool IsNumberTable(const std::vector<STRItem>& english)
+{
+    size_t numbers = 0, filled = 0;
+    for (auto& item : english)
+    {
+        if (item.Value.empty()) continue;
+        filled++;
+        bool digit = false, letter = false;
+        for (unsigned char c : item.Value) { digit = digit || (c >= '0' && c <= '9'); letter = letter || isalpha(c) || c > 127; }
+        if (digit && !letter) numbers++;
+    }
+    return filled > 0 && numbers * 10 >= filled * 6;
+}
+
 void STR::Read(IffFile* iff, st::Reader& stream)
+{
+    ReadSets(iff, stream);
+    if (!ScriptTable && ChunkType == "STR#" && DefaultLangCode != STRLangCode::EnglishUS && !LanguageSets.empty() && IsNumberTable(LanguageSets[0].Strings)) ScriptTable = true;
+}
+
+void STR::ReadSets(IffFile* iff, st::Reader& stream)
 {
     st::Reader& io = stream;
     ScriptTable = IsScriptTable(*this, iff); // FIX(sims) #2
