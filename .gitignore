@@ -2,6 +2,7 @@
 /build/
 /build-*/
 /src/platform/3ds/build/
+/src/platform/3ds/build-old3ds/
 /src/files/build/
 /src/simantics/build/
 /src/files/files-selftest

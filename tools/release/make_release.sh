@@ -16,7 +16,8 @@
 #   README.txt                         quick start
 #   3ds/sims/sims.3dsx                 Homebrew Launcher version
 #   3ds/sims/README-on-SD.txt          where the game folders go
-#   cia/sims.cia                       install with FBI
+#   cia/sims.cia                       install with FBI: New 3DS family
+#   cia/sims-old3ds.cia                install with FBI: regular 3DS / 3DS XL / 2DS
 #   extras/debug                       optional empty file: copy to sdmc:/3ds/sims/ to get a log.txt
 #   extractor/extract.command|.bat|.sh + extract_complete_collection.py + convert_intro.py
 #   licenses/                          LICENSE, CREDITS.md, logo attribution, font licence
@@ -26,7 +27,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 PLAT="$REPO/src/platform/3ds"
 VERSION="" PACKAGE_ONLY=0 CIA_MEM=124 BANNER3D=1 OUTDIR="$REPO/dist"
-F3DSX="$PLAT/sims.3dsx" FCIA="$PLAT/sims.cia"
+F3DSX="$PLAT/sims.3dsx" FCIA="$PLAT/sims.cia" FCIAOLD="$PLAT/sims-old3ds.cia"
 
 usage() { sed -n '5,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 while [ $# -gt 0 ]; do
@@ -37,6 +38,7 @@ while [ $# -gt 0 ]; do
         --flat-banner) BANNER3D=0; shift ;;
         --3dsx) F3DSX="$2"; shift 2 ;;
         --cia) FCIA="$2"; shift 2 ;;
+        --cia-old) FCIAOLD="$2"; shift 2 ;;
         --out) OUTDIR="$2"; shift 2 ;;
         -h|--help) usage ;;
         -*) echo "make_release: unknown option $1" >&2; usage ;;
@@ -56,7 +58,7 @@ if [ "$PACKAGE_ONLY" = "0" ]; then
 fi
 
 command -v zip >/dev/null 2>&1 || { echo "make_release: 'zip' not found" >&2; exit 1; }
-for f in "$F3DSX" "$FCIA"; do
+for f in "$F3DSX" "$FCIA" "$FCIAOLD"; do
     [ -s "$f" ] || { echo "make_release: missing $f (build it first)" >&2; exit 1; }
 done
 
@@ -68,6 +70,7 @@ mkdir -p "$R/3ds/sims" "$R/cia" "$R/extras" "$R/extractor" "$R/licenses"
 
 cp "$F3DSX" "$R/3ds/sims/sims.3dsx"
 cp "$FCIA" "$R/cia/sims.cia"
+cp "$FCIAOLD" "$R/cia/sims-old3ds.cia"
 : > "$R/extras/debug"
 cp "$REPO/tools/extract/extract.command" "$REPO/tools/extract/extract.sh" "$REPO/tools/extract/extract.bat" \
    "$REPO/tools/extract/extract_complete_collection.py" "$REPO/src/app/tools/convert_intro.py" "$R/extractor/"
@@ -100,7 +103,7 @@ EOF
 crlf "$R/3ds/sims/README-on-SD.txt"
 
 cat > "$R/README.txt" <<EOF
-Sims3DS $VERSION - The Sims (2000) for the New Nintendo 3DS (unofficial fan project)
+Sims3DS $VERSION - The Sims (2000) for the Nintendo 3DS (unofficial fan project)
 ====================================================================================
 
 No game files are included. You need your own copy of The Sims Complete Collection
@@ -116,7 +119,10 @@ No game files are included. You need your own copy of The Sims Complete Collecti
 
 2. Copy the folders 3ds and cia from this folder to the root of the SD card.
 
-3. On the 3DS: FBI > SD > cia > sims.cia > Install CIA.
+3. On the 3DS: FBI > SD > cia > Install CIA. Pick the file for YOUR console:
+     New 3DS, New 3DS XL, New 2DS XL:   sims.cia
+     3DS, 3DS XL, 2DS:                  sims-old3ds.cia  (runs slower)
+   (A New 3DS has a small extra stick above the A/B/X/Y buttons.)
 
 4. Start "Sims Complete Collection" from the HOME Menu.
    The first start takes 1-2 minutes.

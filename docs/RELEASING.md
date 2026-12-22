@@ -9,6 +9,7 @@ plus the extractor that players run on their own copy of the game.
 README.txt                    short instructions
 3ds/sims/sims.3dsx            Homebrew Launcher version
 3ds/sims/README-on-SD.txt     where the game folders go
+cia/sims-old3ds.cia           the version for the regular 3DS / 3DS XL / 2DS
 cia/sims.cia                  install with FBI (3D banner, or the flat one if the 3D step failed; silent banner sound)
 extras/debug                  optional: copy to sdmc:/3ds/sims/ to get a log.txt
 extractor/extract.command     macOS (double-click)
@@ -39,7 +40,7 @@ is handy for testing it on the console first. Pushing a tag `v1.1` does the same
 
 ## How players hear of it
 
-At the start the game reads `update.txt` on the website (made by `pages.yml` next to the released `sims.cia`: version,
+At the start the game reads `update.txt` (the regular 3DS version: `update-old3ds.txt`) on the website (made by `pages.yml` next to the released `sims.cia`: version,
 size, SHA-256) and asks *Download now / Later* when its number is higher than the player's. So always use a higher number
 for a new release. Players with a version from before this feature update once by hand. The `.3dsx` never asks.
 This needs `3ds-curl` and `3ds-mbedtls` at build time; `make release` stops without them.

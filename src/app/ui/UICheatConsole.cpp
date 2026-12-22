@@ -184,6 +184,7 @@ bool UICheatConsole::ExecuteOne(const std::string& cheat, std::vector<std::strin
     if (name == "preview_anims") { C.PreviewAnims = OnOff(a, C.PreviewAnims); return true; }
     if (name == "draw_all_frames") { C.DrawAllFrames = OnOff(a, C.DrawAllFrames); return true; }
     if (name == "draw_floorable") { C.DrawFloorable = OnOff(a, C.DrawFloorable); return true; }
+    if (name == "fps") { C.Fps = OnOff(a, C.Fps); return true; } // ADDED(sims)
     if (name == "sweep") { C.Sweep = OnOff(a, C.Sweep); return true; }
     // ---- sim_speed <-1000..1000>: slower / faster simulation at every speed setting (0 = normal)
     if (name == "sim_speed") { int v; if (IntArg(a, -1000, 1000, v)) C.SimSpeed = v; return true; }

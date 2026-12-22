@@ -22,6 +22,14 @@
 #define SIMS_UPDATE_URL "https://ryan3dsmods.github.io/Sims3DS/dist/"
 #endif
 
+#ifdef SIMS_OLD3DS // every console its own file (docs/RELEASING.md)
+#define SIMS_UPDATE_TXT "update-old3ds.txt"
+#define SIMS_UPDATE_CIA "sims-old3ds.cia"
+#else
+#define SIMS_UPDATE_TXT "update.txt"
+#define SIMS_UPDATE_CIA "sims.cia"
+#endif
+
 using simapp::update::Info;
 using simapp::update::Updater;
 typedef std::vector<uint8_t> Bytes;
@@ -131,7 +139,7 @@ public:
         acExit();
         if (R_FAILED(rc) || wifi == 0 || !NetOpen()) { _Done = true; return; } // no Wi-Fi: no waiting
         curl_global_init(CURL_GLOBAL_DEFAULT);
-        Start("update.txt", 4096, 20);
+        Start(SIMS_UPDATE_TXT, 4096, 20);
     }
     bool CheckDone(std::string& t) override {
         if (_Taken || !Finished()) return false;
@@ -146,7 +154,7 @@ public:
     bool Download(const Info& info, Bytes& f, const Progress& p) override {
         if (!NetOpen()) return false;
         aptSetHomeAllowed(false);
-        Start("sims.cia", info.Size, 0);
+        Start(SIMS_UPDATE_CIA, info.Size, 0);
         while (!Finished()) {
             hidScanInput();
             if (hidKeysDown() & KEY_B) _T.Cancel = true;

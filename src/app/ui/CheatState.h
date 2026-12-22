@@ -21,6 +21,7 @@ struct CheatState {
     bool DrawAllFrames = false;  // draw_all_frames on|off (accepted, the port always draws every frame)
     bool DrawFloorable = false;  // draw_floorable on|off (accepted, no effect)
     bool Sweep = true;           // sweep on|off: the simulation ticks (off = frozen)
+    bool Fps = false;            // ADDED(sims) "fps": frames per second on the top screen
     int SimSpeed = 0;            // sim_speed -1000..1000 (0 = normal)
     int Autonomy = 0;            // autonomy 1..100 (0 = not set by a cheat)
 

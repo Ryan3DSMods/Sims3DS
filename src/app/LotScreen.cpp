@@ -643,7 +643,7 @@ int LotScreen::PointerAlpha() const {
 void LotScreen::Draw() {
     TrackBudget();
     DrawTop();
-    DrawBottom();
+    if (!SkipBottom) DrawBottom();
 }
 
 void LotScreen::DrawQueueTop(VMAvatar* sim) {

@@ -11,11 +11,12 @@
 - Sims stay asleep and keep their action queue after saving; picking up Sims and light through windows are fixed.
 - The game now says that the water slide needs a pool ladder.
 - On the HOME Menu the game is now called **Sims Complete Collection**.
+- **A first version for the regular 3DS, 3DS XL and 2DS.** Pick your console on the website.
 
 ## Good to know
 
 - **Already have the game?** Use the [updater](https://ryan3dsmods.github.io/Sims3DS/#update) instead: scan a QR code with FBI, or pick your SD card.
-- For the **New 3DS, New 3DS XL and New 2DS XL** (custom firmware needed). Not for the original 3DS / 2DS.
+- **New 3DS, New 3DS XL, New 2DS XL:** install `sims.cia`. **3DS, 3DS XL, 2DS:** install `sims-old3ds.cia` (new, slower, a first trial). Custom firmware needed.
 - **No game files are included.** The `extractor` in the zip copies them from **your own** The Sims Complete Collection.
 - Close the game with **START → Quit**: pressing HOME while playing can crash the HOME Menu (being investigated).
 

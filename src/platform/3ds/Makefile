@@ -19,8 +19,11 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITARM)/3ds_rules
 
-TARGET      := sims
-BUILD       := build
+# OLD3DS=1: the version for the regular 3DS / 3DS XL / 2DS -> sims-old3ds.cia, with a build folder of its own
+OLD3DS ?=
+export OLD3DS
+TARGET      := sims$(if $(OLD3DS),-old3ds)
+BUILD       := build$(if $(OLD3DS),-old3ds)
 # repository src/ (this Makefile lives in src/platform/3ds)
 REPO_SRC    := $(TOPDIR)/../..
 ENGINE_DIRS := files simantics content world vitaboy common app hit audio
@@ -46,6 +49,10 @@ CXXFLAGS := $(CFLAGS) -fexceptions -frtti -std=gnu++17 -Wno-unused-variable -Wno
 ASFLAGS := -g $(ARCH)
 LDFLAGS  = -specs=3dsx.specs -g $(ARCH) -Wl,--gc-sections -Wl,-Map,$(notdir $*.map)
 LIBS     := -lctru -lm
+ifneq (,$(OLD3DS))
+CFLAGS   += -DSIMS_OLD3DS
+CXXFLAGS += -DSIMS_OLD3DS
+endif
 # "There is a new version" (Updater.cpp): needs libcurl + mbedTLS from devkitPro (sudo dkp-pacman -S 3ds-curl 3ds-mbedtls).
 # Without them the game builds as before and never looks for updates; `make release` refuses that.
 PORTLIBS_3DS ?= $(DEVKITPRO)/portlibs/3ds
@@ -106,7 +113,7 @@ clean:
 # (178 MB was tried earlier and crashed the HOME Menu.) The .3dsx is not affected: it gets what the launcher gives it.
 BANNER3D    ?= 1
 BANNER_AUDIO ?=
-CIA_MEM     ?= 124
+CIA_MEM     ?= $(if $(OLD3DS),96,124)
 ifeq ($(CIA_MEM),124)
 CIA_SYSMODE    := 64MB
 CIA_SYSMODEEXT := 124MB
@@ -120,6 +127,7 @@ endif
 cia: $(BUILD)
 	@sed -e 's/^\(  SystemMode  *: \).*/\1$(CIA_SYSMODE)/' -e 's/^\(  SystemModeExt  *: \).*/\1$(CIA_SYSMODEEXT)/' \
 		$(TOPDIR)/sims.rsf > $(BUILD)/sims_cia.rsf
+	$(if $(OLD3DS),@sed -i -e 's/^\(  CpuSpeed  *: \).*/\1268MHz/' -e 's/^\(  EnableL2Cache  *: \).*/\1false/' $(BUILD)/sims_cia.rsf)
 	@grep -q '^  SystemMode  *: $(CIA_SYSMODE)$$' $(BUILD)/sims_cia.rsf && grep -q '^  SystemModeExt  *: $(CIA_SYSMODEEXT)$$' $(BUILD)/sims_cia.rsf \
 		|| { echo "cia: could not set the memory mode in build/sims_cia.rsf"; exit 1; }
 	@echo "cia: memory mode CIA_MEM=$(CIA_MEM) (SystemMode $(CIA_SYSMODE), SystemModeExt $(CIA_SYSMODEEXT))"
@@ -138,9 +146,10 @@ cia: $(BUILD)
 release:
 	@[ -n "$(HAVE_CURL)" ] || { echo "release: libcurl missing, players would never hear of updates: sudo dkp-pacman -S 3ds-curl 3ds-mbedtls"; exit 1; }
 	@[ -n "$(VERSION)" ] || { echo "release: set VERSION=1.0 (or tag the commit)"; exit 1; }
+	@$(MAKE) --no-print-directory cia OLD3DS=1 CIA_MEM=96 BANNER_AUDIO=$(TOPDIR)/banner3d/banner_silence.wav BANNER3D=$(BANNER3D)
 	@$(MAKE) --no-print-directory cia BANNER_AUDIO=$(TOPDIR)/banner3d/banner_silence.wav CIA_MEM=$(CIA_MEM) BANNER3D=$(BANNER3D)
 	@bash $(TOPDIR)/../../../tools/release/make_release.sh --package-only --version "$(VERSION)" \
-		--3dsx $(TOPDIR)/$(TARGET).3dsx --cia $(TOPDIR)/$(TARGET).cia --cia-mem $(CIA_MEM)
+		--3dsx $(TOPDIR)/$(TARGET).3dsx --cia $(TOPDIR)/$(TARGET).cia --cia-old $(TOPDIR)/sims-old3ds.cia --cia-mem $(CIA_MEM)
 else
 DEPENDS := $(OFILES:.o=.d)
 $(OUTPUT).3dsx : $(OUTPUT).elf $(OUTPUT).smdh

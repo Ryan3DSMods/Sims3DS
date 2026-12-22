@@ -45,12 +45,15 @@ game's own Downloads folders (`Downloads/X/X.far`) for a mod that replaces a gam
 
 ## Original 3DS / 2DS
 
-Not supported. The original models have a 268 MHz CPU without L2 cache (≈ 3–4× slower: an estimated ~8–12 fps for
-drawing the world, Sim behaviour slower so the higher game speeds stutter, and the audio mixer competes with the game
-on the shared core) and 64 MB application memory (96 MB at best as a CIA) against the game's measured ~55–60 MB peak
-plus code and buffers, so bigger lots and the expansion towns are likely to run out of memory. It may start, but it is
-not expected to be playable. There is no old-3DS mode yet (possible future work: base game only, smaller caches,
-lower Sim speed).
+They have their own file, `sims-old3ds.cia` (`make cia OLD3DS=1`). It is the same game with the same saves; the differences:
+
+- 96 MB memory mode (a loaded house needs ~42 MB of the 83 MB heap, the fullest community lots ~60 MB);
+- 268 MHz without L2 cache, also on a New 3DS, so it can be tried there;
+- the touch screen is redrawn every 4th frame while nothing is pressed, sound is mixed at 16 kHz.
+
+**Not yet tested on a real original 3DS or 2DS.** Expect fewer frames per second and stutter at the higher game speeds. The
+cheat `fps` (L + R + SELECT) shows the frames per second; with the `debug` file, `log.txt` has a `speed:` line every 5 seconds.
+The normal `sims.cia` only shows a message on these consoles.
 
 ## Known limitations (full list)
 
@@ -62,7 +65,7 @@ lower Sim speed).
 - **SD card speed** dominates loading: entering a house takes several seconds, a save ~5–7 s (a progress bar is shown).
 - **Not yet confirmed on the console** (verified only on the PC build): every expansion town feature in depth (for
   example a full Superstar career or Makin' Magic crafting), very long play sessions on one lot (the heap grows slowly
-  as objects pile up — watch `app free` in `log.txt`), and the Old 3DS.
+  as objects pile up — watch `app free` in `log.txt`), and the original 3DS.
 - **The water slide needs a pool ladder** in the same pool, as in the original: without one a Sim walks up, thinks of a ladder
   and gives up. The Water Tool page and a line over the Sim say so.
 - **Gameplay is faithful, sometimes harshly so**: kitchen fires at cooking skill 0, unhappy Sims refusing the car pool

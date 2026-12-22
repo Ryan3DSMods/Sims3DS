@@ -15,6 +15,7 @@
 //
 // SD card layout: see src/app/README.md (sdmc:/3ds/sims/GameData/..., UserData/...).
 #include <3ds.h>
+#include <algorithm>
 #include <3ds/allocator/mappable.h>
 #include <sys/stat.h>
 #include <sys/iosupport.h>
@@ -30,6 +31,7 @@
 #include "platform/3ds/AudioNdsp.h"
 #include "files/FilePool.h"
 #include "platform/3ds/Updater.h"
+#include "platform/3ds/Blit.h"
 
 using namespace simapp;
 
@@ -155,28 +157,13 @@ static double NowMs() {
     return (double)svcGetSystemTick() / (double)(SYSCLOCK_ARM11 / 1000);
 }
 
-// Canvas (row-major RGBA, R in the low byte) -> libctru BGR8 framebuffer (rotated 90 degrees: the LCDs are
-// portrait panels). Processed in 8-column strips so the source reads stay in cache.
 static void BlitCanvas(const Canvas& c, gfxScreen_t screen) {
     u16 fbW = 0, fbH = 0; // fbW = 240 (screen height), fbH = 400/320 (screen width)
     u8* fb = gfxGetFramebuffer(screen, GFX_LEFT, &fbW, &fbH);
-    if (fb == nullptr) return;
-    const int W = c.Width, H = c.Height;
-    if (W > fbH || H > fbW) return;
-    const uint32_t* src = c.Px.data();
-    for (int x0 = 0; x0 < W; x0 += 8) {
-        int x1 = x0 + 8 < W ? x0 + 8 : W;
-        for (int y = 0; y < H; y++) {
-            const uint32_t* row = src + (size_t)y * W;
-            for (int x = x0; x < x1; x++) {
-                uint32_t p = row[x];
-                u8* d = fb + ((size_t)x * fbW + (size_t)(fbW - 1 - y)) * 3;
-                d[0] = (u8)(p >> 16); // B
-                d[1] = (u8)(p >> 8);  // G
-                d[2] = (u8)p;         // R
-            }
-        }
-    }
+    if (fb == nullptr || c.Width != fbH || c.Height != fbW) return;
+    BlitRotated(c.Px.data(), c.Width, c.Height, fb);
+    GSPGPU_FlushDataCache(fb, (u32)fbW * fbH * 3);
+    gfxScreenSwapBuffers(screen, false);
 }
 
 // Frames that took longer than a refresh (~16.7 ms) do not wait for VBlank again: the swap queued by
@@ -185,9 +172,7 @@ static void BlitCanvas(const Canvas& c, gfxScreen_t screen) {
 static double g_lastPresent = 0;
 static void PresentFrame(App& app) {
     BlitCanvas(app.Top, GFX_TOP);
-    BlitCanvas(app.Bottom, GFX_BOTTOM);
-    gfxFlushBuffers();
-    gfxSwapBuffers();
+    if (app.BottomDrawn) BlitCanvas(app.Bottom, GFX_BOTTOM);
     double now = NowMs();
     if (now - g_lastPresent < 15.0) gspWaitForVBlank();
     g_lastPresent = NowMs();
@@ -256,11 +241,27 @@ static void OnAptEvent(APT_HookType hook, void*) {
 
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
-    osSetSpeedupEnable(true); // New 3DS: 804 MHz + L2 cache (no effect on the old 3DS)
+    // ADDED(sims): SIMS_OLD3DS = the version for the regular 3DS / 3DS XL / 2DS (`make OLD3DS=1`): 268 MHz, no L2 cache, 96 MB.
+    // On a New 3DS it leaves the extra speed off, so it runs there as it would on a regular one.
+#ifdef SIMS_OLD3DS
+    const bool old3dsBuild = true;
+#else
+    const bool old3dsBuild = false;
+#endif
+    osSetSpeedupEnable(!old3dsBuild); // New 3DS: 804 MHz + L2 cache (no effect on the old 3DS)
     gfxInit(GSP_BGR8_OES, GSP_BGR8_OES, false);
     gfxSet3D(false);
     bool isNew3DS = false;
     APT_CheckNew3DS(&isNew3DS);
+    const bool lite = old3dsBuild || !isNew3DS;
+    if (!isNew3DS && !old3dsBuild && !envIsHomebrew()) { // 64 MB is not enough here: say which version is
+        consoleInit(GFX_TOP, nullptr);
+        printf("\x1b[8;6HThis is the version for the New 3DS.\x1b[11;4HYour console needs the version for the\x1b[12;4Hregular 3DS / 3DS XL / 2DS:"
+               "\x1b[14;4Hryan3dsmods.github.io/Sims3DS\x1b[18;4HYour game files and saves stay as they\x1b[19;4Hare.\x1b[24;4HSTART: close");
+        while (aptMainLoop()) { hidScanInput(); if (hidKeysDown() & KEY_START) break; gfxFlushBuffers(); gfxSwapBuffers(); gspWaitForVBlank(); }
+        gfxExit();
+        return 0;
+    }
     aptHook(&g_aptCookie, OnAptEvent, nullptr);
     // New 3DS ZL/ZR/C-stick: libctru's hidInit starts ir:rst itself and merges ZL/ZR into hidKeysHeld()
 
@@ -273,8 +274,8 @@ int main(int argc, char** argv) {
         fclose(dbg);
         g_LogOpen = freopen(LOG_PATH, "w", stdout) != nullptr;
         logSteps = true;
-        printf("sims: %s 3DS, application memory %.1f MB (not mapped %.1f MB), app heap %.1f MB, linear heap %.1f MB (free %.1f MB)\n",
-               isNew3DS ? "New" : "Old", osGetMemRegionSize(MEMREGION_APPLICATION) / 1048576.0,
+        printf("sims: %s 3DS%s, application memory %.1f MB (not mapped %.1f MB), app heap %.1f MB, linear heap %.1f MB (free %.1f MB)\n",
+               isNew3DS ? "New" : "Old", lite ? " (lite)" : "", osGetMemRegionSize(MEMREGION_APPLICATION) / 1048576.0,
                osGetMemRegionFree(MEMREGION_APPLICATION) / 1048576.0, __ctru_heap_size / 1048576.0,
                __ctru_linear_heap_size / 1048576.0, linearSpaceFree() / 1048576.0);
         fflush(stdout);
@@ -284,7 +285,7 @@ int main(int argc, char** argv) {
     {
         simaudio::GameAudio::Config acfg;
         acfg.DataRoot = DATA_ROOT;
-        acfg.OutputRate = 32728;
+        acfg.OutputRate = lite ? 16364 : 32728; // the regular 3DS mixes on the core it shares with the system
         if (simaudio::GameAudio::Get().Init(acfg))
             simaudio::GameAudio::Get().SetBackend(std::unique_ptr<simaudio::AudioBackend>(new simaudio::NdspBackend()));
     }
@@ -300,7 +301,8 @@ int main(int argc, char** argv) {
     }
     cfg.ScrollBuffer = 64;      // 3 static layers x 464x304 x 8 bytes = 3.4 MB
     cfg.VMBudgetMs = 14.0;      // at most ~14 ms of SimAntics per frame; ultra speed degrades gracefully
-    cfg.ThumbInterval = 2;      // touch-screen copy of the lot at half rate (saves ~1.5 M instructions/frame)
+    if (lite) { cfg.VMBudgetMs = 25.0; cfg.BottomInterval = 4; } // slower frames: more simulation per frame, fewer touch screens
+    cfg.ThumbInterval = lite ? 1 : 2;      // touch-screen copy of the lot at half rate (saves ~1.5 M instructions/frame)
     cfg.NowMs = NowMs;
     cfg.Updates = CreateUpdater(); // ADDED(sims): "There is a new version"
     // TS1(sims): one timestamped line per loading step in log.txt with the memory left (App::InstallLoadHooks)
@@ -383,6 +385,7 @@ int main(int argc, char** argv) {
         double dt = now - last;
         last = now;
         if (dt > 250) dt = 250; // after a suspend (HOME menu / sleep)
+        double f0 = NowMs();
         try {
             app->Frame(in, dt);
         } catch (std::bad_alloc&) {
@@ -392,7 +395,22 @@ int main(int argc, char** argv) {
             printf("frame: %s\n", e.what());
             fflush(stdout);
         }
+        double f1 = NowMs();
         PresentFrame(*app);
+        if (logSteps) { // ADDED(sims): the speed of the last 5 seconds of play
+            static double t0 = f0, vm = 0, world = 0, ui = 0, work = 0, show = 0, worst = 0; static int n = 0;
+            double f2 = NowMs();
+            if (dt >= 250) { t0 = f2; vm = world = ui = work = show = worst = 0; n = 0; } // a load or the HOME Menu in between
+            else {
+                n++; vm += app->Stats.Vm; world += app->Stats.World; ui += app->Stats.Ui; work += f1 - f0; show += f2 - f1; worst = std::max(worst, f2 - f0);
+                if (f2 - t0 >= 5000) {
+                    printf("speed: %.1f frames/s | a frame %.1f ms: sims %.1f, world %.1f, screens %.1f, other %.1f, show %.1f | slowest %.1f\n",
+                           n * 1000.0 / (f2 - t0), (work + show) / n, vm / n, world / n, ui / n, (work - vm - world - ui) / n, show / n, worst);
+                    fflush(stdout);
+                    t0 = NowMs(); vm = world = ui = work = show = worst = 0; n = 0;
+                }
+            }
+        }
     }
     ReacquireSdCard(); // FIX(sims) HOME: closed from the HOME Menu (no ONRESTORE then)
     g_App = nullptr;

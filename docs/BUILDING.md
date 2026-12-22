@@ -19,7 +19,8 @@ sudo dkp-pacman -S 3ds-dev            # macOS/Linux; on Windows use the devkitPr
 source /etc/profile.d/devkit-env.sh    # sets DEVKITPRO / DEVKITARM (new shells do this automatically)
 cd src/platform/3ds
 make -j4                              # -> sims.3dsx (+ sims.smdh)
-make cia                              # -> sims.cia (needs bannertool + makerom in PATH)
+make cia                              # -> sims.cia (needs bannertool + makerom in PATH): New 3DS family
+make cia OLD3DS=1                     # -> sims-old3ds.cia: the regular 3DS / 3DS XL / 2DS
 ```
 
 The Makefile passes libctru's include path itself (`-I$(CTRULIB)/include`), so no extra flags are needed.

@@ -7,7 +7,23 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const embed = window.SIMS3DS_EMBED || null;
-  const FILES = ['sims.3dsx', 'sims.cia']; // -> 3ds/sims/sims.3dsx, cia/sims.cia
+  // which 3DS: 'new' (New 3DS family) or 'old' (3DS, 3DS XL, 2DS); app.js reads it from the page too
+  let model = '';
+  const ciaName = () => (model === 'old' ? 'sims-old3ds.cia' : 'sims.cia');
+  const files = () => ['sims.3dsx', ciaName()]; // -> 3ds/sims/sims.3dsx, cia/<name>
+  async function choose(m) {
+    model = m;
+    let there = !embed || !!embed.files[ciaName()];
+    if (!embed && m === 'old') { // the site hands out the latest release, which can be older than this page
+      try { there = (await fetch('dist/update-old3ds.txt', { cache: 'no-cache' })).ok; } catch (e) { there = true; }
+      if (model !== m) return;
+    }
+    $('notYet').hidden = there;
+    if (there) document.documentElement.dataset.console = m; else delete document.documentElement.dataset.console;
+    document.querySelectorAll('.cianame').forEach((e) => { e.textContent = ciaName(); });
+    links();
+    document.dispatchEvent(new Event('console'));
+  }
 
   async function appFile(name) {
     if (embed) return Uint8Array.from(atob(embed.files[name]), (c) => c.charCodeAt(0));
@@ -104,11 +120,11 @@
       setPhase('Looking for the game...', 0.01);
       const { root, sims } = await findGame(picked);
       const data = {};
-      for (const name of FILES) { data[name] = await appFile(name); check(name, data[name]); }
+      for (const name of files()) { data[name] = await appFile(name); check(name, data[name]); }
       let cia = await sub(root, 'cia');
       const todo = [];
-      for (const name of FILES) {
-        const dir = name === 'sims.cia' ? cia : sims, old = dir && await readFile(dir, name);
+      for (const name of files()) {
+        const dir = name.endsWith('.cia') ? cia : sims, old = dir && await readFile(dir, name);
         if (!old || !same(old, data[name])) todo.push(name);
       }
       const changed = todo.length;
@@ -117,7 +133,7 @@
       let i = 0;
       for (const name of todo) {
         setPhase('Writing ' + name + '...', 0.82 + 0.08 * i++);
-        const dir = name === 'sims.cia' ? cia : sims;
+        const dir = name.endsWith('.cia') ? cia : sims;
         await writeFile(dir, name, data[name]);
         const back = await readFile(dir, name);
         if (!back || !same(back, data[name])) throw new Error(name + ' did not read back correctly. Try again; if it keeps happening, the SD card may be failing.');
@@ -130,7 +146,7 @@
       add(box, 'p', 'One last step, on the 3DS:');
       const ol = add(box, 'ol', '');
       add(ol, 'li', 'Eject the card safely, put it back and turn the 3DS on.');
-      add(ol, 'li', 'Open FBI, then SD, cia, sims.cia, and choose "Install CIA".');
+      add(ol, 'li', 'Open FBI, then SD, cia, ' + ciaName() + ', and choose "Install CIA".');
       add(ol, 'li', 'Start Sims Complete Collection from the HOME Menu.');
       add(box, 'p', 'Do you start the game from the Homebrew Launcher? Then you can skip FBI: it is already updated.').className = 'hint';
       box.hidden = false;
@@ -152,11 +168,19 @@
   else if (typeof window.showDirectoryPicker === 'function') $('uStart').addEventListener('click', update);
   else {
     $('canPick').hidden = true; $('noPick').hidden = false;
-    for (const [id, name] of [['dlCia', 'sims.cia'], ['dl3dsx', 'sims.3dsx']]) {
+  }
+  function links() {
+    if ($('noPick').hidden) return;
+    for (const [id, name] of [['dlCia', ciaName()], ['dl3dsx', 'sims.3dsx']]) {
+      $(id).download = name;
       if (!embed) $(id).href = 'dist/' + name;
       else appFile(name).then((b) => { $(id).href = URL.createObjectURL(new Blob([b], { type: 'application/octet-stream' })); });
     }
   }
+  document.querySelectorAll('input[name="console"]').forEach((r) => {
+    r.addEventListener('change', () => choose(r.value));
+    if (r.checked) choose(r.value); // the browser filled it in again after a reload
+  });
   // the version is on the page once for both halves (app.js fills it on the site)
   const showVer = (v) => { if (v) $('ver').textContent = v.trim(); };
   if (embed) {

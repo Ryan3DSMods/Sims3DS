@@ -67,6 +67,14 @@ main { margin-top: -46px; }
 .foot { color: var(--muted); font-size: 14px; padding-bottom: 30px; }
 .foot .small { font-size: 12px; }
 
+/* which 3DS: nothing can be installed before this is answered */
+.console { border-style: solid; padding-left: 124px; min-height: 92px; justify-content: center; }
+.console svg { position: absolute; left: 14px; top: 50%; width: 96px; transform: translateY(-50%); }
+.console:has(input:checked) { border-color: var(--blue); background: var(--chip); }
+.console:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+.sh { fill: var(--blue2); } .sc { fill: #cfe3ff; } .bt { fill: #dbe4f5; } .ab { fill: #dbe4f5; } .nub { fill: #39d353; stroke: #fff; }
+:root:not([data-console]) .needs-console, [data-console="new"] .only-old, [data-console="old"] .only-new { display: none; }
+
 /* one page, two halves: setting the game up / updating it */
 [data-mode="setup"] .for-update, [data-mode="update"] .for-setup { display: none; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 24px 0 14px; }

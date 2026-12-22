@@ -148,11 +148,9 @@ void ObjectComponent::Update(WorldState& world) {
     }
 
     if (HideForCutaway && Level > 0) {
-        if (!(world.BuildMode() > 1) && world.DynamicCutaway && Level == world.Level()) {
-            if (blueprint != nullptr && renderInfo.Layer == WorldObjectRenderLayer::STATIC) blueprint->Damage.push_back(BlueprintDamage(BlueprintDamageType::OBJECT_GRAPHIC_CHANGE, TileX, TileY, Level, this));
-            DynamicCounter = 0; //keep windows and doors on the top floor on the dynamic layer.
-        }
-
+        // FIX(sims) SMOOTH: C# keeps every window and door of the top floor on the dynamic layer while walls are cut around
+        // the mouse, i.e. draws them all in every frame. CutawayHidden() below already takes one out of the static layer when
+        // the cut reaches or leaves it, so the others can stay there.
         if (Level != world.Level() || world.BuildMode() > 1) CutawayHidden(false);
         else if (blueprint != nullptr && blueprint->Walls != nullptr) {
             auto p = DrawPosition();

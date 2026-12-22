@@ -305,6 +305,7 @@ int main(int argc, char** argv) {
     cfg.DataRoot = argv[1];
     cfg.CacheDir = argv[2];
     cfg.ScrollBuffer = 64;
+    if (getenv("SIM3DS_LITE")) cfg.BottomInterval = 4; // as the regular 3DS version
     if (const char* l = getenv("SIM3DS_LANG")) cfg.SystemLanguage = atoi(l); // CFG_Language: 1 English, 2 French, 3 German, 4 Italian, 5 Spanish
     cfg.NowMs = RealMs;
     cfg.AskLanguage = getenv("SIM3DS_ASKLANG") != nullptr; // the first start's language screen only when asked for

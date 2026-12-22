@@ -87,6 +87,9 @@ bool NdspBackend::Start(AudioMixer& mixer) {
     g_Run = true;
     bool isNew = false;
     APT_CheckNew3DS(&isNew);
+#ifdef SIMS_OLD3DS
+    isNew = false; // the regular 3DS has no core 2: also on a New 3DS, so that it can be tried there
+#endif
     if (isNew) g_Thread = threadCreate(AudioThread, nullptr, 32 * 1024, prio - 1, 2, false);
     if (g_Thread == nullptr) {
         APT_SetAppCpuTimeLimit(30);

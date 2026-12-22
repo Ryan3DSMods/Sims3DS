@@ -71,11 +71,14 @@ function outKind() { return $('outDir').checked ? 'dir' : 'zip'; }
 
 function update() {
   let why = '';
-  if (!input) why = 'Choose your game first.';
+  const model = document.documentElement.dataset.console; // update.js: 'new' or 'old'
+  if (!model) why = 'Choose which 3DS you have first (at the top).';
+  else if (!input) why = 'Choose your game first.';
   $('start').disabled = busy || !!why;
   $('why').textContent = busy ? '' : (why || (outKind() === 'dir' ? 'You will be asked to pick your SD card.' : 'The zip is made in your browser, then saved to your Downloads.'));
 }
 update();
+document.addEventListener('console', update);
 
 // ---------------------------------------------------------------------------------------------------- run
 let worker = null, t0 = 0;
@@ -99,8 +102,9 @@ async function pickSd() {
   return h;
 }
 
+const ciaName = () => (document.documentElement.dataset.console === 'old' ? 'sims-old3ds.cia' : 'sims.cia');
 async function fetchExtras() {
-  const list = [['dist/sims.cia', 'cia/sims.cia'], ['dist/sims.3dsx', '3ds/sims/sims.3dsx'], ['dist/README-on-SD.txt', '3ds/sims/README-on-SD.txt']];
+  const list = [['dist/' + ciaName(), 'cia/' + ciaName()], ['dist/sims.3dsx', '3ds/sims/sims.3dsx'], ['dist/README-on-SD.txt', '3ds/sims/README-on-SD.txt']];
   const out = [];
   for (const [url, path] of list) {
     try { const r = await fetch(url, { cache: 'no-cache' }); if (r.ok) out.push({ path, data: await r.arrayBuffer() }); else logLine('note: ' + url + ' is not on this site (' + r.status + ')'); }
@@ -187,8 +191,8 @@ async function finish(m) {
   setPhase('Done in ' + fmtTime(m.seconds) + ' · ' + m.result.files + ' game files (' + gb(m.result.bytes) + ')');
   $('eta').textContent = '';
   const d = $('done'); d.hidden = false;
-  const steps = '<ol><li>Put the SD card back in your 3DS.</li><li>Open <strong>FBI</strong> → <em>SD</em> → <code>cia</code> → <code>sims.cia</code> → <em>Install CIA</em>.</li>' +
-    '<li>Start <strong>sims3ds</strong> from the HOME Menu. The first start takes 1–2 minutes.</li></ol>' +
+  const steps = '<ol><li>Put the SD card back in your 3DS.</li><li>Open <strong>FBI</strong> → <em>SD</em> → <code>cia</code> → <code>' + ciaName() + '</code> → <em>Install CIA</em>.</li>' +
+    '<li>Start <strong>Sims Complete Collection</strong> from the HOME Menu. The first start takes 1–2 minutes.</li></ol>' +
     '<p class="hint">Quit the game with START → Quit: pressing HOME while playing can crash the HOME Menu (known issue).</p>';
   if (outKind() === 'dir') {
     d.innerHTML = '<h3>Your SD card is ready.</h3>' + steps;

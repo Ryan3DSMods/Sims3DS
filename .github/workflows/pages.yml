@@ -1,5 +1,5 @@
 # Publishes the web builder (web/) on GitHub Pages: https://ryan3dsmods.github.io/Sims3DS/
-# The app files it writes to the SD card (sims.cia, sims.3dsx) are taken from the latest release, so the page always
+# The app files it writes to the SD card (sims.cia, sims-old3ds.cia, sims.3dsx) are taken from the latest release, so the page always
 # hands out the released build. Runs on changes to web/, after every published release (release.yml starts it) and
 # by hand (Actions > Deploy web builder > Run workflow).
 name: Deploy web builder
@@ -39,8 +39,13 @@ jobs:
           cp rel/x/cia/sims.cia rel/x/3ds/sims/sims.3dsx rel/x/3ds/sims/README-on-SD.txt web/dist/
           echo "${TAG#v}" > web/dist/version.txt
           # read by the game at its start (src/app/update/Update.h)
-          printf 'version=%s\nsize=%s\nsha256=%s\n' "${TAG#v}" "$(stat -c%s web/dist/sims.cia)" \
-            "$(sha256sum web/dist/sims.cia | cut -c1-64)" > web/dist/update.txt
+          info() { printf 'version=%s\nsize=%s\nsha256=%s\n' "${TAG#v}" "$(stat -c%s "$1")" "$(sha256sum "$1" | cut -c1-64)"; }
+          info web/dist/sims.cia > web/dist/update.txt
+          # the regular 3DS has its own file (from 1.1 on)
+          if [ -f rel/x/cia/sims-old3ds.cia ]; then
+            cp rel/x/cia/sims-old3ds.cia web/dist/
+            info web/dist/sims-old3ds.cia > web/dist/update-old3ds.txt
+          fi
           ls -la web/dist
 
       - uses: actions/configure-pages@v5

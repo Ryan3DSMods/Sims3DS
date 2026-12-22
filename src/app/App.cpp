@@ -226,7 +226,7 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
     if (!flowConsumed && _SimDialog->Update(s, in)) flowConsumed = true; // TS1 dialogs, both screens
     if (_PendingLeave) { int p = _PendingLeave; _PendingLeave = 0; FinishLeave(p == 1 || p == 3, p >= 3); return; }
     lot.Speed = Speed;
-    lot.ShowStats = _Cfg.ShowStats;
+    lot.ShowStats = _Cfg.ShowStats || CheatState::Get().Fps;
     // TS1(sims): cheats that act on the running lot (app/ui/CheatState.h)
     auto& cheat = CheatState::Get();
     if (auto ctx = s.Context()) if (auto arch = ctx->Architecture()) arch->MapEdit = cheat.MapEdit;
@@ -271,6 +271,19 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
         char sb[128];
         snprintf(sb, sizeof sb, "vm %.1f ms (%d upd)  world %.1f  ui %.1f  pick %.1f", Stats.Vm, Stats.Updates, Stats.World, Stats.Ui, PickMsLast);
         lot.StatsLine = sb;
+    }
+    _FpsTime += dtMs; _FpsFrames++;
+    if (_FpsTime >= 1000) { _FpsShown = _FpsFrames * 1000.0 / _FpsTime; _FpsTime = 0; _FpsFrames = 0; }
+    if (cheat.Fps && !_Cfg.ShowStats) { char fb[32]; snprintf(fb, sizeof fb, "%.1f fps", _FpsShown); lot.StatsLine = fb; }
+    { // ADDED(sims) regular 3DS: half of a frame is the touch screen, which hardly changes
+        bool overlay = !s.Dialogs.empty() || (_LotDialog && _LotDialog->Open);
+        bool now = overlay || _BottomOverlay || in.Down != 0 || in.TouchDown || in.TouchUp || _BottomMode != (int)lot.CurrentMode;
+        int every = in.Touching || lot.Pie.IsOpen ? std::min(2, _Cfg.BottomInterval) : _Cfg.BottomInterval;
+        lot.SkipBottom = !now && ++_BottomAge < every;
+        if (!lot.SkipBottom) _BottomAge = 0;
+        if (now && _BottomAge == 0 && (in.Down != 0 || in.TouchDown || in.TouchUp)) _BottomAge = every; // and once more: what the press changed
+        _BottomOverlay = overlay; _BottomMode = (int)lot.CurrentMode;
+        BottomDrawn = !lot.SkipBottom;
     }
     lot.Draw();
     if (lot.CheatRequested) { lot.CheatRequested = false; OpenCheats(); } // TS1(sims): Options panel "Cheat"
@@ -321,6 +334,7 @@ AppInput App::FilterChord(const AppInput& in0, bool& openCheats) {
 void App::Frame(const AppInput& inRaw, double dtMs) {
     _Time += dtMs;
     double t0 = Now();
+    BottomDrawn = true;
     Mode frameMode = _Mode; // TS1(sims) hardware pass: the slow-frame log line names the screen the frame started on
     Stats = FrameStats();
     // TS1(sims): the cheat console (app/ui/UICheatConsole.h) in the neighbourhood and on a lot

@@ -68,7 +68,7 @@ Or do it with the download:
    either your installed The Sims folder (e.g. `C:\Program Files (x86)\Maxis\The Sims`) or a folder with images of
    your own four discs. It fills the `3ds/sims` folder of the unzipped download with the game data (10–30 minutes).
 3. **Copy to the SD card:** copy the `3ds` and `cia` folders from the unzipped download to the root of your SD card.
-4. **Install and play:** on the 3DS open **FBI** → *SD* → `cia` → `sims.cia` → *Install CIA*. Start **Sims Complete Collection** from
+4. **Install and play:** on the 3DS open **FBI** → *SD* → `cia` → `sims.cia` (New 3DS family) or `sims-old3ds.cia` (3DS, 3DS XL, 2DS) → *Install CIA*. Start **Sims Complete Collection** from
    the HOME Menu. The very first start takes 1–2 minutes (it prepares your save files); after that it starts in seconds.
 
 Disc images only: the extractor also needs **unshield** — on a Mac it offers to install it for you (with
@@ -109,7 +109,7 @@ All controls: [src/app/README.md](src/app/README.md#controls).
 | Console | |
 |---|---|
 | **New 3DS, New 3DS XL, New 2DS XL** | **Yes** — tested on real hardware |
-| Original 3DS, 3DS XL, 2DS | **No** — too slow and too little memory for the game ([why](docs/FEATURES.md#original-3ds--2ds)) |
+| Original 3DS, 3DS XL, 2DS | **Trial** — its own file, `sims-old3ds.cia`; slower than on a New 3DS and not yet tested on such a console ([more](docs/FEATURES.md#original-3ds--2ds)) |
 
 ## Known issues
 

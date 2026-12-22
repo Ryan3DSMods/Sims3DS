@@ -87,6 +87,7 @@ public:
     Canvas ViewThumb;
     uint32_t ViewFrameNo = 0;
     int ThumbInterval = 1;
+    bool SkipBottom = false; // ADDED(sims) regular 3DS: keep the last touch screen this frame (App::LiveFrame)
     void DrawTouchView(Canvas& c, const Rect& r);
     bool ViewToTop(int bx, int by, int& tx, int& ty) const;
     void TopToView(float tx, float ty, int& bx, int& by) const;

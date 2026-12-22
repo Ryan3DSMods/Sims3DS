@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sims3DS</title>
-<meta name="description" content="Turn your own copy of The Sims Complete Collection into a ready-to-play SD card for the New 3DS, right in your browser.">
+<meta name="description" content="Turn your own copy of The Sims Complete Collection into a ready-to-play SD card for your 3DS, right in your browser.">
 <link rel="stylesheet" href="style.css">
 <!--SETUP--><script>
   // "Set up the game" or "Update the game": index.html#update opens the second one directly
@@ -17,7 +17,7 @@
   <div class="wrap">
     <div class="brand"><span class="gem" aria-hidden="true"></span><span>Sims3DS</span><span class="ver" id="ver"></span></div>
     <!--SETUP--><div class="for-setup">
-    <h1>Your copy of The Sims,<br>ready for your New 3DS.</h1>
+    <h1>Your copy of The Sims,<br>ready for your 3DS.</h1>
     <p class="lead">Pick your own discs or installed game. The builder unpacks them and puts everything on your SD card:
       the game files, the app and the intro. It all happens here in your browser, and nothing is uploaded.</p>
     </div><!--/SETUP-->
@@ -33,6 +33,19 @@
 </header>
 
 <main class="wrap">
+<section class="card" id="s0">
+  <div class="step"><span>?</span><h2>Which 3DS do you have?</h2></div>
+  <div class="choices" role="radiogroup" aria-label="Which 3DS do you have?">
+    <label class="choice console"><input type="radio" name="console" value="new">
+      <svg viewBox="0 0 120 78" aria-hidden="true"><rect x="2" y="2" width="116" height="74" rx="9" class="sh"/><rect x="33" y="10" width="54" height="42" rx="2" class="sc"/><circle cx="18" cy="24" r="8" class="bt"/><g class="ab"><circle cx="103" cy="17" r="4"/><circle cx="103" cy="33" r="4"/><circle cx="95" cy="25" r="4"/><circle cx="111" cy="25" r="4"/></g><circle cx="92" cy="11" r="3.4" class="nub"/></svg>
+      <strong>New 3DS</strong><small>New 3DS, New 3DS XL or New 2DS XL</small></label>
+    <label class="choice console"><input type="radio" name="console" value="old">
+      <svg viewBox="0 0 120 78" aria-hidden="true"><rect x="2" y="2" width="116" height="74" rx="9" class="sh"/><rect x="33" y="10" width="54" height="42" rx="2" class="sc"/><circle cx="18" cy="24" r="8" class="bt"/><g class="ab"><circle cx="103" cy="17" r="4"/><circle cx="103" cy="33" r="4"/><circle cx="95" cy="25" r="4"/><circle cx="111" cy="25" r="4"/></g></svg>
+      <strong>Regular 3DS</strong><small>3DS, 3DS XL or 2DS. Runs slower than on a New 3DS.</small></label>
+  </div>
+  <p class="hint">Not sure? A New 3DS has a small extra stick (the green dot in the picture) above the A, B, X and Y buttons.</p>
+  <div id="notYet" class="note warn" hidden>The version for the regular 3DS is not in the current release yet.</div>
+</section>
 <!--SETUP--><div class="for-setup">
   <section class="card" id="s1">
     <div class="step"><span>1</span><h2>Choose your game</h2></div>
@@ -88,19 +101,19 @@
   <section class="card faq">
     <h2>Good to know</h2>
     <ul>
-      <li><strong>What you need:</strong> a New 3DS, New 3DS XL or New 2DS XL with custom firmware (Luma3DS and FBI; see <a href="https://3ds.hacks.guide">3ds.hacks.guide</a>) and your own The Sims Complete Collection.</li>
-      <li><strong>What ends up on the card:</strong> <code>3ds/sims/</code> (the game files from your copy and <code>sims.3dsx</code>) and <code>cia/sims.cia</code>. The files contain your game, so keep them for yourself and don't share them.</li>
-      <li><strong>Then:</strong> on the 3DS open FBI, then SD, <code>cia</code>, <code>sims.cia</code>, Install CIA. Start Sims Complete Collection from the HOME Menu. The first start takes 1–2 minutes.</li>
+      <li><strong>What you need:</strong> a 3DS, 2DS or New 3DS (any size) with custom firmware (Luma3DS and FBI; see <a href="https://3ds.hacks.guide">3ds.hacks.guide</a>) and your own The Sims Complete Collection.</li>
+      <li><strong>What ends up on the card:</strong> <code>3ds/sims/</code> (the game files from your copy and <code>sims.3dsx</code>) and <code>cia/<span class="cianame">sims.cia</span></code>. The files contain your game, so keep them for yourself and don't share them.</li>
+      <li><strong>Then:</strong> on the 3DS open FBI, then SD, <code>cia</code>, <code class="cianame">sims.cia</code>, Install CIA. Start Sims Complete Collection from the HOME Menu. The first start takes 1–2 minutes.</li>
       <li><strong>Saves are safe:</strong> running the builder again onto the same card keeps your <code>Saves</code> folder.</li>
       <li><strong>Prefer a script?</strong> The <a href="https://github.com/Ryan3DSMods/Sims3DS#install-in-4-steps">extractor in the release zip</a> does the same on your computer.</li>
     </ul>
   </section>
 </div><!--/SETUP-->
-<div class="for-update">
+<div class="for-update needs-console">
   <section class="card" id="qrCard">
     <div class="step"><span>A</span><h2>On your 3DS, no computer needed</h2></div>
     <div class="qr">
-      <!--QR--><img src="qr-update.svg" alt="QR code with the address of the newest sims.cia"><!--/QR-->
+      <!--QR--><div class="only-new"><img src="qr-update.svg" alt="QR code with the address of the newest version for the New 3DS"></div><div class="only-old"><img src="qr-update-old3ds.svg" alt="QR code with the address of the newest version for the regular 3DS"></div><!--/QR-->
       <ol>
         <li>Connect the 3DS to Wi-Fi and close the game.</li>
         <li>Open <strong>FBI</strong>, then <strong>Remote Install</strong>, then <strong>Scan QR Code</strong>.</li>
@@ -122,7 +135,7 @@
     </div>
     <div id="noPick" hidden>
       <p class="sub">This browser can't write to an SD card by itself. Open this page in Chrome or Edge on a computer, or download the files and copy them yourself:</p>
-      <p><a class="dl" id="dlCia" download="sims.cia">sims.cia</a> goes in the card's <code>cia</code> folder. Install it with FBI.</p>
+      <p><a class="dl" id="dlCia" download="sims.cia"><span class="cianame">sims.cia</span></a> goes in the card's <code>cia</code> folder. Install it with FBI.</p>
       <p><a class="dl" id="dl3dsx" download="sims.3dsx">sims.3dsx</a> goes in <code>3ds/sims</code>, only if you use the Homebrew Launcher.</p>
     </div>
     <div id="uRun" hidden>

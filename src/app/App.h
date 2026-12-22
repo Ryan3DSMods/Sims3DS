@@ -47,6 +47,7 @@ public:
         double VMBudgetMs = 0;         // max ms of VM work per frame (0 = unlimited, deterministic host runs)
         std::function<double()> NowMs; // monotonic clock (for the budget and stats)
         bool ShowStats = false;        // frame timings on the top screen
+        int BottomInterval = 1;        // ADDED(sims) regular 3DS: draw the live touch screen every N frames (at once after a press)
         int ThumbInterval = 1;         // refresh the touch-screen copy of the lot every N frames (3DS: 2)
         std::string SaveRoot;          // writable save area (default <DataRoot>/Saves: UserData, UserData2... copies)
         int SystemLanguage = -1;       // FIX(sims) #2: the console's language (CFG_Language; -1 = unknown)
@@ -125,6 +126,11 @@ private:
     // ADDED(sims): "There is a new version" over the neighbourhood, once per start
     std::unique_ptr<front::FrontDialog> _UpdateDialog;
     bool _UpdateAsked = false;
+public:
+    bool BottomDrawn = true; // false: the touch screen still shows the last picture, nothing to copy
+private:
+    double _FpsTime = 0, _FpsShown = 0; int _FpsFrames = 0; // cheat "fps"
+    bool _BottomOverlay = false; int _BottomAge = 0, _BottomMode = -1;
     void UpdateFrame();
     void RunUpdate(const update::Info& info);
     bool LotFlow(const AppInput& in);
