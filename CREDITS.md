@@ -38,6 +38,8 @@ marked in the code (`TS1(sims)`, `FIX(sims)`, `STUB(3ds)`) and listed in `src/*/
 ## Tools and references used (not included)
 
 - **devkitPro** (devkitARM, libctru, 3dstools) — <https://devkitpro.org>; libctru is zlib-licensed. Required to build.
+- **curl** (<https://curl.se>, curl licence) and **mbedTLS** (<https://github.com/Mbed-TLS/mbedtls>, Apache-2.0) with
+  devkitPro's 3DS changes: the secure connection of the updater. Part of the built app; licences in `LICENSES/`.
 - **bannertool**, **makerom** — CIA packaging.
 - **pycgfx** by skyfloogle — <https://github.com/skyfloogle/pycgfx> — glTF → CGFX for the 3D banner (cloned at build time
   by `make_banner3d.sh`).

@@ -79,6 +79,8 @@ folder. If ffmpeg is installed, the EA intro video is converted too; otherwise t
 
 You don't need to set up the game again: only the app is replaced, your game files and saves stay.
 
+- **In the game (from the version after 1.0):** with Wi-Fi on, the game says at the start when there is a new version. Choose
+  *Download now* or *Later*. To turn this off: Options → Play Options → *Look for updates*.
 - **Without a computer:** open the [Sims3DS page](https://ryan3dsmods.github.io/Sims3DS/#update) (*Update the game*) on your phone or PC,
   then on the 3DS **FBI** → *Remote Install* → *Scan QR Code*.
 - **With the SD card in your computer:** open the same page in Chrome or Edge, press the button and pick the card. It backs

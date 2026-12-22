@@ -145,11 +145,11 @@ else
 DEPENDS := $(OFILES:.o=.d)
 $(OUTPUT).3dsx : $(OUTPUT).elf $(OUTPUT).smdh
 $(OUTPUT).elf  : $(OFILES)
-# rebuilt when the version changes
+# rebuilt when the version changes or libcurl appears
 .PHONY: FORCE
 version.stamp: FORCE
-	@echo '$(VERSION)' | cmp -s - $@ || echo '$(VERSION)' > $@
+	@echo '$(VERSION) $(HAVE_CURL)' | cmp -s - $@ || echo '$(VERSION) $(HAVE_CURL)' > $@
 Updater.o: CXXFLAGS += -DSIMS_VERSION='"$(VERSION)"'
-Updater.o: version.stamp
+Updater.o UpdaterRoots.o: version.stamp
 -include $(DEPENDS)
 endif

@@ -46,6 +46,12 @@ jobs:
           test -x /opt/devkitpro/devkitARM/bin/arm-none-eabi-g++ || { echo "::error::no compiler: $(ls /opt/devkitpro | tr '\n' ' ')"; exit 1; }
           echo "/opt/devkitpro/devkitARM/bin:/opt/devkitpro/tools/bin" >> "$GITHUB_PATH"
 
+      - name: Check the libraries of the updater (3ds-curl, 3ds-mbedtls)
+        run: |
+          for l in curl mbedtls mbedx509 mbedcrypto z; do
+            test -f "/opt/devkitpro/portlibs/3ds/lib/lib$l.a" || { echo "::error::lib$l.a is not in the devkitPro image"; exit 1; }
+          done
+
       - name: Install makerom and bannertool
         run: |
           trap 'echo "::error::failed: $BASH_COMMAND"' ERR

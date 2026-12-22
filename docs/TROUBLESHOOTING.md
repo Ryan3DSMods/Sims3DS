@@ -22,6 +22,8 @@
 - **Slow first start:** prebuild the caches on a PC ([BUILDING.md](BUILDING.md#faster-first-start-prebuild-the-caches-on-a-pc)).
 - **No intro:** install ffmpeg and run the extractor again, or convert it by hand
   ([BUILDING.md](BUILDING.md#the-intro-video)).
+- **The game never says there is a new version:** Wi-Fi must be on, *Look for updates* ticked in Play Options, the date of
+  the console right (secure websites need it) and the game installed as `.cia`. `log.txt` has an `update:` line with the reason.
 - **The old name still shows on the HOME Menu:** the HOME Menu remembers names and icons. Delete the app in FBI (your game
   files and saves in `3ds/sims` are not touched), restart the console, install `sims.cia` again.
 - **HOME Menu banner did not change** after reinstalling: the HOME Menu caches banners — uninstall the CIA, reboot,
