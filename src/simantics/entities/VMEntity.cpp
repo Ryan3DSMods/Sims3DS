@@ -188,8 +188,10 @@ bool VMEntity::IsInUse(VMContext* context, bool multitile, bool stackObjSafety) 
         }
     } else {
         if (GetFlag(VMEntityFlags::Occupied)) return true;
-        for (auto ava : context->VM->Entities) {
-            if (dynamic_cast<VMAvatar*>(ava) != nullptr && ava->Thread != nullptr)
+        // FIX(sims) speed: the list of Sims instead of every object on the lot (1000+ on expansion lots, times every
+        // candidate and each of its tiles)
+        for (auto ava : context->SetToNextCache->Avatars) {
+            if (ava->Thread != nullptr)
                 for (auto& item : ava->Thread->Stack) {
                     if (item->Callee == this) return true;
                     if (stackObjSafety && item->StackObject == this) return true;
@@ -238,7 +240,7 @@ void VMEntity::TickSounds() {
             auto& worldSpace = worldState.WorldSpace;
             auto dp = WorldUI->DrawPosition();
             if (!(dp.X < -2043 && dp.Y < -2043)) { // not out of world
-                if (dynamic_cast<VMGameObject*>(this) != nullptr) dp = st::Vector3(dp.X + 0.5f, dp.Y + 0.5f, dp.Z);
+                if (FSO::SimAntics::ToGameObject(this) != nullptr) dp = st::Vector3(dp.X + 0.5f, dp.Y + 0.5f, dp.Z);
                 scrPos = worldSpace.GetScreenFromTile(dp) + worldSpace.GetScreenOffset();
                 scrPos = scrPos - st::Vector2(worldSpace.WorldPxWidth / 2, worldSpace.WorldPxHeight / 2);
                 pxWidth = worldSpace.WorldPxWidth > 0 ? worldSpace.WorldPxWidth : 1.0f;
@@ -356,7 +358,7 @@ void VMEntity::Init(VMContext* context) {
         ExecuteEntryPoint(1, context, false, StackOBJ, ArgsPtr); //Main
     } else {
         SetValue(VMStackObjectVariable::Room, -1);
-        auto go = dynamic_cast<VMGameObject*>(this);
+        auto go = FSO::SimAntics::ToGameObject(this);
         if (go != nullptr) go->RefreshLight();
     }
 }
@@ -465,7 +467,7 @@ std::unique_ptr<VMBHAVOwnerPair> VMEntity::GetBHAVWithOwner(uint16_t ActionID, V
 }
 
 VMPlacementError VMEntity::IndividualUserMovable(VMContext* context, bool deleting) {
-    if (dynamic_cast<VMAvatar*>(this) != nullptr) return VMPlacementError::CantBePickedup;
+    if (FSO::SimAntics::ToAvatar(this) != nullptr) return VMPlacementError::CantBePickedup;
     auto movementFlags = (VMMovementFlags)GetValue(VMStackObjectVariable::MovementFlags);
     if ((movementFlags & VMMovementFlags::PlayersCanMove) == 0) return VMPlacementError::CantBePickedup;
     if (deleting && (movementFlags & VMMovementFlags::PlayersCanDelete) == 0) return VMPlacementError::ObjectNotOwnedByYou;
@@ -475,7 +477,7 @@ VMPlacementError VMEntity::IndividualUserMovable(VMContext* context, bool deleti
     for (int i = 0; i < total; i++) {
         auto item = GetSlot(i);
         if (item != nullptr &&
-            (deleting || dynamic_cast<VMAvatar*>(item) != nullptr || item->IsUserMovable(context, deleting) != VMPlacementError::Success)) return VMPlacementError::CantBePickedup;
+            (deleting || FSO::SimAntics::ToAvatar(item) != nullptr || item->IsUserMovable(context, deleting) != VMPlacementError::Success)) return VMPlacementError::CantBePickedup;
     }
     return VMPlacementError::Success;
 }
@@ -571,7 +573,7 @@ bool VMEntity::SetValue(VMStackObjectVariable var, int16_t value) {
             ObjectData[(int16_t)var] = value;
             if (((value ^ old) & (int32_t)VMEntityFlags::HasZeroExtent) > 0)
                 Footprint = GetObstacle(Position(), Direction());
-            if (dynamic_cast<VMAvatar*>(this) != nullptr && ((value ^ old) & (int32_t)VMEntityFlags::Burning) > 0)
+            if (FSO::SimAntics::ToAvatar(this) != nullptr && ((value ^ old) & (int32_t)VMEntityFlags::Burning) > 0)
                 this->Reset(Thread->Context);
             return true;
         }
@@ -715,7 +717,7 @@ VMPlacementResult VMEntity::PositionValid(const LotTilePos& pos, DirectionT dire
     auto arch = context->Architecture();
     auto wall = arch->GetWall(pos.TileX(), pos.TileY(), pos.Level); //todo: preprocess to check which walls are real solid walls and not fences.
 
-    if (dynamic_cast<VMGameObject*>(this) != nullptr) //needs special handling for avatar eventually
+    if (FSO::SimAntics::ToGameObject(this) != nullptr) //needs special handling for avatar eventually
     {
         VMPlacementError wallValid = WallChangeValid(wall, direction, true);
         if (wallValid != VMPlacementError::Success) return VMPlacementResult(wallValid);
@@ -732,12 +734,12 @@ VMPlacementResult VMEntity::PositionValid(const LotTilePos& pos, DirectionT dire
     }
 
     //we've passed the wall test, now check if we intersect any objects.
-    auto valid = (dynamic_cast<VMAvatar*>(this) != nullptr) ? context->GetAvatarPlace(this, pos, direction) : context->GetObjPlace(this, pos, direction);
+    auto valid = (FSO::SimAntics::ToAvatar(this) != nullptr) ? context->GetAvatarPlace(this, pos, direction) : context->GetObjPlace(this, pos, direction);
     return valid;
 }
 
 VMPlacementError VMEntity::SlopeValid() {
-    if (dynamic_cast<VMAvatar*>(this) != nullptr) return VMPlacementError::Success;
+    if (FSO::SimAntics::ToAvatar(this) != nullptr) return VMPlacementError::Success;
     auto placeFlags = (VMPlacementFlags)ObjectData[(int)VMStackObjectVariable::PlacementFlags];
     if ((placeFlags & VMPlacementFlags::OnFloor) > 0 && (placeFlags & VMPlacementFlags::OnSlope) == 0) {
         return VMPlacementError::CantPlaceOnSlope;
@@ -865,7 +867,7 @@ VMPlacementResult VMEntity::SetPosition(const LotTilePos& pos, DirectionT direct
 
 void VMEntity::SetIndivPosition(const LotTilePos& pos, DirectionT direction, VMContext* context, const VMPlacementResult& info) {
     Direction(direction);
-    if (UseWorld && dynamic_cast<VMGameObject*>(this) != nullptr && context->Blueprint != nullptr) context->Blueprint->ChangeObjectLocation((FSO::LotView::Components::ObjectComponent*)WorldUI.get(), pos);
+    if (UseWorld && FSO::SimAntics::ToGameObject(this) != nullptr && context->Blueprint != nullptr) context->Blueprint->ChangeObjectLocation((FSO::LotView::Components::ObjectComponent*)WorldUI.get(), pos);
     Position(pos);
     if (info.Object != nullptr) info.Object->PlaceInSlot(this, 0, false, context);
 }

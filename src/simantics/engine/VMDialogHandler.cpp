@@ -278,7 +278,7 @@ std::string VMDialogHandler::ParseDialogString(VMStackFrame* context, const std:
                         // catalogue name of the caller's inventory token at the index in local N (Manage Inventory 'find
                         // token' writes that index). FreeSO lacks the token, so the menu read "TokenNameLocal:1".
                         auto c = FSO::Content::Content::Get();
-                        auto av = dynamic_cast<VMAvatar*>(context->Caller);
+                        auto av = FSO::SimAntics::ToAvatar(context->Caller);
                         auto inv = (c && c->Neighborhood && av) ? c->Neighborhood->GetInventoryByNID(av->GetPersonData(Model::VMPersonDataVariable::NeighborId)) : nullptr;
                         int idx = VMMemory::GetVariable(context, VMVariableScope::Local, values[0]);
                         if (inv != nullptr && idx >= 0 && idx < (int)inv->size()) {

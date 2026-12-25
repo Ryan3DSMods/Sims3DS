@@ -36,7 +36,7 @@ VMPrimitiveExitCode VMPushInteraction::Execute(VMStackFrame* context, VMPrimitiv
             int16_t oldPrio = 1;
             if (context->ActionTree) {
                 // TS1(sims): FreeSO — the caller's current priority (person data), not Queue[0]'s.
-                auto ava = dynamic_cast<VMAvatar*>(context->Caller);
+                auto ava = FSO::SimAntics::ToAvatar(context->Caller);
                 oldPrio = (ava != nullptr) ? ava->GetPersonData(Model::VMPersonDataVariable::Priority) : (int16_t)1;
             }
             priority = std::max((int16_t)1, oldPrio); break;

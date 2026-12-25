@@ -81,9 +81,13 @@ public:
     /// method will recompute the meshes to adhere to the new skeleton positions.
     /// </summary>
     void ReloadSkeleton();
+    /// FIX(sims) speed: the bones moved; the matrices are computed when somebody draws (SkelBones / EnsurePose), not at
+    /// every simulation step.
+    void PoseChanged() { m_PoseDirty = true; }
+    void EnsurePose() { if (m_PoseDirty || m_SkelBones.empty()) ReloadSkeleton(); }
 
     /// Absolute bone matrices (C# SkelBones, the shader's SkelBindings[]), refreshed by ReloadSkeleton.
-    const std::vector<Matrix>& SkelBones() { if (m_SkelBones.empty()) ReloadSkeleton(); return m_SkelBones; }
+    const std::vector<Matrix>& SkelBones() { EnsurePose(); return m_SkelBones; }
 
     /// Reverts the animated skeleton to the bind pose (BaseSkeleton). 3DS helper used by tools.
     void ResetPose();
@@ -105,6 +109,7 @@ protected:
     std::unique_ptr<FSO::Vitaboy::Skeleton> m_Skeleton;
     std::unique_ptr<FSO::Vitaboy::Skeleton> m_BaseSkeleton;
     std::vector<Matrix> m_SkelBones;
+    bool m_PoseDirty = false;
     std::map<Appearance*, std::shared_ptr<AvatarAppearanceInstance>> Accessories;
 };
 

@@ -171,7 +171,7 @@ void VMSlotParser::VerifyAndAddLocation(VMEntity* obj, Vector2 pos, Vector2 /*ce
     if (Slot->SnapTargetSlot < 0) {
         auto solid = caller->PositionValid(tpos, FSO::LotView::Model::Direction::NORTH, context);
         if (solid.Status != VMPlacementError::Success) {
-            if (solid.Object != nullptr && dynamic_cast<VMGameObject*>(solid.Object) != nullptr) {
+            if (solid.Object != nullptr && FSO::SimAntics::ToGameObject(solid.Object) != nullptr) {
                 if (Slot->Sitting > 0 && solid.Object->EntryPoints[26].ActionFunction != 0) {
                     chair = solid.Object;
                 } else {

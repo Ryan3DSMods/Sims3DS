@@ -120,6 +120,7 @@ void Avatar::RemoveBinding(const std::shared_ptr<AvatarBindingInstance>& instanc
 }
 
 void Avatar::ReloadSkeleton() {
+    m_PoseDirty = false;
     if (Skeleton->RootBone != nullptr) Skeleton->ComputeBonePositions(Skeleton->RootBone, Matrix::Identity());
     m_SkelBones.resize(Skeleton->Bones.size());
     for (size_t i = 0; i < Skeleton->Bones.size(); i++) {

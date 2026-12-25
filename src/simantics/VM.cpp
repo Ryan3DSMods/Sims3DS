@@ -95,7 +95,7 @@ void VM::Init() {
 
 void VM::Reset() {
     std::vector<VMEntity*> avatars;
-    for (auto x : Entities) if (dynamic_cast<VMAvatar*>(x) != nullptr && x->PersistID > 65535) avatars.push_back(x);
+    for (auto x : Entities) if (FSO::SimAntics::ToAvatar(x) != nullptr && x->PersistID > 65535) avatars.push_back(x);
     //TODO: all avatars with persist ID are not npcs in TSO. right now though everything has a persist ID...
     for (auto avatar : avatars) avatar->Delete(true, Context);
 
@@ -133,7 +133,7 @@ void VM::Update() {
     } else {
         //fractional animation for avatars
         for (auto obj : Entities) {
-            auto ava = dynamic_cast<VMAvatar*>(obj);
+            auto ava = FSO::SimAntics::ToAvatar(obj);
             if (ava != nullptr) ava->FractionalAnim(0.5f);
         }
     }

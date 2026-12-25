@@ -132,7 +132,7 @@ std::vector<VMPieMenuInteraction> VMFindBestAction::TakeTopActions(const std::ve
 }
 
 VMPrimitiveExitCode VMFindBestAction::ExecuteTS1(VMStackFrame* context) {
-    auto callerAvatar = dynamic_cast<VMAvatar*>(context->Caller);
+    auto callerAvatar = FSO::SimAntics::ToAvatar(context->Caller);
     if (callerAvatar == nullptr) throw VMSimanticsException("Find Best Action: caller is not an avatar (invalid cast).", context);
     auto thread = context->Caller->Thread.get();
 
@@ -182,7 +182,7 @@ VMPrimitiveExitCode VMFindBestAction::ExecuteTS1(VMStackFrame* context) {
     for (auto iobj : ents) {
         if (iobj->Dead || iobj->Position() == LotTilePos::OUT_OF_WORLD) continue;
         auto obj = iobj->MultitileGroup->GetInteractionGroupLeader(iobj);
-        auto gobj = dynamic_cast<VMGameObject*>(obj);
+        auto gobj = FSO::SimAntics::ToGameObject(obj);
         if (processed.count(obj->ObjectID) || (gobj != nullptr && (int)gobj->Disabled > 0)) continue;
         processed.insert(obj->ObjectID);
 
@@ -367,7 +367,7 @@ VMPrimitiveExitCode VMFindBestAction::Execute(VMStackFrame* context, VMPrimitive
     auto pos1 = context->Caller->Position();
 
     // C#: ((VMAvatar)context.Caller) — an invalid cast throws.
-    auto callerAvatar = dynamic_cast<VMAvatar*>(context->Caller);
+    auto callerAvatar = FSO::SimAntics::ToAvatar(context->Caller);
 
     VMEntity* bestActor = nullptr;
     VMPieMenuInteraction bestAction;

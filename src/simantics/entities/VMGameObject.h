@@ -22,6 +22,7 @@ inline bool operator>=(VMGameObjectDisableFlags a, VMGameObjectDisableFlags b) {
 
 class VMGameObject : public VMEntity {
 public:
+    VMGameObject* AsGameObject() override { return this; }
     VMGameObjectDisableFlags Disabled = (VMGameObjectDisableFlags)0;
 
     /** Definition **/ // worldUI ownership passes to the entity

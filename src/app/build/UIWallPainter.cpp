@@ -44,7 +44,7 @@ void UIWallPainter::SetCursorGraphic(int16_t id) {
     if (WallCursor == nullptr || WallCursor->Objects.empty()) return;
     auto obj = WallCursor->Objects[0];
     obj->SetValue(Model::VMStackObjectVariable::Graphic, id);
-    if (auto go = dynamic_cast<VMGameObject*>(obj)) go->RefreshGraphic();
+    if (auto go = FSO::SimAntics::ToGameObject(obj)) go->RefreshGraphic();
 }
 
 void UIWallPainter::MouseDown(LotControlState& state) {

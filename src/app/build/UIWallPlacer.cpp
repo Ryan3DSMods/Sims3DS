@@ -75,7 +75,7 @@ void UIWallPlacer::SetCursorGraphic(int16_t id) {
     auto obj = WallCursor->Objects[0];
     if (obj->GetValue(Model::VMStackObjectVariable::Graphic) == id) return; // ADDED(sims): no redundant refresh
     obj->SetValue(Model::VMStackObjectVariable::Graphic, id);
-    if (auto go = dynamic_cast<VMGameObject*>(obj)) go->RefreshGraphic();
+    if (auto go = FSO::SimAntics::ToGameObject(obj)) go->RefreshGraphic();
 }
 
 void UIWallPlacer::MouseDown(LotControlState& state) {

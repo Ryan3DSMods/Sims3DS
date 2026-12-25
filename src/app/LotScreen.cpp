@@ -270,8 +270,8 @@ static bool DecodeBmpChunk(FSO::Files::Formats::IFF::Chunks::BMP* bmp, Canvas& o
 }
 
 const Canvas* LotScreen::IconFor(VMEntity* e) {
-    if (auto av = dynamic_cast<VMAvatar*>(e)) return FaceFor(av, 0);
-    auto go = dynamic_cast<VMGameObject*>(e);
+    if (auto av = FSO::SimAntics::ToAvatar(e)) return FaceFor(av, 0);
+    auto go = FSO::SimAntics::ToGameObject(e);
     if (go == nullptr || go->Object == nullptr || go->Object->OBJ == nullptr || go->Object->Resource == nullptr) return nullptr;
     // multitile parts: the master's catalogue icon
     uint64_t key = go->Object->GUID;
@@ -331,7 +331,7 @@ void LotScreen::MoneyPopup(int amount, VMEntity* at) {
     if (at != nullptr && at->WorldUI != nullptr) {
         auto pos = at->WorldUI->DrawPosition();
         p.X = pos.X; p.Y = pos.Y;
-        if (dynamic_cast<VMGameObject*>(at)) { p.X += 0.5f; p.Y += 0.5f; }
+        if (FSO::SimAntics::ToGameObject(at)) { p.X += 0.5f; p.Y += 0.5f; }
     }
     if (_Popups.size() < 6) _Popups.push_back(p);
     _LastBudget = S->Budget();
@@ -352,7 +352,7 @@ void LotScreen::MoneyPopupAt(int amount, int topX, int topY) {
 // instead of appearing twice.
 void LotScreen::PollMoneyHeadlines() {
     for (auto e : S->VM()->Entities) {
-        auto av = dynamic_cast<VMAvatar*>(e);
+        auto av = FSO::SimAntics::ToAvatar(e);
         if (av == nullptr) continue;
         auto it = _MoneyHeadlineSerial.find(av->ObjectID);
         if (it == _MoneyHeadlineSerial.end()) { _MoneyHeadlineSerial[av->ObjectID] = av->MoneyHeadlineSerial; continue; }
@@ -693,7 +693,7 @@ void LotScreen::DrawHeadlines() {
         if (e->Position().Level > level || e->Position().TileX() < 0) continue;
         auto r = dynamic_cast<UIHeadlineRenderer*>(e->HeadlineRenderer.get());
         if (r == nullptr) continue;
-        auto av = dynamic_cast<VMAvatar*>(e);
+        auto av = FSO::SimAntics::ToAvatar(e);
         // C# AvatarComponent: head bone + 0.66 tiles; ObjectComponent: position + 0.66
         float lift = av ? ((av->GetPersonData(FSO::SimAntics::Model::VMPersonDataVariable::PersonsAge) < 18) ? 1.5f : 2.05f) : 0.66f;
         if (av && av->IsPet()) lift = 1.3f;
@@ -822,7 +822,7 @@ void LotScreen::DrawCheatOverlays() {
     if (C.RouteBalloons || C.DrawRoutes) {
         int level = world->State.Level();
         for (auto e : vm->Entities) {
-            auto av = dynamic_cast<VMAvatar*>(e);
+            auto av = FSO::SimAntics::ToAvatar(e);
             if (av == nullptr || av->Thread == nullptr || av->Position().Level > level) continue;
             for (auto& frame : av->Thread->Stack) {
                 auto rf = dynamic_cast<FSO::SimAntics::Engine::VMRoutingFrame*>(frame.get());
@@ -936,7 +936,7 @@ bool LotScreen::ScriptObjectPos(const std::string& name, int& x, int& y, std::st
         if (e == nullptr || e->WorldUI == nullptr || e == s.GotoObject) continue;
         if (Lower(e->ToString()).find(want) == std::string::npos) continue;
         float cx, cy;
-        float lift = dynamic_cast<VMAvatar*>(e) ? 1.2f : 0.4f;
+        float lift = FSO::SimAntics::ToAvatar(e) ? 1.2f : 0.4f;
         if (!s.EntityScreenPos(e, cx, cy, lift)) continue;
         if (e->Position().Level != world->State.Level()) continue;
         if (cx < 30 || cy < 30 || cx > TOP_W - 30 || cy > TOP_H - 30) {

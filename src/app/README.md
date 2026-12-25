@@ -232,7 +232,7 @@ Nothing in `src/simantics`, `src/world` or `src/vitaboy` was modified for the ap
 | selected Sim | family tabs / "Select <name>" pie entry; TS1 global 3 "Selected Person ID" updated |
 
 Game speed: normal = 30 VM ticks/s (60 `VM::Update` calls: tick + fractional animation, as FreeSims at 60 Hz),
-high = 3x, ultra = 10x. The 3DS build caps SimAntics work at 14 ms per frame (`Config::VMBudgetMs`); when the
+high = 3x, ultra = 10x. The 3DS build caps SimAntics work at 14 ms per frame (22 ms at ultra) (`Config::VMBudgetMs`); when the
 CPU cannot keep up at ultra speed the game simply runs slower instead of dropping frames.
 
 ### Picking (the renderer had no `GetObjectIDAtScreenPos`)

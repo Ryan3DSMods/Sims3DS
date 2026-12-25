@@ -80,7 +80,7 @@ void VMObjectQueries::NewObject(VMEntity* obj) {
     auto& list = ObjectsByGUID[guid];
     VM::AddToObjList(list, obj);
     RegisterCategory(obj, obj->GetValue(VMStackObjectVariable::Category));
-    auto ava = dynamic_cast<VMAvatar*>(obj);
+    auto ava = FSO::SimAntics::ToAvatar(obj);
     if (ava != nullptr) {
         VM::AddToObjList(Avatars, obj);
         if (obj->PersistID != 0) AvatarsByPersist[obj->PersistID] = ava;
@@ -95,7 +95,7 @@ void VMObjectQueries::RemoveObject(VMEntity* obj) {
         if (it->second.size() == 0) ObjectsByGUID.erase(it);
     }
     RemoveCategory(obj, obj->GetValue(VMStackObjectVariable::Category));
-    if (dynamic_cast<VMAvatar*>(obj) != nullptr) {
+    if (FSO::SimAntics::ToAvatar(obj) != nullptr) {
         ListRemove(Avatars, obj);
         AvatarsByPersist.erase(obj->PersistID);
     } else if (obj->PersistID > 0 && obj->MultitileGroup->Objects.size() == 1) {
@@ -176,7 +176,7 @@ void VMSetToNextCache::NewObject(VMEntity* obj) {
     auto guid = obj->Object->OBJ->GUID;
     auto& list = ObjectsByGUID[guid];
     VM::AddToObjList(list, obj);
-    if (dynamic_cast<VMAvatar*>(obj) != nullptr) VM::AddToObjList(Avatars, obj);
+    if (FSO::SimAntics::ToAvatar(obj) != nullptr) VM::AddToObjList(Avatars, obj);
 }
 
 void VMSetToNextCache::RemoveObject(VMEntity* obj) {
@@ -199,7 +199,7 @@ void VMSetToNextCache::RemoveObject(VMEntity* obj) {
             if (cit->second.size() == 0) ObjectsByCategory.erase(cit);
         }
     }
-    if (dynamic_cast<VMAvatar*>(obj) != nullptr) ListRemove(Avatars, obj);
+    if (FSO::SimAntics::ToAvatar(obj) != nullptr) ListRemove(Avatars, obj);
 }
 
 std::vector<VMEntity*>* VMSetToNextCache::GetObjectsAt(const LotTilePos& pos) {

@@ -60,7 +60,7 @@ void VMRoutingFrame::Init() {
         AvatarsToConsider = ParentRoute->AvatarsToConsider;
     } else {
         for (auto obj : VM()->Entities) {
-            auto colAvatar = dynamic_cast<VMAvatar*>(obj);
+            auto colAvatar = FSO::SimAntics::ToAvatar(obj);
             if (colAvatar != nullptr && colAvatar->Thread != nullptr && colAvatar->Thread->Stack.size() > 0) {
                 auto colTopFrame = colAvatar->Thread->Stack.back().get();
                 if (colTopFrame != nullptr && colTopFrame->IsRoutingFrame()) {
@@ -285,7 +285,7 @@ bool VMRoutingFrame::AttemptWalk() {
         std::vector<int16_t> a1 = { obj->ObjectID, 0, 0, 0 };
         std::vector<int16_t> a2 = { Caller->ObjectID, 0, 0, 0 };
         if (obj != Caller && ft != nullptr &&
-            (dynamic_cast<VMGameObject*>(obj) != nullptr || AvatarsToConsider.count(dynamic_cast<VMAvatar*>(obj))) &&
+            (FSO::SimAntics::ToGameObject(obj) != nullptr || AvatarsToConsider.count(FSO::SimAntics::ToAvatar(obj))) &&
             ((flags & VMEntityFlags::DisallowPersonIntersection) > 0 || (flags & VMEntityFlags::AllowPersonIntersection) == 0)
             && (!(Caller->ExecuteEntryPoint(5, VM()->Context, true, obj, &a1)
                 || obj->ExecuteEntryPoint(5, VM()->Context, true, Caller, &a2))))
@@ -633,7 +633,7 @@ VMPrimitiveExitCode VMRoutingFrame::Tick() {
                 bool routeAround = true;
                 VMRoutingFrame* colRoute = nullptr;
 
-                auto colAvatar = dynamic_cast<VMAvatar*>(result.Object);
+                auto colAvatar = FSO::SimAntics::ToAvatar(result.Object);
                 if (colAvatar != nullptr) {
                     VMStackFrame* colTopFrame = (colAvatar->Thread != nullptr && colAvatar->Thread->Stack.size() > 0) ? colAvatar->Thread->Stack.back().get() : nullptr;
 
@@ -655,7 +655,7 @@ VMPrimitiveExitCode VMRoutingFrame::Tick() {
                     if (routeAround) AvatarsToConsider.insert(colAvatar);
                 }
 
-                if (result.Object == nullptr || dynamic_cast<VMGameObject*>(result.Object) != nullptr) {
+                if (result.Object == nullptr || FSO::SimAntics::ToGameObject(result.Object) != nullptr) {
                     //this should not happen often. An object or other feature has blocked our path due to some change in its position.
                     //repeated occurances indicate that we are stuck in something.
                     //todo: is this safe for the robot lot?

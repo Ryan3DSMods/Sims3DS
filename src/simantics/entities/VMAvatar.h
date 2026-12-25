@@ -51,6 +51,10 @@ public:
 
 class VMAvatar : public VMEntity {
 public:
+    VMAvatar* AsAvatar() override { return this; }
+    /// FIX(sims) speed: false = this update's pose is never drawn (fast forward runs up to 20 updates per picture), so
+    /// only the animation clocks run, not the bones. The app sets it; true by default.
+    static bool PoseVisible;
     static uint32_t TEMPLATE_PERSON;
     static uint32_t TEMPLATE_NPC;
     static uint32_t NPC_MAID;

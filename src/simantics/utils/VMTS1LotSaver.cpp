@@ -252,7 +252,7 @@ const OBJD* ContentOBJD(uint32_t guid) {
 }
 
 int16_t DirIndexOf(VMEntity* e) {
-    if (auto ava = dynamic_cast<VMAvatar*>(e)) {
+    if (auto ava = FSO::SimAntics::ToAvatar(e)) {
         // FreeSO ConvertAvatar: RadianDirection = ObjectData[Direction] * PI/4
         int d = (int)std::lround(ava->RadianDirection() / (M_PI / 4.0));
         return (int16_t)(((d % 8) + 8) % 8);
@@ -479,7 +479,7 @@ bool VMTS1LotSaver::BuildHouse(const std::string& sourcePath, std::vector<uint8_
     for (auto e : VM->Entities) {
         if (e == nullptr || e->Dead || e->GhostImage || e->Object == nullptr || e->Object->OBJ == nullptr) continue;
         auto self = SelfMade.find(e->ObjectID);
-        if (self != SelfMade.end() && self->second == e->Object->OBJ->GUID && dynamic_cast<VMAvatar*>(e) == nullptr) {
+        if (self != SelfMade.end() && self->second == e->Object->OBJ->GUID && FSO::SimAntics::ToAvatar(e) == nullptr) {
             auto o = orig.find(e->ObjectID);
             bool ofFile = o != orig.end() && o->second.OK && o->second.Inst.OBJT && o->second.Inst.OBJT->GUID == e->Object->OBJ->GUID;
             auto& known = FSO::Content::Content::Get()->WorldObjects->Entries;
@@ -558,7 +558,7 @@ bool VMTS1LotSaver::BuildHouse(const std::string& sourcePath, std::vector<uint8_
     // gone from the VM), so these keep their saved position instead of being written as lost.
     std::unordered_map<int16_t, LotTilePos> keptPos;
     for (auto e : ents) {
-        if (e->Container != nullptr || dynamic_cast<VMAvatar*>(e) != nullptr) continue;
+        if (e->Container != nullptr || FSO::SimAntics::ToAvatar(e) != nullptr) continue;
         if (e->Position() != LotTilePos::OUT_OF_WORLD) continue;
         auto oit = orig.find(e->ObjectID);
         if (oit == orig.end() || !oit->second.OK || !oit->second.Inst.OBJT || oit->second.Inst.OBJT->GUID != e->Object->OBJ->GUID) continue;
@@ -614,7 +614,7 @@ bool VMTS1LotSaver::BuildHouse(const std::string& sourcePath, std::vector<uint8_
         const Decoded* base = (oit != orig.end() && oit->second.OK && oit->second.Inst.OBJT && oit->second.Inst.OBJT->GUID == guid) ? &oit->second : nullptr;
         const Decoded* templ = base;
         if (!templ) { auto t = templByGUID.find(guid); if (t != templByGUID.end()) templ = t->second; }
-        auto ava = dynamic_cast<VMAvatar*>(e);
+        auto ava = FSO::SimAntics::ToAvatar(e);
 
         OBJMRecordOut rec;
         rec.ObjectID = (uint16_t)e->ObjectID;
@@ -1362,7 +1362,7 @@ bool VMTS1LotSaver::UpdateNeighbourhood() {
     // relationships between neighbours already live in their NBRS records, see VMRelationship)
     int saved = 0;
     for (auto e : VM->Entities) {
-        auto ava = dynamic_cast<VMAvatar*>(e);
+        auto ava = FSO::SimAntics::ToAvatar(e);
         if (!ava || ava->Dead) continue;
         if (ava->GetPersonData(VMPersonDataVariable::NeighborId) <= 0) continue;
         if (FSO::SimAntics::Engine::Utils::VMTS1Neighbourhood::SavePersistentData(ava)) saved++;

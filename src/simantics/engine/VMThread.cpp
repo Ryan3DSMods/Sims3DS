@@ -136,7 +136,7 @@ VMThread::VMThread(VMContext* context, VMEntity* entity, int32_t stackSize) {
 // an interaction can run a nested one, as TS1 does), only if its priority beats the running one (person data
 // Priority). Interactions that fail their check are dropped. FreeSims always took Queue[0].
 bool VMThread::AttemptPush() {
-    auto avatar = dynamic_cast<VMAvatar*>(Entity);
+    auto avatar = FSO::SimAntics::ToAvatar(Entity);
     int32_t priorityCompare = (avatar == nullptr) ? 0 : avatar->GetPersonData(VMPersonDataVariable::Priority);
     if (priorityCompare <= 2) priorityCompare -= 1; //autonomous interactions fall through to other ones
     QueueDirty = true;
@@ -175,7 +175,7 @@ void VMThread::TryRunImmediately() {
                 // Person A side on the actor, Person B side on the target) priority 1: the target never left its post-
                 // greet 'Wait', the actor timed out waiting for Person B and the relationship never changed.
                 // EndCurrentInteraction restores the interrupted action's priority afterwards.
-                if (auto av = dynamic_cast<VMAvatar*>(Entity)) av->SetPersonData(Model::VMPersonDataVariable::Priority, temp->Priority);
+                if (auto av = FSO::SimAntics::ToAvatar(Entity)) av->SetPersonData(Model::VMPersonDataVariable::Priority, temp->Priority);
                 auto frame = temp->ToStackFrame(Entity);
                 frame->SpecialResult = VMSpecialResult::Interaction;
                 Push(frame);
@@ -201,7 +201,7 @@ void VMThread::EndCurrentInteraction() {
         auto it = std::find(Queue.begin(), Queue.end(), interaction);
         if (it != Queue.end()) Queue.erase(it);
     }
-    auto avatar = dynamic_cast<VMAvatar*>(Entity);
+    auto avatar = FSO::SimAntics::ToAvatar(Entity);
     if (avatar != nullptr && !IsCheck && ActiveQueueBlock == 0) {
         //some things are reset when an interaction ends
         //motive deltas reset between interactions
@@ -298,7 +298,7 @@ void VMThread::Tick() {
         if (Stack.size() == 0) return; //???
         auto context = Stack[Stack.size() - 1]; //shared_ptr keeps the frame alive through the resets below
         if (Context->VM->OnSimanticsException) Context->VM->OnSimanticsException(Entity, context->Callee, e.what()); // ADDED(sims)
-        bool Delete = ((dynamic_cast<VMGameObject*>(Entity) != nullptr) && (DialogCooldown > 30 * 20 - 10));
+        bool Delete = ((FSO::SimAntics::ToGameObject(Entity) != nullptr) && (DialogCooldown > 30 * 20 - 10));
         if (DialogCooldown == 0) {
             VMSimanticsException simExcept(e.what(), context.get());
             std::string exceptionStr = "A SimAntics Exception has occurred, and has been suppressed: \r\n\r\n" + simExcept.ToString() + "\r\n\r\nThe object will be reset. Please report this!";
@@ -327,7 +327,7 @@ void VMThread::Tick() {
 void VMThread::EvaluateQueuePriorities() {
     if (ActiveQueueBlock == -1 || ActiveQueueBlock >= (int)Queue.size()) return;
     auto active = Queue[ActiveQueueBlock];
-    auto avatar = dynamic_cast<VMAvatar*>(Entity);
+    auto avatar = FSO::SimAntics::ToAvatar(Entity);
     int32_t CurrentPriority = (avatar == nullptr) ? active->Priority : (int32_t)avatar->GetPersonData(VMPersonDataVariable::Priority);
     if (CurrentPriority == (int32_t)VMQueuePriority::Autonomous) CurrentPriority -= 1; // allow other auto actions to interrupt us
 
@@ -692,7 +692,7 @@ void VMThread::CancelAction(uint16_t actionUID) {
             if (Context->VM->TS1 && interaction->Callee != nullptr) interaction->Callee->ExecuteEntryPoint(4, Context, true, Entity); //queue skipped
         } else {
             Entity->SetFlag(VMEntityFlags::InteractionCanceled, true);
-            auto avatar = dynamic_cast<VMAvatar*>(Entity);
+            auto avatar = FSO::SimAntics::ToAvatar(Entity);
             if (avatar != nullptr) avatar->SetPersonData(VMPersonDataVariable::Priority, 0);
         }
     }
@@ -700,7 +700,7 @@ void VMThread::CancelAction(uint16_t actionUID) {
 
 // TS1(sims): FreeSO — set the new interaction's priority, push it as an interaction frame.
 bool VMThread::ExecuteAction(std::shared_ptr<VMQueuedAction> action) {
-    auto avatar = dynamic_cast<VMAvatar*>(Entity);
+    auto avatar = FSO::SimAntics::ToAvatar(Entity);
     if (avatar != nullptr) avatar->SetPersonData(VMPersonDataVariable::Priority, action->Priority);
     auto frame = action->ToStackFrame(Entity);
     frame->SpecialResult = VMSpecialResult::Interaction;
@@ -711,7 +711,7 @@ bool VMThread::ExecuteAction(std::shared_ptr<VMQueuedAction> action) {
 std::unique_ptr<std::vector<VMPieMenuInteraction>> VMThread::CheckTS1Action(std::shared_ptr<VMQueuedAction> action, bool autonomous) {
     std::unique_ptr<std::vector<VMPieMenuInteraction>> result(new std::vector<VMPieMenuInteraction>());
 
-    auto avatar = dynamic_cast<VMAvatar*>(Entity);
+    auto avatar = FSO::SimAntics::ToAvatar(Entity);
     if (avatar != nullptr && (action->Flags & TTABFlags::FSOSkipPermissions) == 0) //just let everyone use the CSR interactions
     {
         if ((action->Flags & (TTABFlags::TS1AllowCats | TTABFlags::TS1AllowDogs)) > 0) {
@@ -791,7 +791,7 @@ std::unique_ptr<std::vector<VMPieMenuInteraction>> VMThread::CheckAction(std::sh
     if (Context->VM->TS1) return CheckTS1Action(action, autonomous); // TS1(sims): FreeSO
     std::unique_ptr<std::vector<VMPieMenuInteraction>> result(new std::vector<VMPieMenuInteraction>());
 
-    auto avatarEnt = dynamic_cast<VMAvatar*>(Entity);
+    auto avatarEnt = FSO::SimAntics::ToAvatar(Entity);
     if (((action->Flags & TTABFlags::MustRun) == 0) && avatarEnt != nullptr && ((action->Flags2 & TSOFlags::AllowCSRs) == 0)) //just let everyone use the CSR interactions
     {
         auto avatar = avatarEnt;
@@ -810,7 +810,7 @@ std::unique_ptr<std::vector<VMPieMenuInteraction>> VMThread::CheckAction(std::sh
         if ((action->Flags & TTABFlags::TSOIsRepair) > 0) return nullptr;
 
         auto avaState = (VMTSOAvatarState*)avatar->TSOState();
-        auto calleeObjState = (dynamic_cast<VMGameObject*>(action->Callee) == nullptr) ? nullptr : (VMTSOObjectState*)action->Callee->TSOState();
+        auto calleeObjState = (FSO::SimAntics::ToGameObject(action->Callee) == nullptr) ? nullptr : (VMTSOObjectState*)action->Callee->TSOState();
         TSOFlags tsoState = (TSOFlags)(
             (int64_t)((calleeObjState == nullptr || avatar->PersistID == calleeObjState->OwnerID) ? TSOFlags::AllowObjectOwner : (TSOFlags)0)
             | (int64_t)((avaState->Permissions == VMTSOAvatarPermissions::Visitor) ? TSOFlags::AllowVisitors : (TSOFlags)0)

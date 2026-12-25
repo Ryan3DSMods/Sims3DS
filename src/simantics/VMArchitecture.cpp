@@ -341,7 +341,7 @@ int32_t VMArchitecture::RunCommands(std::vector<VMArchitectureCommand>& commands
         auto& com = commands[i];
         VMEntity* avaEnt = nullptr;
         for (auto x : Context->VM->Entities) if (x->PersistID == com.CallerUID) { avaEnt = x; break; }
-        if ((avaEnt == nullptr || dynamic_cast<VMGameObject*>(avaEnt) != nullptr) && !transient && com.CallerUID != NO_CALLER) return 0; //we need an avatar to run a command from net
+        if ((avaEnt == nullptr || FSO::SimAntics::ToGameObject(avaEnt) != nullptr) && !transient && com.CallerUID != NO_CALLER) return 0; //we need an avatar to run a command from net
         auto avatar = (transient || com.CallerUID == NO_CALLER) ? nullptr : (VMAvatar*)avaEnt;
         lastAvatar = avatar;
         auto walls = FSO::Content::Content::Get()->WorldWalls.get();

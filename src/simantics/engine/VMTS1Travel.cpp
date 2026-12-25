@@ -112,11 +112,11 @@ void VMTS1Travel::KeepSelectedSim(VM* vm)
 {
     int16_t sel = vm->GetGlobalValue(VMTS1Neighbourhood::GLOBAL_SELECTED_PERSON);
     if (sel == 0) return;
-    auto cur = dynamic_cast<VMAvatar*>(vm->GetObjectById(sel));
+    auto cur = FSO::SimAntics::ToAvatar(vm->GetObjectById(sel));
     if (cur != nullptr && !cur->Dead) return;
     int16_t family = vm->GetGlobalValue(VMTS1Neighbourhood::GLOBAL_CURRENT_FAMILY);
     if (family > 0) for (auto ent : vm->Entities) {
-        auto av = dynamic_cast<VMAvatar*>(ent);
+        auto av = FSO::SimAntics::ToAvatar(ent);
         if (av == nullptr || av->Dead || av->GetPersonData((Model::VMPersonDataVariable)VMTS1Neighbourhood::PD_FAMILY_NUMBER) != family) continue;
         SelectSim(vm, av);
         return;
@@ -129,7 +129,7 @@ VMAvatar* VMTS1Travel::CreatePerson(VM* vm, uint32_t guid)
     if (guid == 0) return nullptr;
     auto group = vm->Context->CreateObjectInstance(guid, LotTilePos::OUT_OF_WORLD, Direction::NORTH, true);
     if (group == nullptr || group->Objects.empty()) return nullptr;
-    auto avatar = dynamic_cast<VMAvatar*>(group->Objects[0]);
+    auto avatar = FSO::SimAntics::ToAvatar(group->Objects[0]);
     if (avatar != nullptr) WearCurrentOutfit(avatar); // FIX(sims)
     return avatar;
 }
@@ -177,7 +177,7 @@ std::vector<VMAvatar*> VMTS1Travel::VerifyFamily(VM* vm)
     ApplyFamilySpells(vm); // FIX(sims)
     std::vector<uint32_t> missingMembers(family->RuntimeSubset.begin(), family->RuntimeSubset.end());
     for (auto e : vm->Entities) {
-        if (dynamic_cast<VMAvatar*>(e) == nullptr || e->Dead) continue;
+        if (FSO::SimAntics::ToAvatar(e) == nullptr || e->Dead) continue;
         missingMembers.erase(std::remove(missingMembers.begin(), missingMembers.end(), e->Object->OBJ->GUID), missingMembers.end());
     }
     for (auto member : missingMembers) {
@@ -293,7 +293,7 @@ void VMTS1Travel::RequestLotSwitch(VM* vm, VMAvatar* caller, int16_t lotId)
     if (caller != nullptr) people.push_back(caller);
     if (crossData.LotTransitInfo >= 1 && family != nullptr) {
         for (auto e : vm->Entities) {
-            auto person = dynamic_cast<VMAvatar*>(e);
+            auto person = FSO::SimAntics::ToAvatar(e);
             if (person == nullptr || person == caller || person->Dead) continue;
             if (person->GetPersonData((VMPersonDataVariable)VMTS1Neighbourhood::PD_FAMILY_NUMBER) == (int16_t)family->ChunkID)
                 people.push_back(person);

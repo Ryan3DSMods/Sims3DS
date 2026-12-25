@@ -29,7 +29,7 @@ VMPrimitiveExitCode VMChangeSuitOrAccessory::Execute(VMStackFrame* context, VMPr
     auto operand = static_cast<VMChangeSuitOrAccessoryOperand*>(args);
 
     // C#: (VMAvatar)context.Caller — throws InvalidCastException for non-avatars.
-    auto avatar = dynamic_cast<VMAvatar*>(context->Caller);
+    auto avatar = FSO::SimAntics::ToAvatar(context->Caller);
     if (avatar == nullptr)
         throw VMSimanticsException("Specified cast is not valid. (VMAvatar)", context);
 

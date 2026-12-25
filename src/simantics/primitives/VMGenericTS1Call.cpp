@@ -50,7 +50,7 @@ template<class T> T* NotNull(T* e, VMStackFrame* context) {
 // C# hard cast `(VMAvatar)x`
 VMAvatar* AvatarCast(VMEntity* e, VMStackFrame* context) {
     if (e == nullptr) return nullptr;
-    auto r = dynamic_cast<VMAvatar*>(e);
+    auto r = FSO::SimAntics::ToAvatar(e);
     if (r == nullptr) throw VMSimanticsException("InvalidCastException", context);
     return r;
 }
@@ -189,7 +189,7 @@ VMPrimitiveExitCode VMGenericTS1Call::Execute(VMStackFrame* context, VMGenericTS
         // 16. Change Normal Outfit
         case VMGenericTS1CallMode::ChangeToLotInTemp0: { //17
             //-1 is this family's home lot
-            VMTS1Travel::RequestLotSwitch(vm, dynamic_cast<VMAvatar*>(context->Caller), context->Thread->TempRegisters[0]);
+            VMTS1Travel::RequestLotSwitch(vm, FSO::SimAntics::ToAvatar(context->Caller), context->Thread->TempRegisters[0]);
             return VMPrimitiveExitCode::GOTO_TRUE_NEXT_TICK;
         }
         case VMGenericTS1CallMode::BuildTheDowntownSimAndPlaceObjIDInTemp0: { //18
@@ -202,7 +202,7 @@ VMPrimitiveExitCode VMGenericTS1Call::Execute(VMStackFrame* context, VMGenericTS
             if (crossDataDT.DowntownSimGUID == 0 || crossDataDT.ActiveFamily == nullptr) break;
             VMAvatar* control = nullptr;
             for (auto e : vm->Entities) { // TS1(sims): build it once
-                auto a = dynamic_cast<VMAvatar*>(e);
+                auto a = FSO::SimAntics::ToAvatar(e);
                 if (a != nullptr && !a->Dead && a->Object->OBJ->GUID == crossDataDT.DowntownSimGUID) { control = a; break; }
             }
             if (control == nullptr) control = VMTS1Travel::CreatePerson(vm, crossDataDT.DowntownSimGUID);
@@ -261,8 +261,8 @@ VMPrimitiveExitCode VMGenericTS1Call::Execute(VMStackFrame* context, VMGenericTS
             // TS1(sims): FreeSO left this empty. GoDowntownPhonePlugin / VacationPhonePlugin 'Interaction - Go
             // Downtown' call it after the trip and advance the clock until it matches (hours in T0, minutes in T1),
             // from the sim data the trip saved (Generic Sims Call 17).
-            auto eperson = dynamic_cast<VMAvatar*>(context->StackObject);
-            if (eperson == nullptr) eperson = dynamic_cast<VMAvatar*>(context->Caller);
+            auto eperson = FSO::SimAntics::ToAvatar(context->StackObject);
+            if (eperson == nullptr) eperson = FSO::SimAntics::ToAvatar(context->Caller);
             if (eperson == nullptr) return VMPrimitiveExitCode::GOTO_TRUE;
             auto nid = eperson->GetPersonData(VMPersonDataVariable::NeighborId);
             bool fh = false, fm = false;
@@ -301,7 +301,7 @@ VMPrimitiveExitCode VMGenericTS1Call::Execute(VMStackFrame* context, VMGenericTS
 
                 VMTS1Travel::VerifyFamily(vm);
                 for (auto e : vm->Entities) {
-                    auto a = dynamic_cast<VMAvatar*>(e);
+                    auto a = FSO::SimAntics::ToAvatar(e);
                     if (a != nullptr && a->Object->OBJ->GUID == crossData2.DowntownSimGUID) { VMTS1Travel::SelectSim(vm, a); break; }
                 }
             } else {
@@ -349,8 +349,8 @@ VMPrimitiveExitCode VMGenericTS1Call::Execute(VMStackFrame* context, VMGenericTS
             // 'Promotion Check', Charms 'Local adjust fame': the stack object's (else the caller's) star level (person data
             // 81) follows its fame score (80) and, for promotions, its friends' star power and skills, by the tables of
             // GameData/fame.iff; true = the level changed (the callers then show the promotion/demotion message).
-            auto ava = dynamic_cast<VMAvatar*>(context->StackObject);
-            if (ava == nullptr) ava = dynamic_cast<VMAvatar*>(context->Caller);
+            auto ava = FSO::SimAntics::ToAvatar(context->StackObject);
+            if (ava == nullptr) ava = FSO::SimAntics::ToAvatar(context->Caller);
             if (ava == nullptr) return VMPrimitiveExitCode::GOTO_FALSE;
             auto old = ava->GetPersonData((VMPersonDataVariable)PD_FAME_LEVEL);
             auto level = FameLevelFor(ava, old, call == VMGenericTS1CallMode::PromoteFameIfNeeded);
@@ -392,13 +392,13 @@ VMPrimitiveExitCode VMGenericTS1Call::Execute(VMStackFrame* context, VMGenericTS
         case VMGenericTS1CallMode::ChildToAdult: { //39
             // TS1(sims): FreeSO leaves this empty. Temp 0 = the child (CharmsKid 'Grow Me', SocialsMagic 'Magic -
             // Kid to Adult'); Temp 1 = the grown Sim's object id (the charm then finds it a location). Same object.
-            auto kid = dynamic_cast<VMAvatar*>(vm->GetObjectById(context->Thread->TempRegisters[0]));
+            auto kid = FSO::SimAntics::ToAvatar(vm->GetObjectById(context->Thread->TempRegisters[0]));
             if (!VMTS1Outfits::ChildToAdult(kid, vm->Context)) return VMPrimitiveExitCode::GOTO_FALSE;
             context->Thread->TempRegisters[1] = kid->ObjectID;
             return VMPrimitiveExitCode::GOTO_TRUE;
         }
         case VMGenericTS1CallMode::PetToAdult: { //40
-            auto pet = dynamic_cast<VMAvatar*>(vm->GetObjectById(context->Thread->TempRegisters[0]));
+            auto pet = FSO::SimAntics::ToAvatar(vm->GetObjectById(context->Thread->TempRegisters[0]));
             if (!VMTS1Outfits::PetToAdult(pet)) return VMPrimitiveExitCode::GOTO_FALSE;
             context->Thread->TempRegisters[1] = pet->ObjectID;
             return VMPrimitiveExitCode::GOTO_TRUE;
@@ -409,7 +409,7 @@ VMPrimitiveExitCode VMGenericTS1Call::Execute(VMStackFrame* context, VMGenericTS
         case VMGenericTS1CallMode::MakeTemp0SelectedSim: { //42
             //right now assume there's only one ts1 client, and that's us.
             auto target = vm->GetObjectById(context->Thread->TempRegisters[0]);
-            if (target == nullptr || dynamic_cast<VMGameObject*>(target) != nullptr) return VMPrimitiveExitCode::GOTO_FALSE;
+            if (target == nullptr || FSO::SimAntics::ToGameObject(target) != nullptr) return VMPrimitiveExitCode::GOTO_FALSE;
             VMTS1Travel::SelectSim(vm, static_cast<VMAvatar*>(target));
             return VMPrimitiveExitCode::GOTO_TRUE;
         }

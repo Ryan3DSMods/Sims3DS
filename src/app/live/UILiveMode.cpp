@@ -550,7 +550,7 @@ void UILiveMode::DrawHouse(Canvas& c, const Rect& r) {
     int beds = 0, baths = 0, value = 0;
     std::set<void*> groups;
     for (auto e : s.VM()->Entities) {
-        auto go = dynamic_cast<VMGameObject*>(e);
+        auto go = FSO::SimAntics::ToGameObject(e);
         if (go == nullptr || go->MultitileGroup == nullptr || groups.count(go->MultitileGroup)) continue;
         groups.insert(go->MultitileGroup);
         auto base = go->MultitileGroup->BaseObject();

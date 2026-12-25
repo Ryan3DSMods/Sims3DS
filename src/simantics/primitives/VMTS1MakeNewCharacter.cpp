@@ -57,10 +57,10 @@ VMPrimitiveExitCode VMTS1MakeNewCharacter::Execute(VMStackFrame* context, VMPrim
         // the clone's original: ChemistrySet 'make clone' puts its neighbour id in the stack object (SOID := MyPD[31])
         VMAvatar* source = nullptr;
         auto sid = context->StackObjectID();
-        for (auto e : vm->Entities) if (auto a = dynamic_cast<VMAvatar*>(e))
+        for (auto e : vm->Entities) if (auto a = FSO::SimAntics::ToAvatar(e))
             if (sid > 0 && !a->Dead && a->GetPersonData((VMPersonDataVariable)VMTS1Neighbourhood::PD_NEIGHBOR_ID) == sid) { source = a; break; }
-        if (source == nullptr) source = dynamic_cast<VMAvatar*>(context->StackObject);
-        if (source == nullptr) source = dynamic_cast<VMAvatar*>(context->Caller);
+        if (source == nullptr) source = FSO::SimAntics::ToAvatar(context->StackObject);
+        if (source == nullptr) source = FSO::SimAntics::ToAvatar(context->Caller);
         if (age < 0 && source != nullptr) {
             // a clone (ChemistrySet 'make clone', Charms 'Send Clone to Work'): the same Sim, new GUID
             nc.BodyStrings = VMSuitProvider::BodyStringsOf(source);

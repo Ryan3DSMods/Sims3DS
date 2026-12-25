@@ -89,7 +89,7 @@ VMPrimitiveExitCode VMSnap::Execute(VMStackFrame* context, VMPrimitiveOperand* a
                     // toilet ('number1') retried forever when a visitor waited in front of it: Ginia Kat (Old Town 56)
                     // stayed upstairs on the toilet and starved.
                     if ((operand->Flags & 2) != 0) {
-                        auto blocker = dynamic_cast<VMAvatar*>(context->VM()->GetObjectById(avatar->GetValue(Model::VMStackObjectVariable::PrimitiveResultID)));
+                        auto blocker = FSO::SimAntics::ToAvatar(context->VM()->GetObjectById(avatar->GetValue(Model::VMStackObjectVariable::PrimitiveResultID)));
                         if (blocker != nullptr && blocker != avatar && blocker->Thread != nullptr) {
                             bool shooed = false;
                             for (auto& q : blocker->Thread->Queue)
@@ -133,7 +133,7 @@ bool VMSnap::SetPosition(VMEntity* entity, const LotTilePos& pos, float radDir, 
         entity->SetValue(Model::VMStackObjectVariable::PrimitiveResultID, (posChange.Object == nullptr) ? (int16_t)0 : posChange.Object->ObjectID);
         return false;
     }
-    if (dynamic_cast<VMAvatar*>(entity) != nullptr) entity->RadianDirection(radDir);
+    if (FSO::SimAntics::ToAvatar(entity) != nullptr) entity->RadianDirection(radDir);
     return true;
 }
 

@@ -247,7 +247,7 @@ bool BulldozeLot(int houseNumber, std::string& error, std::string& log) {
     std::set<FSO::SimAntics::Entities::VMMultitileGroup*> doomed;
     int kept = 0;
     for (auto e : vm->Entities) {
-        auto go = dynamic_cast<FSO::SimAntics::VMGameObject*>(e);
+        auto go = FSO::SimAntics::ToGameObject(e);
         if (go == nullptr || go->MultitileGroup == nullptr) continue;
         auto pos = go->Position();
         if (pos == FSO::LotView::Model::LotTilePos::OUT_OF_WORLD) continue; // controllers
@@ -280,7 +280,7 @@ bool BulldozeLot(int houseNumber, std::string& error, std::string& log) {
     saver.SetArchitectureValue = 0;
     int objects = 0;
     for (auto e : vm->Entities) {
-        auto go = dynamic_cast<FSO::SimAntics::VMGameObject*>(e);
+        auto go = FSO::SimAntics::ToGameObject(e);
         if (go == nullptr || go->MultitileGroup == nullptr || go->MultitileGroup->BaseObject() != go) continue;
         if (go->Position() == FSO::LotView::Model::LotTilePos::OUT_OF_WORLD || ctx->IsUserOutOfBounds(go->Position())) continue;
         objects += std::max<int>(0, go->GetValue(FSO::SimAntics::Model::VMStackObjectVariable::CurrentValue));

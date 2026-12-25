@@ -33,7 +33,7 @@ VMPrimitiveExitCode VMGotoRelativePosition::Execute(VMStackFrame* context, VMPri
     auto obj = context->StackObject;
     if (obj == nullptr) return VMPrimitiveExitCode::GOTO_FALSE;
     // C#: var avatar = (VMAvatar)context.Caller; (unused, but the cast throws InvalidCastException for non-avatars)
-    auto avatar = dynamic_cast<VMAvatar*>(context->Caller);
+    auto avatar = FSO::SimAntics::ToAvatar(context->Caller);
     if (context->Caller != nullptr && avatar == nullptr)
         throw VMSimanticsException("Specified cast is not valid. (VMAvatar)", context);
     (void)avatar;

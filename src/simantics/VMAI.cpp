@@ -24,7 +24,7 @@ VMFreeWill::VMFreeWill(FSO::SimAntics::VM* vm) {
     VM = vm;
     Entities = vm->Entities;
     for (auto ent : Entities) {
-        auto ava = dynamic_cast<VMAvatar*>(ent);
+        auto ava = FSO::SimAntics::ToAvatar(ent);
         if (ava != nullptr && ava->Visitor)
             Visitors.push_back(ava);
     }
@@ -41,7 +41,7 @@ void VMFreeWill::CheckForUsableObjects(FSO::SimAntics::VM* vm) {
         }
 
     for (auto ent : Entities) {
-        auto ava = dynamic_cast<VMAvatar*>(ent);
+        auto ava = FSO::SimAntics::ToAvatar(ent);
         if (ava != nullptr)
             Visitors.push_back(ava);
     }

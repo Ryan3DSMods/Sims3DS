@@ -59,7 +59,7 @@ void SimDialogView::LoadOutfits(LotSession& s) {
     if (_OutfitAvatar == d.AvatarID && _OutfitType == d.OutfitType) return;
     _OutfitAvatar = d.AvatarID; _OutfitType = d.OutfitType;
     _Outfits.clear(); _OutfitPage = 0; _OutfitSel = -1;
-    auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(s.VM()->GetObjectById(d.AvatarID));
+    auto av = FSO::SimAntics::ToAvatar(s.VM()->GetObjectById(d.AvatarID));
     if (av == nullptr) return;
     auto list = FSO::SimAntics::Engine::Utils::VMTS1Outfits::ValidOutfits(av, d.OutfitType);
     _OutfitSel = FSO::SimAntics::Engine::Utils::VMTS1Outfits::GetSuitIndex(av, d.OutfitType);
@@ -234,7 +234,7 @@ void SimDialogView::DrawPhoneBook(LotSession& s, Canvas& top, Canvas& bottom) {
     auto blit = [](Canvas& c, const Canvas* f, const Rect& r) { if (f) c.BlitScaled(f->Px.data(), f->Width, f->Height, r, true); };
     int n = (int)_Phone.size(), pages = std::max(1, (n + kPhonePer - 1) / kPhonePer);
     std::string title = T.Get(180, 0, "Call");
-    auto caller = dynamic_cast<FSO::SimAntics::VMAvatar*>(s.VM()->GetObjectById(_PhoneCaller));
+    auto caller = FSO::SimAntics::ToAvatar(s.VM()->GetObjectById(_PhoneCaller));
     uint32_t callerGUID = caller && caller->Object ? (uint32_t)caller->Object->GUID : 0;
     // top: who is calling, and the selected person
     top.Dim(0, 0, top.Width, top.Height, 150);
@@ -426,7 +426,7 @@ void SimDialogView::Draw(LotSession& s, LotScreen& lot, Canvas& top, Canvas& bot
     const Canvas* pic = nullptr;
     if (auto vm = s.VM()) {
         auto e = vm->GetObjectById(d.IconID ? d.IconID : d.CallerID);
-        if (auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e)) pic = lot.FaceFor(av, 0);
+        if (auto av = FSO::SimAntics::ToAvatar(e)) pic = lot.FaceFor(av, 0);
         else if (e) pic = lot.IconFor(e);
     }
     int textX = 18, textW = top.Width - 36;

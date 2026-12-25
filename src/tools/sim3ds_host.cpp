@@ -305,6 +305,7 @@ int main(int argc, char** argv) {
     cfg.DataRoot = argv[1];
     cfg.CacheDir = argv[2];
     cfg.ScrollBuffer = 64;
+    if (getenv("SIM3DS_VMBUDGET")) cfg.VMBudgetMs = atof(getenv("SIM3DS_VMBUDGET")); // test: too little time for fast forward, as on a console
     if (getenv("SIM3DS_LITE")) cfg.BottomInterval = 4; // as the regular 3DS version
     if (const char* l = getenv("SIM3DS_LANG")) cfg.SystemLanguage = atoi(l); // CFG_Language: 1 English, 2 French, 3 German, 4 Italian, 5 Spanish
     cfg.NowMs = RealMs;
@@ -400,7 +401,7 @@ int main(int argc, char** argv) {
         else if (cmd == "inv") { // TS1(sims) QA: the inventory (NGBH) of every family Sim on the lot: type GUID x count name
             auto ses = h.app.Session(); auto content = FSO::Content::Content::Get();
             if (ses && content && content->Neighborhood) for (auto e : ses->VM()->Entities) {
-                auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e);
+                auto av = FSO::SimAntics::ToAvatar(e);
                 if (!av) continue;
                 int nid = av->GetPersonData(FSO::SimAntics::Model::VMPersonDataVariable::NeighborId);
                 auto inv = content->Neighborhood->GetInventoryByNID((int16_t)nid);
@@ -430,7 +431,7 @@ int main(int argc, char** argv) {
         else if (cmd == "centerfam") { // FIX(sims) QA4: scroll to the Nth on-lot Sim of family number F ("centerfam F N")
             int fam = 0, nth = 0; ss >> fam >> nth;
             if (auto ses = h.app.Session()) for (auto e : ses->VM()->Entities) {
-                auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e);
+                auto av = FSO::SimAntics::ToAvatar(e);
                 if (!av || av->GetPersonData((FSO::SimAntics::Model::VMPersonDataVariable)61) != fam || av->Position().TileX() < 0) continue;
                 if (nth-- > 0) continue;
                 auto p = e->Position();
@@ -442,7 +443,7 @@ int main(int argc, char** argv) {
         else if (cmd == "centersim") { // TS1(sims) QA: scroll the lot to the Sim named NAME
             std::string name; ss >> name;
             if (auto ses = h.app.Session()) for (auto e : ses->VM()->Entities) {
-                if (!dynamic_cast<FSO::SimAntics::VMAvatar*>(e) || e->ToString().find(name) == std::string::npos) continue;
+                if (!FSO::SimAntics::ToAvatar(e) || e->ToString().find(name) == std::string::npos) continue;
                 auto p = e->Position();
                 ses->World()->State.CenterTile(st::Vector2(p.x / 16.0f, p.y / 16.0f)); h.Step(2);
                 printf("[host] centersim %s (%d,%d)\n", name.c_str(), p.TileX(), p.TileY());
@@ -629,7 +630,7 @@ int main(int argc, char** argv) {
         }
         else if (cmd == "sims") { // TS1(sims): every Sim on the lot: motives + current action
             if (auto s = h.app.Session()) for (auto e : s->VM()->Entities) {
-                auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e);
+                auto av = FSO::SimAntics::ToAvatar(e);
                 if (!av) continue;
                 using M = FSO::SimAntics::Model::VMMotive;
                 std::string act = (av->Thread && !av->Thread->Queue.empty()) ? av->Thread->Queue[0]->Name : std::string("-");
@@ -648,7 +649,7 @@ int main(int argc, char** argv) {
             if (sim) for (auto e : s->VM()->Entities) {
                 bool any = name == "*" || name == "**";
                 if ((!any && e->ToString().find(name) == std::string::npos) || e == sim || !e->TreeTable) continue;
-                if (any && !dynamic_cast<FSO::SimAntics::VMAvatar*>(e)) continue;
+                if (any && !FSO::SimAntics::ToAvatar(e)) continue;
                 printf("[piedebug] %s: %zu TTAB entries (caller %s type %d greet %d)\n", e->ToString().c_str(), e->TreeTable->Interactions.size(), sim->ToString().c_str(),
                        sim->GetPersonData((FSO::SimAntics::Model::VMPersonDataVariable)32), sim->GetPersonData((FSO::SimAntics::Model::VMPersonDataVariable)34));
                 for (auto& ia : e->TreeTable->Interactions) {
@@ -701,7 +702,7 @@ int main(int argc, char** argv) {
             auto s = h.app.Session(); auto sim = s ? s->SelectedSim() : nullptr;
             using NB = FSO::SimAntics::Engine::Utils::VMTS1Neighbourhood;
             if (sim) for (auto e : s->VM()->Entities) {
-                auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e);
+                auto av = FSO::SimAntics::ToAvatar(e);
                 if (!av || av == sim) continue;
                 auto r = NB::GetRelationship(NB::NeighborIDOf(sim), NB::NeighborIDOf(av), false);
                 auto b = NB::GetRelationship(NB::NeighborIDOf(av), NB::NeighborIDOf(sim), false);
@@ -717,7 +718,7 @@ int main(int argc, char** argv) {
             auto s = h.app.Session(); auto sim = s ? s->SelectedSim() : nullptr;
             using NB = FSO::SimAntics::Engine::Utils::VMTS1Neighbourhood;
             if (sim) for (auto e : s->VM()->Entities) {
-                auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e);
+                auto av = FSO::SimAntics::ToAvatar(e);
                 if (!av || av == sim || av->ToString().find(name) == std::string::npos) continue;
                 for (int k = 0; k < 2; k++) {
                     auto r = k == 0 ? NB::GetRelationship(NB::NeighborIDOf(sim), NB::NeighborIDOf(av), true) : NB::GetRelationship(NB::NeighborIDOf(av), NB::NeighborIDOf(sim), true);
@@ -838,7 +839,7 @@ int main(int argc, char** argv) {
             if (famOnly) anySim = true;
             if (name == "@") name = lastPicked.empty() ? std::string("\x01") : lastPicked;
             if (sim) for (auto e : s->VM()->Entities) {
-                if (anySim ? dynamic_cast<FSO::SimAntics::VMAvatar*>(e) == nullptr : e->ToString().find(name) == std::string::npos) continue;
+                if (anySim ? FSO::SimAntics::ToAvatar(e) == nullptr : e->ToString().find(name) == std::string::npos) continue;
                 if (famOnly && static_cast<FSO::SimAntics::VMAvatar*>(e)->GetPersonData((FSO::SimAntics::Model::VMPersonDataVariable)61) != famOnly) continue;
                 if (e == sim) continue;
                 if (anySim) lastPicked = e->ToString();
@@ -893,7 +894,7 @@ int main(int argc, char** argv) {
         else if (cmd == "pdata") { // TS1(sims) QA: person data of the Sims named NAME: "pdata NAME i j k ..."
             std::string name; ss >> name; std::vector<int> idx; int v; while (ss >> v) idx.push_back(v);
             if (auto s = h.app.Session()) for (auto e : s->VM()->Entities) {
-                auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e);
+                auto av = FSO::SimAntics::ToAvatar(e);
                 if (!av || av->ToString().find(name) == std::string::npos) continue;
                 printf("[pdata] %s:", av->ToString().c_str());
                 for (int i : idx) printf(" pd%d=%d", i, av->GetPersonData((FSO::SimAntics::Model::VMPersonDataVariable)i));
@@ -903,7 +904,7 @@ int main(int argc, char** argv) {
         else if (cmd == "pdset") { // TS1(sims) QA: set person data: "pdset NAME index value"
             std::string name; int idx = 0, val = 0; ss >> name >> idx >> val;
             if (auto s = h.app.Session()) for (auto e : s->VM()->Entities) {
-                auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e);
+                auto av = FSO::SimAntics::ToAvatar(e);
                 if (!av || av->ToString().find(name) == std::string::npos) continue;
                 av->SetPersonData((FSO::SimAntics::Model::VMPersonDataVariable)idx, (int16_t)val);
                 printf("[pdset] %s pd%d = %d\n", av->ToString().c_str(), idx, val);
@@ -912,7 +913,7 @@ int main(int argc, char** argv) {
         else if (cmd == "motives") { // QA3 (host only): "motives NAME value" sets energy, comfort, hunger, hygiene, bladder, social, fun of NAME
             std::string name; int val = 0; ss >> name >> val;
             if (auto s = h.app.Session()) for (auto e : s->VM()->Entities) {
-                auto av = dynamic_cast<FSO::SimAntics::VMAvatar*>(e);
+                auto av = FSO::SimAntics::ToAvatar(e);
                 if (!av || av->ToString().find(name) == std::string::npos) continue;
                 for (int m : { 5, 6, 7, 8, 9, 14, 15 }) av->SetMotiveData((FSO::SimAntics::Model::VMMotive)m, (int16_t)val);
                 printf("[motives] %s = %d\n", av->ToString().c_str(), val);

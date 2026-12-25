@@ -66,6 +66,7 @@ public:
 class AnimationMotion {
 public:
     std::string BoneName;
+    int32_t BoneHint = -1; // FIX(sims) speed: where the bone was in the last skeleton (Animator::RenderFrame)
     uint32_t FrameCount = 0;
     float Duration = 0;
     bool HasTranslation = false;

@@ -79,7 +79,7 @@ VMPrimitiveExitCode VMTS1InventoryOperations::Execute(VMStackFrame* context, VMP
     auto inTarget = (operand->UseObjectInTemp4()) ? context->VM()->GetObjectById(context->Thread->TempRegisters[4]) : context->Caller;
     // C#: `var target = (VMAvatar)(inTarget);` — a game object is an InvalidCastException, null a NullReference below.
     if (inTarget == nullptr) throw VMSimanticsException("NullReferenceException", context);
-    auto target = dynamic_cast<VMAvatar*>(inTarget);
+    auto target = FSO::SimAntics::ToAvatar(inTarget);
     if (target == nullptr) throw VMSimanticsException("InvalidCastException", context);
     auto neighbour = target->GetPersonData(Model::VMPersonDataVariable::NeighborId);
     auto inventory = neighbourhood->GetInventoryByNID(neighbour);

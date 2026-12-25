@@ -91,7 +91,7 @@ void VMContext::WallsChanged(FSO::SimAntics::VMArchitecture* /*caller*/) {
 
     //TODO: this could get very slow! find a way to make this quicker.
     for (auto obj : VM->Entities) {
-        if (dynamic_cast<VMAvatar*>(obj) != nullptr && obj->Thread != nullptr) {
+        if (FSO::SimAntics::ToAvatar(obj) != nullptr && obj->Thread != nullptr) {
             for (auto& frame : obj->Thread->Stack) {
                 if (frame->IsRoutingFrame()) {
                     ((Engine::VMRoutingFrame*)frame.get())->InvalidateRoomRoute();
@@ -409,9 +409,11 @@ VMPlacementResult VMContext::GetAvatarPlace(VMEntity* target, const LotTilePos& 
         if (obj->MultitileGroup == target->MultitileGroup) continue;
         auto oFoot = obj->Footprint.get();
 
+        // FIX(sims) speed: the argument lists only for objects that touch (they were made for every object in the room)
+        if (oFoot == nullptr || !oFoot->Intersects(*footprint)) continue;
         std::vector<int16_t> a1 = { obj->ObjectID, 0, 0, 0 };
         std::vector<int16_t> a2 = { target->ObjectID, 0, 0, 0 };
-        if (oFoot != nullptr && oFoot->Intersects(*footprint)
+        if (true
             && (!(target->ExecuteEntryPoint(5, this, true, obj, &a1)
                 || obj->ExecuteEntryPoint(5, this, true, target, &a2)))) {
             auto flags = (VMEntityFlags)obj->GetValue(VMStackObjectVariable::Flags);
@@ -447,14 +449,16 @@ VMPlacementResult VMContext::GetObjPlace(VMEntity* target, const LotTilePos& pos
 
     auto objs = RoomInfo[room].Entities; //copy: entry points may change room membership
     for (auto obj : objs) {
-        if (obj->MultitileGroup == target->MultitileGroup || (dynamic_cast<VMAvatar*>(obj) != nullptr && allowAvatars)
+        if (obj->MultitileGroup == target->MultitileGroup || (FSO::SimAntics::ToAvatar(obj) != nullptr && allowAvatars)
             || (target->GhostImage && target->GhostOriginal != nullptr &&
                 std::find(target->GhostOriginal->Objects.begin(), target->GhostOriginal->Objects.end(), obj) != target->GhostOriginal->Objects.end())) continue;
         auto oFoot = obj->Footprint.get();
 
+        // FIX(sims) speed: the argument lists only for objects that touch (they were made for every object in the room)
+        if (oFoot == nullptr || !oFoot->Intersects(*footprint)) continue;
         std::vector<int16_t> a1 = { obj->ObjectID, 0, 0, 0 };
         std::vector<int16_t> a2 = { target->ObjectID, 0, 0, 0 };
-        if (oFoot != nullptr && oFoot->Intersects(*footprint)
+        if (true
             && (!(target->ExecuteEntryPoint(5, this, true, obj, &a1)
                 || obj->ExecuteEntryPoint(5, this, true, target, &a2)))) {
             statusObj = obj;
@@ -524,7 +528,7 @@ Entities::VMMultitileGroup* VMContext::GhostCopyGroup(Entities::VMMultitileGroup
             newGroup->Objects[i]->DynamicSpriteFlags2 = group->Objects[i]->DynamicSpriteFlags2;
             newGroup->Objects[i]->SetDynamicSpriteFlag(0, group->Objects[i]->IsDynamicSpriteFlagSet(0));
             newGroup->Objects[i]->PlatformState = group->Objects[i]->PlatformState;
-            auto go = dynamic_cast<VMGameObject*>(newGroup->Objects[i]);
+            auto go = FSO::SimAntics::ToGameObject(newGroup->Objects[i]);
             if (go != nullptr) go->RefreshGraphic();
         }
     }
@@ -627,7 +631,7 @@ void VMContext::RemoveObjectInstance(VMEntity* target) {
         VM->RemoveEntity(target);
     }
     if (UseWorld && Blueprint != nullptr && target->WorldUI) {
-        if (dynamic_cast<VMGameObject*>(target) != nullptr) Blueprint->RemoveObject((ObjectComponent*)target->WorldUI.get());
+        if (FSO::SimAntics::ToGameObject(target) != nullptr) Blueprint->RemoveObject((ObjectComponent*)target->WorldUI.get());
         else Blueprint->RemoveAvatar((AvatarComponent*)target->WorldUI.get());
     }
     // STUB(3ds): VM.EODHost.ForceDisconnectObj(target) — no EOD host.

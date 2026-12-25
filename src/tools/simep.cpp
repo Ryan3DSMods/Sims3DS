@@ -109,7 +109,7 @@ static int RunTravel(int home, const std::vector<std::string>& dests, int ticks)
             VMTS1Travel::Arrive(&v, (int16_t)destHouse, &log);
             for (auto& l : log) printf("   %s\n", l.c_str());
             for (int i = 0; i < ticks; i++) v.Update();
-            auto sim = dynamic_cast<VMAvatar*>(v.GetObjectById(v.GetGlobalValue(3)));
+            auto sim = FSO::SimAntics::ToAvatar(v.GetObjectById(v.GetGlobalValue(3)));
             bool ok = sim != nullptr && sim->Name() == traveller;
             if (!ok) failures++;
             printf("== travel to %d (%s): selected Sim %s, on lot %s, hunger %d, family %d, resets %d -> %s\n", destHouse, dest.c_str(),
@@ -280,7 +280,7 @@ int main(int argc, char** argv) {
         for (int i = 0; i < ticks; i++) {
             vm.Update();
             if (!suitLog) continue;
-            for (auto e : vm.Entities) if (auto a = dynamic_cast<VMAvatar*>(e)) {
+            for (auto e : vm.Entities) if (auto a = FSO::SimAntics::ToAvatar(e)) {
                 auto o = a->BodyOutfit();
                 auto it = lastOutfit.find(e);
                 if (it != lastOutfit.end() && it->second != o) {
@@ -297,7 +297,7 @@ int main(int argc, char** argv) {
             int c = 1, ag = 9, g = 0, ty = 0, coat = 0;
             sscanf(mk, "%d,%d,%d,%d,%d", &c, &ag, &g, &ty, &coat);
             VMAvatar* caller = nullptr;
-            for (auto e : vm.Entities) if (auto a = dynamic_cast<VMAvatar*>(e)) if (a->GetPersonData(Model::VMPersonDataVariable::NeighborId) > 0) { caller = a; break; }
+            for (auto e : vm.Entities) if (auto a = FSO::SimAntics::ToAvatar(e)) if (a->GetPersonData(Model::VMPersonDataVariable::NeighborId) > 0) { caller = a; break; }
             if (caller && caller->Thread) {
                 Engine::VMStackFrame f;
                 f.Thread = caller->Thread.get();
@@ -331,7 +331,7 @@ int main(int argc, char** argv) {
                 bool t = av->TS1Global.Has(tex + ".bmp");
                 return std::string(m ? "" : " [NO MESH]") + (t ? "" : " [NO TEX]");
             };
-            for (auto e : vm.Entities) if (auto a = dynamic_cast<VMAvatar*>(e)) {
+            for (auto e : vm.Entities) if (auto a = FSO::SimAntics::ToAvatar(e)) {
                 if (a->GetPersonData(Model::VMPersonDataVariable::NeighborId) <= 0) continue;
                 printf("   suits of %s:\n", Clean(a->Name()).c_str());
                 auto bs = Engine::VMSuitProvider::BodyStringsOf(a);
@@ -350,7 +350,7 @@ int main(int argc, char** argv) {
         }
         if (const char* pie = getenv("SIMEP_PIE")) { // debug: pie menus of matching objects, for the first family Sim
             VMEntity* caller = nullptr;
-            for (auto e : vm.Entities) if (auto a = dynamic_cast<VMAvatar*>(e)) if (a->GetPersonData(Model::VMPersonDataVariable::NeighborId) > 0 && !a->IsPet() && a->GetPersonData(Model::VMPersonDataVariable::PersonsAge) >= 18) { caller = a; break; }
+            for (auto e : vm.Entities) if (auto a = FSO::SimAntics::ToAvatar(e)) if (a->GetPersonData(Model::VMPersonDataVariable::NeighborId) > 0 && !a->IsPet() && a->GetPersonData(Model::VMPersonDataVariable::PersonsAge) >= 18) { caller = a; break; }
             for (auto e : vm.Entities) {
                 if (caller == nullptr || Clean(e->ToString()).find(pie) == std::string::npos) continue;
                 auto menu = e->GetPieMenu(&vm, caller, getenv("SIMEP_PIEHIDDEN") != nullptr);
@@ -362,7 +362,7 @@ int main(int argc, char** argv) {
         int nres = 0; for (auto& kv : resets) nres += kv.second;
         int nun = 0; for (auto& kv : unimplUse) nun += kv.second;
         totalMissing += missing; totalResets += nres; totalUnimpl += nun;
-        int avatars = 0; for (auto e : vm.Entities) if (dynamic_cast<VMAvatar*>(e)) avatars++;
+        int avatars = 0; for (auto e : vm.Entities) if (FSO::SimAntics::ToAvatar(e)) avatars++;
         printf("== %s: house %d, OBJT %d, missing %d, entities %d -> %d (avatars %d), resets %d, unimplemented-primitive uses %d, %d ticks %.0f ms\n",
                path.c_str(), vm.GetGlobalValue(10), objtTotal, missing, entBefore, (int)vm.Entities.size(), avatars, nres, nun, ticks, ms);
         if (!quiet) {

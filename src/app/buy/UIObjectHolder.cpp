@@ -50,7 +50,7 @@ void UIObjectHolder::SetSelected(Entities::VMMultitileGroup* Group, int price, u
     for (size_t i = 0; i < Group->Objects.size(); i++) {
         auto target = Group->Objects[i];
         target->SetRoom(65534);
-        if (auto go = dynamic_cast<VMGameObject*>(target)) {
+        if (auto go = FSO::SimAntics::ToGameObject(target)) {
             if (auto oc = dynamic_cast<FSO::LotView::Components::ObjectComponent*>(go->WorldUI.get())) oc->ForceDynamic = true;
         }
         auto cursorGroup = vm->Context->CreateObjectInstance(TILE_CURSOR_GUID, LotTilePos(target->Position()), Direction::NORTH, true, true);
@@ -261,9 +261,9 @@ bool UIObjectHolder::PickUpAt(int x, int y) {
     int16_t newHover = hit.ObjectID;
     auto ent = newHover != 0 ? vm->GetObjectById(newHover) : nullptr;
     bool cheat = CheatState::Get().MoveObjects; // TS1(sims): move_objects on: Sims and every object
-    auto av = dynamic_cast<VMAvatar*>(ent);
+    auto av = FSO::SimAntics::ToAvatar(ent);
     if (av != nullptr && cheat) return PickUpSim(av, x, y);
-    if (ent == nullptr || dynamic_cast<VMGameObject*>(ent) == nullptr || ent->MultitileGroup == nullptr) return false;
+    if (ent == nullptr || FSO::SimAntics::ToGameObject(ent) == nullptr || ent->MultitileGroup == nullptr) return false;
     auto objGroup = ent->MultitileGroup;
     auto objBasePos = objGroup->BaseObject()->Position();
     if (objBasePos.Level != World->State.Level()) {
@@ -326,7 +326,7 @@ bool UIObjectHolder::PickUpSim(VMAvatar* av, int x, int y) {
 }
 
 int UIObjectHolder::SaleValue(VMEntity* obj) {
-    if (dynamic_cast<VMAvatar*>(obj) != nullptr) return 0; // TS1(sims): move_objects deleting a Sim
+    if (FSO::SimAntics::ToAvatar(obj) != nullptr) return 0; // TS1(sims): move_objects deleting a Sim
     if (obj == nullptr || obj->MultitileGroup == nullptr) return 0;
     auto group = obj->MultitileGroup;
     auto base = group->BaseObject();
@@ -383,7 +383,7 @@ bool UIObjectHolder::MoveObject(int16_t ObjectID, int16_t x, int16_t y, int8_t l
     auto vm = Session->VM();
     VMEntity* obj = vm->GetObjectById(ObjectID);
     if (obj == nullptr) return false;
-    if (auto av = dynamic_cast<VMAvatar*>(obj)) { // TS1(sims): move_objects: the Sim goes there and resets
+    if (auto av = FSO::SimAntics::ToAvatar(obj)) { // TS1(sims): move_objects: the Sim goes there and resets
         if (av->Container != nullptr) av->Container->ClearSlot(av->ContainerSlot);
         auto r = av->SetPosition(LotTilePos(x, y, level), dir, vm->Context);
         if (r.Status != VMPlacementError::Success) return false;
@@ -402,7 +402,7 @@ bool UIObjectHolder::DeleteObject(int16_t ObjectID, bool CleanupAll) {
     auto vm = Session->VM();
     VMEntity* obj = vm->GetObjectById(ObjectID);
     if (obj == nullptr) return false;
-    if (auto av = dynamic_cast<VMAvatar*>(obj)) { // TS1(sims): move_objects: the Sim leaves the lot (not the family)
+    if (auto av = FSO::SimAntics::ToAvatar(obj)) { // TS1(sims): move_objects: the Sim leaves the lot (not the family)
         Session->RemoveFamilySim(av); // FIX(sims) #6
         return true;
     }

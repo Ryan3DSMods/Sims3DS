@@ -47,7 +47,15 @@ AnimationStatus Animator::RenderFrame(Avatar* avatar, Animation* animation, int3
         auto& T = animation->Translations;
         auto& R = animation->Rotations;
         for (auto& motion : animation->Motions) {
-            auto bone = avatar->Skeleton->GetBone(motion.BoneName);
+            // FIX(sims) speed: the same place as last time, checked by name, instead of comparing every name
+            auto& bones = avatar->Skeleton->Bones;
+            Bone* bone = nullptr;
+            if (motion.BoneHint >= 0 && motion.BoneHint < (int32_t)bones.size() && bones[motion.BoneHint] && bones[motion.BoneHint]->Name == motion.BoneName)
+                bone = bones[motion.BoneHint].get();
+            else {
+                bone = avatar->Skeleton->GetBone(motion.BoneName);
+                if (bone != nullptr) for (size_t b = 0; b < bones.size(); b++) if (bones[b].get() == bone) { motion.BoneHint = (int32_t)b; break; }
+            }
             if (bone == nullptr) continue; //fixes bugs with missing bones.. need to find out what R_FINGERPOLY0 is though.
             if (motion.FrameCount == 0) continue;
 

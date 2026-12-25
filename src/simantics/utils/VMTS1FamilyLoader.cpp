@@ -118,7 +118,7 @@ std::vector<VMAvatar*> VMTS1FamilyLoader::LoadFamily(int16_t houseNumber, FAMI* 
         VMAvatar* avatar = nullptr;
         // reuse the person the house file already contained (created by VMWorldActivator from OBJM)
         for (auto ent : VM->Entities) {
-            auto ava = dynamic_cast<VMAvatar*>(ent);
+            auto ava = FSO::SimAntics::ToAvatar(ent);
             if (ava != nullptr && !ava->Dead && ava->Object->OBJ->GUID == guid
                 && std::find(result.begin(), result.end(), ava) == result.end()) { avatar = ava; break; }
         }
@@ -130,7 +130,7 @@ std::vector<VMAvatar*> VMTS1FamilyLoader::LoadFamily(int16_t houseNumber, FAMI* 
                 Log.push_back(buf);
                 continue;
             }
-            avatar = dynamic_cast<VMAvatar*>(group->Objects[0]);
+            avatar = FSO::SimAntics::ToAvatar(group->Objects[0]);
             if (avatar == nullptr) continue;
             created = true;
         }
@@ -153,7 +153,7 @@ std::vector<VMAvatar*> VMTS1FamilyLoader::LoadFamily(int16_t houseNumber, FAMI* 
     // OBJM, which this port does not decode): send them away instead of running them out of world.
     std::vector<VMEntity*> stale;
     for (auto ent : VM->Entities) {
-        auto ava = dynamic_cast<VMAvatar*>(ent);
+        auto ava = FSO::SimAntics::ToAvatar(ent);
         if (ava == nullptr || ava->Dead || std::find(result.begin(), result.end(), ava) != result.end()) continue;
         if (ava->Position() == LotTilePos::OUT_OF_WORLD && VMTS1Neighbourhood::NeighborIDOf(ava) > 0) stale.push_back(ava);
     }

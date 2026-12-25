@@ -106,7 +106,7 @@ int main(int argc, char** argv) {
     if (const char* sims = getenv("SIMRENDER_SIMS")) {
         // move the lot's existing Sims (those with a body) to the given tiles, in entity order
         std::vector<VMAvatar*> avatars;
-        for (auto e : vm.Entities) if (auto a = dynamic_cast<VMAvatar*>(e)) if (a->Avatar) avatars.push_back(a);
+        for (auto e : vm.Entities) if (auto a = FSO::SimAntics::ToAvatar(e)) if (a->Avatar) avatars.push_back(a);
         std::string spec = sims;
         size_t p = 0, n = 0;
         while (p < spec.size() && n < avatars.size()) {

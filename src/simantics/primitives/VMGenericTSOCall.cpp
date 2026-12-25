@@ -104,12 +104,12 @@ VMPrimitiveExitCode VMGenericTSOCall::Execute(VMStackFrame* context, VMPrimitive
             }
             case 7: { // Make new neighbor ("depracated" in Behavior.iff; no shipped BHAV calls it): gives the stack
                       // object avatar a neighbour record if it has none.
-                auto ava = dynamic_cast<VMAvatar*>(context->StackObject);
+                auto ava = FSO::SimAntics::ToAvatar(context->StackObject);
                 if (ava != nullptr) FSO::SimAntics::Engine::Utils::VMTS1Neighbourhood::MakeNewNeighbor(ava);
                 return VMPrimitiveExitCode::GOTO_TRUE;
             }
             case 25: { // Save This Sim's Persistent Data: person data back into the neighbour record.
-                auto ava = dynamic_cast<VMAvatar*>(context->Caller);
+                auto ava = FSO::SimAntics::ToAvatar(context->Caller);
                 if (ava != nullptr) FSO::SimAntics::Engine::Utils::VMTS1Neighbourhood::SavePersistentData(ava);
                 return VMPrimitiveExitCode::GOTO_TRUE;
             }
@@ -157,7 +157,7 @@ VMPrimitiveExitCode VMGenericTSOCall::Execute(VMStackFrame* context, VMPrimitive
             return VMPrimitiveExitCode::GOTO_TRUE;
         // 3. DO NOT USE
         case VMGenericTSOCallMode::IsStackObjectARoommate: { //4
-            if (dynamic_cast<VMGameObject*>(NotNull(context->StackObject, context)) != nullptr)
+            if (FSO::SimAntics::ToGameObject(NotNull(context->StackObject, context)) != nullptr)
                 return VMPrimitiveExitCode::GOTO_FALSE;
             return (NotNull(StateCast<VMTSOAvatarState>(context->StackObject, context), context)->Permissions < VMTSOAvatarPermissions::Roommate)
                 ? VMPrimitiveExitCode::GOTO_FALSE : VMPrimitiveExitCode::GOTO_TRUE;
@@ -186,7 +186,7 @@ VMPrimitiveExitCode VMGenericTSOCall::Execute(VMStackFrame* context, VMPrimitive
             //todo: set interaction result to value of temp 0. UNUSED.
             return VMPrimitiveExitCode::GOTO_TRUE;
         case VMGenericTSOCallMode::DoIOwnThisObject: { //19
-            bool notOwned = dynamic_cast<VMAvatar*>(NotNull(context->StackObject, context)) != nullptr
+            bool notOwned = FSO::SimAntics::ToAvatar(NotNull(context->StackObject, context)) != nullptr
                 || NotNull(StateCast<VMTSOObjectState>(context->StackObject, context), context)->OwnerID != context->Caller->PersistID;
             context->Thread->TempRegisters[0] = notOwned ? (int16_t)0 : (int16_t)1;
             return VMPrimitiveExitCode::GOTO_TRUE;
@@ -195,7 +195,7 @@ VMPrimitiveExitCode VMGenericTSOCall::Execute(VMStackFrame* context, VMPrimitive
             context->Thread->TempRegisters[1] = 1; //TODO
             return VMPrimitiveExitCode::GOTO_TRUE;
         case VMGenericTSOCallMode::MakeMeStackObjectsOwner: //21
-            if (dynamic_cast<VMAvatar*>(NotNull(context->StackObject, context)) != nullptr) return VMPrimitiveExitCode::GOTO_TRUE;
+            if (FSO::SimAntics::ToAvatar(NotNull(context->StackObject, context)) != nullptr) return VMPrimitiveExitCode::GOTO_TRUE;
             NotNull(StateCast<VMTSOObjectState>(context->StackObject, context), context)->OwnerID = context->Caller->PersistID;
             return VMPrimitiveExitCode::GOTO_TRUE;
         //TODO: may need to update in global server
@@ -237,7 +237,7 @@ VMPrimitiveExitCode VMGenericTSOCall::Execute(VMStackFrame* context, VMPrimitive
 
         case VMGenericTSOCallMode::StackObjectOwnerID: //29
             //attempt to find owner on lot. null stack object if not present
-            if (dynamic_cast<VMAvatar*>(NotNull(context->StackObject, context)) != nullptr) context->Thread->TempRegisters[0] = 0;
+            if (FSO::SimAntics::ToAvatar(NotNull(context->StackObject, context)) != nullptr) context->Thread->TempRegisters[0] = 0;
             else {
                 auto owner = context->VM()->GetObjectByPersist(NotNull(StateCast<VMTSOObjectState>(context->StackObject, context), context)->OwnerID);
                 context->Thread->TempRegisters[0] = (owner == nullptr) ? (int16_t)0 : owner->ObjectID;
@@ -300,7 +300,7 @@ VMPrimitiveExitCode VMGenericTSOCall::Execute(VMStackFrame* context, VMPrimitive
             return (NotNull(context->StackObject, context)->PersistID == 0) ? VMPrimitiveExitCode::GOTO_TRUE : VMPrimitiveExitCode::GOTO_FALSE;
         case VMGenericTSOCallMode::SetStackObjOwnerToTemp0: { //52
             auto obj = context->VM()->GetObjectById(context->Thread->TempRegisters[0]);
-            if (dynamic_cast<VMAvatar*>(NotNull(context->StackObject, context)) != nullptr || obj == nullptr) return VMPrimitiveExitCode::GOTO_TRUE;
+            if (FSO::SimAntics::ToAvatar(NotNull(context->StackObject, context)) != nullptr || obj == nullptr) return VMPrimitiveExitCode::GOTO_TRUE;
 
             NotNull(StateCast<VMTSOObjectState>(context->StackObject, context), context)->OwnerID = obj->PersistID;
             return VMPrimitiveExitCode::GOTO_TRUE;

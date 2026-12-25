@@ -488,8 +488,8 @@ void VMWorldActivator::RestoreSavedState(OBJM* objm) {
         auto& inst = *mo.Instance;
         auto ent = VM->GetObjectById((int16_t)kv.first);
         if (ent == nullptr || ent->Dead || ent->Object->OBJ->GUID != inst.OBJT->GUID) { LastRestore.Missing++; continue; }
-        auto ava = dynamic_cast<VMAvatar*>(ent);
-        auto gobj = dynamic_cast<VMGameObject*>(ent);
+        auto ava = FSO::SimAntics::ToAvatar(ent);
+        auto gobj = FSO::SimAntics::ToGameObject(ent);
         LastRestore.Objects++;
         // Objects that only exist for a running interaction (a conversation's "*Social Interactions" object, the
         // "*comeandsee" call markers, "Destination" walk targets and other OBJD type 11 'Internal' objects) keep their
@@ -550,7 +550,7 @@ void VMWorldActivator::RestoreSavedState(OBJM* objm) {
         auto ent = VM->GetObjectById((int16_t)kv.first);
         auto container = VM->GetObjectById((int16_t)mo.ContainerID);
         if (ent == nullptr || container == nullptr || ent->Container == container) continue;
-        if (dynamic_cast<VMAvatar*>(ent) != nullptr) continue; // Sims restart standing
+        if (FSO::SimAntics::ToAvatar(ent) != nullptr) continue; // Sims restart standing
         if (container->PlaceInSlot(ent, mo.ContainerSlot, true, ctx)) LastRestore.Contained++;
         else if (getenv("WA_DEBUG")) printf("WA: could not put %s into slot %d of %s\n", ent->ToString().c_str(), mo.ContainerSlot, container->ToString().c_str());
     }

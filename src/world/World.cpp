@@ -276,6 +276,7 @@ void World::DrawCensor(Framebuffer& target, Components::AvatarComponent* ava, co
     auto pos = ava->DrawPosition();
     auto world = FSO::Vitaboy::Matrix::CreateRotationY((float)(M_PI - ava->RadianDirection)) *
                  FSO::Vitaboy::Matrix::CreateTranslation(FSO::Vitaboy::WorldCamera::GetWorldFromTile(pos));
+    ava->Avatar->EnsurePose();
     for (auto& p : parts) {
         if ((ava->CensorFlags & p.bit) == 0) continue;
         auto bone = skel->GetBone(p.bone);

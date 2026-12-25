@@ -94,10 +94,10 @@ VMPrimitiveExitCode VMTransferFunds::Execute(VMStackFrame* context, VMPrimitiveO
         case VMTransferFundsType::MaxisToMe:
             target = context->Caller->PersistID; break;
         case VMTransferFundsType::MaxisToStackObjectsOwner:
-            if (dynamic_cast<VMGameObject*>(context->StackObject) != nullptr) target = StackObjectOwnerID(context);
+            if (FSO::SimAntics::ToGameObject(context->StackObject) != nullptr) target = StackObjectOwnerID(context);
             break;
         case VMTransferFundsType::StackObjectsOwnerToMaxis:
-            if (dynamic_cast<VMGameObject*>(context->StackObject) != nullptr) source = StackObjectOwnerID(context);
+            if (FSO::SimAntics::ToGameObject(context->StackObject) != nullptr) source = StackObjectOwnerID(context);
             break;
         case VMTransferFundsType::FromMeToStackObject:
             source = context->Caller->PersistID; target = NotNull(context->StackObject, context, "stack object")->PersistID; break;
@@ -109,7 +109,7 @@ VMPrimitiveExitCode VMTransferFunds::Execute(VMStackFrame* context, VMPrimitiveO
             source = NotNull(context->StackObject, context, "stack object")->PersistID; break;
         case VMTransferFundsType::FromStackObjectToStackObjectOwner:
             source = NotNull(context->StackObject, context, "stack object")->PersistID;
-            if (dynamic_cast<VMGameObject*>(context->StackObject) != nullptr) target = StackObjectOwnerID(context);
+            if (FSO::SimAntics::ToGameObject(context->StackObject) != nullptr) target = StackObjectOwnerID(context);
             break;
         case VMTransferFundsType::PutStackObjectCashIntoTempXL0:
             source = NotNull(context->StackObject, context, "stack object")->PersistID; amount = 0;

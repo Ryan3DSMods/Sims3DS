@@ -71,7 +71,7 @@ void VMBuildableAreaInfo::UpdateOverbudgetObjects(VM* vm) {
         for (auto ava : vm->Context->ObjectQueries->Avatars) {
             if (ava->Thread == nullptr) continue;
             for (auto& frame : ava->Thread->Stack) {
-                if (frame->Callee != nullptr && dynamic_cast<VMGameObject*>(frame->Callee) != nullptr) multInUse.insert(frame->Callee->MultitileGroup);
+                if (frame->Callee != nullptr && FSO::SimAntics::ToGameObject(frame->Callee) != nullptr) multInUse.insert(frame->Callee->MultitileGroup);
             }
         }
         int i = 0;
@@ -79,10 +79,10 @@ void VMBuildableAreaInfo::UpdateOverbudgetObjects(VM* vm) {
         for (auto& kv : vm->Context->ObjectQueries->MultitileByPersist) ordered.push_back(kv.second);
         std::sort(ordered.begin(), ordered.end(), [](Entities::VMMultitileGroup* a, Entities::VMMultitileGroup* b) { return a->BaseObject()->ObjectID < b->BaseObject()->ObjectID; });
         for (auto obj : ordered) {
-            auto baseGO = (obj->Objects.size() > 0) ? dynamic_cast<VMGameObject*>(obj->BaseObject()) : nullptr;
+            auto baseGO = (obj->Objects.size() > 0) ? FSO::SimAntics::ToGameObject(obj->BaseObject()) : nullptr;
             auto isPortal = (baseGO != nullptr) && baseGO->PartOfPortal();
             for (auto o : obj->Objects) {
-                auto go = dynamic_cast<VMGameObject*>(o);
+                auto go = FSO::SimAntics::ToGameObject(o);
                 if (go != nullptr) {
                     if (i >= limit) {
                         go->Disabled |= VMGameObjectDisableFlags::ObjectLimitExceeded;

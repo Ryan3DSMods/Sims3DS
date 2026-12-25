@@ -250,12 +250,20 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
     _UpdateAccum = std::min(_UpdateAccum, ups * 0.25 + 2); // never queue more than 1/4 s of catch-up
     int n = (int)_UpdateAccum;
     int done = 0;
+    // FIX(sims) speed: only the last two updates before the picture (a tick and the half step after it) pose the Sims. When
+    // the time is up, two more run so that the picture is right.
+    using FSO::SimAntics::VMAvatar;
+    bool over = false;
+    double budget = speed == 3 ? _Cfg.VMBudgetMs * 1.6 : _Cfg.VMBudgetMs; // ultra: time first, then smooth pictures
     while (done < n) {
+        VMAvatar::PoseVisible = over || done + 2 >= n;
         s.Update(1);
         done++;
-        if (_Cfg.VMBudgetMs > 0 && (Now() - t0) > _Cfg.VMBudgetMs) { _UpdateAccum = 0; break; }
+        if (!over && budget > 0 && (Now() - t0) > budget) { over = true; n = std::min(n, done + 2); }
     }
-    if (done == n) _UpdateAccum -= n;
+    VMAvatar::PoseVisible = true;
+    if (over) _UpdateAccum = 0;
+    else _UpdateAccum -= n;
     Stats.Updates = done;
     Stats.Vm = Now() - t0;
 

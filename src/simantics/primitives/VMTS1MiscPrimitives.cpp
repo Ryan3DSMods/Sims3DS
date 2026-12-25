@@ -90,7 +90,7 @@ VMPrimitiveExitCode VMBurn::Execute(VMStackFrame* context, VMPrimitiveOperand* a
         if (objp == nullptr) continue;
         std::vector<VMEntity*> objat(*objp); // the list changes as fires are created
         for (auto obj : objat) {
-            auto ava = dynamic_cast<VMAvatar*>(obj);
+            auto ava = FSO::SimAntics::ToAvatar(obj);
             bool inUse = obj->IsInUse(ctx, true) || (ava != nullptr && ava->GetPersonData(Model::VMPersonDataVariable::IsGhost) > 0);
             if (inUse && !operand->BurnBusyObjects) continue;
             if (obj->MultitileGroup == nullptr) continue;
@@ -116,10 +116,10 @@ VMPrimitiveExitCode VMBurn::Execute(VMStackFrame* context, VMPrimitiveOperand* a
 
 VMPrimitiveExitCode VMShowString::Execute(VMStackFrame* context, VMPrimitiveOperand* args)
 {
-    if (dynamic_cast<VMGameObject*>(context->StackObject) != nullptr) return VMPrimitiveExitCode::GOTO_TRUE;
+    if (FSO::SimAntics::ToGameObject(context->StackObject) != nullptr) return VMPrimitiveExitCode::GOTO_TRUE;
     auto operand = static_cast<VMShowStringOperand*>(args);
     auto table = context->ScopeResource()->Get<STR>(operand->StringTable);
-    auto avatar = dynamic_cast<VMAvatar*>(context->StackObject);
+    auto avatar = FSO::SimAntics::ToAvatar(context->StackObject);
     if (table != nullptr && avatar != nullptr) {
         auto message = VMDialogHandler::ParseDialogString(context, table->GetString(operand->StringID - 1), table);
         avatar->Message(message);
@@ -130,7 +130,7 @@ VMPrimitiveExitCode VMShowString::Execute(VMStackFrame* context, VMPrimitiveOper
 VMPrimitiveExitCode VMFind5WorstMotives::Execute(VMStackFrame* context, VMPrimitiveOperand* args)
 {
     (void)args;
-    auto avatar = dynamic_cast<VMAvatar*>(context->Caller);
+    auto avatar = FSO::SimAntics::ToAvatar(context->Caller);
     if (avatar == nullptr) return VMPrimitiveExitCode::GOTO_FALSE;
     static const int motives[8] = { 5, 6, 7, 8, 9, 13, 14, 15 }; // energy comfort hunger hygiene bladder room social fun
     std::vector<std::pair<int16_t, int>> v;

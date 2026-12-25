@@ -41,7 +41,7 @@ std::shared_ptr<VMAnimationState> NewAnimState(Animation* animation, bool backwa
 
 VMPrimitiveExitCode VMAnimateSim::Execute(VMStackFrame* context, VMPrimitiveOperand* args) {
     auto operand = static_cast<VMAnimateSimOperand*>(args);
-    auto avatar = dynamic_cast<VMAvatar*>(context->Caller); // C#: (VMAvatar)context.Caller
+    auto avatar = FSO::SimAntics::ToAvatar(context->Caller); // C#: (VMAvatar)context.Caller
     if (avatar == nullptr) throw VMSimanticsException("Animate Sim: caller is not an avatar (invalid cast).", context);
 
     Animation* animation = nullptr;

@@ -35,7 +35,7 @@ template<class C> static auto& At(C& c, int idx, VMStackFrame* context) {
 
 static VMAvatar* AsAvatar(VMEntity* e, VMStackFrame* context) {
     // C# `(VMAvatar)x` throws InvalidCastException on non-avatars (and NullReference on null).
-    auto a = dynamic_cast<VMAvatar*>(e);
+    auto a = FSO::SimAntics::ToAvatar(e);
     if (a == nullptr) throw VMSimanticsException("Specified cast is not valid.", context);
     return a;
 }
@@ -131,12 +131,12 @@ int16_t VMMemory::GetVariable(VMStackFrame* context, VMVariableScope scope, int1
             // FIX(sims): FreeSims tested `context.StackObject is VMAvatar` here (copy of the scope 15 case), so
             // "my motives" read 0 whenever the stack object was an object: a Sim in the shower ('tweak shower
             // finished': my hygiene >= ...) or on the toilet never finished. Test the caller, as SetVariable does.
-            if (dynamic_cast<VMAvatar*>(context->Caller) != nullptr) {
+            if (FSO::SimAntics::ToAvatar(context->Caller) != nullptr) {
                 return AsAvatar(context->Caller, context)->GetMotiveData((VMMotive)data);
             }
             return 0;
         case VMVariableScope::StackObjectMotives: //15
-            if (context->StackObject != nullptr && dynamic_cast<VMAvatar*>(context->StackObject) != nullptr) {
+            if (context->StackObject != nullptr && FSO::SimAntics::ToAvatar(context->StackObject) != nullptr) {
                 return ((VMAvatar*)context->StackObject)->GetMotiveData((VMMotive)data);
             }
             return 0;
@@ -154,7 +154,7 @@ int16_t VMMemory::GetVariable(VMStackFrame* context, VMVariableScope scope, int1
             return AsAvatar(context->Caller, context)->GetPersonData((VMPersonDataVariable)data);
 
         case VMVariableScope::StackObjectPersonData: //19
-            if (context->StackObject != nullptr && dynamic_cast<VMAvatar*>(context->StackObject) != nullptr) {
+            if (context->StackObject != nullptr && FSO::SimAntics::ToAvatar(context->StackObject) != nullptr) {
                 return ((VMAvatar*)context->StackObject)->GetPersonData((VMPersonDataVariable)data);
             }
             return 0;
@@ -600,7 +600,7 @@ bool VMMemory::SetVariable(VMStackFrame* context, VMVariableScope scope, int16_t
             throw VMSimanticsException("Not implemented...", context);
 
         case VMVariableScope::MyMotives: //14
-            if (dynamic_cast<VMAvatar*>(context->Caller) != nullptr)
+            if (FSO::SimAntics::ToAvatar(context->Caller) != nullptr)
                 return ((VMAvatar*)context->Caller)->SetMotiveData((VMMotive)data, value);
             return false;
 
@@ -743,7 +743,7 @@ bool VMMemory::SetBigVariable(VMStackFrame* context, VMVariableScope scope, int1
             At(context->Thread->TempXL, data, context) = value;
             return true;
         case VMVariableScope::MoneyOverHead32Bit: // FreeSO: ((VMAvatar)context.Caller).ShowMoneyHeadline(value)
-            if (auto av = dynamic_cast<VMAvatar*>(context->Caller)) av->ShowMoneyHeadline(value);
+            if (auto av = FSO::SimAntics::ToAvatar(context->Caller)) av->ShowMoneyHeadline(value);
             return true;
         default:
             return SetVariable(context, scope, data, (int16_t)value); //truncate value and set the relevant 16 bit var to it.
@@ -755,7 +755,7 @@ FSO::Vitaboy::Animation* VMMemory::GetAnimation(VMStackFrame* context, VMAnimati
     // TS1(sims): FreeSO — a child (age < 18) uses the object's next animation table (STR#130 "c2o" after STR#129
     // "a2o"; the indices match) and the global MiscChild table (157). FreeSims only knew the adult tables, so children
     // played adult animations or none (e.g. the TV's 'C2O-tvsmall-turnon').
-    auto ava = dynamic_cast<VMAvatar*>(context->Caller);
+    auto ava = FSO::SimAntics::ToAvatar(context->Caller);
     bool child = context->VM()->TS1 && ava != nullptr && ava->GetPersonData(VMPersonDataVariable::PersonsAge) < 18;
     //a2o, c2o, a2c, c2a
 

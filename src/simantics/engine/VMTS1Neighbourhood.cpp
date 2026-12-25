@@ -45,7 +45,7 @@ Neighbour* VMTS1Neighbourhood::GetNeighbor(int16_t neighborID)
 
 int16_t VMTS1Neighbourhood::NeighborIDOf(VMEntity* ent)
 {
-    auto ava = dynamic_cast<VMAvatar*>(ent);
+    auto ava = FSO::SimAntics::ToAvatar(ent);
     if (ava == nullptr) return 0;
     return ava->GetPersonData((VMPersonDataVariable)PD_NEIGHBOR_ID);
 }
@@ -54,7 +54,7 @@ VMAvatar* VMTS1Neighbourhood::FindAvatarForNeighbor(FSO::SimAntics::VM* vm, int1
 {
     if (neighborID <= 0) return nullptr;
     for (auto ent : vm->Entities) {
-        auto ava = dynamic_cast<VMAvatar*>(ent);
+        auto ava = FSO::SimAntics::ToAvatar(ent);
         if (ava != nullptr && !ava->Dead && ava->GetPersonData((VMPersonDataVariable)PD_NEIGHBOR_ID) == neighborID) return ava;
     }
     return nullptr;
@@ -289,7 +289,7 @@ FAMI* VMTS1Neighbourhood::CurrentFamily(FSO::SimAntics::VM* vm)
 bool VMTS1Neighbourhood::ResolvePerson(VMStackFrame* context, int16_t& neighborID, uint32_t& guid)
 {
     neighborID = 0; guid = 0;
-    auto ava = dynamic_cast<VMAvatar*>(context->StackObject);
+    auto ava = FSO::SimAntics::ToAvatar(context->StackObject);
     if (ava != nullptr) {
         neighborID = NeighborIDOf(ava);
         guid = ava->Object->OBJ->GUID;
@@ -319,7 +319,7 @@ void VMTS1Neighbourhood::MoveToFamily(FSO::SimAntics::VM* vm, int16_t neighborID
     auto neigh = prov->GetNeighborByID(neighborID);
     if (neigh != nullptr && (int32_t)neigh->PersonData.size() > PD_FAMILY_NUMBER) neigh->PersonData[PD_FAMILY_NUMBER] = familyNumber;
     for (auto ent : vm->Entities) {
-        auto ava = dynamic_cast<VMAvatar*>(ent);
+        auto ava = FSO::SimAntics::ToAvatar(ent);
         if (ava != nullptr && ava->Object->OBJ->GUID == guid)
             ava->SetPersonData((VMPersonDataVariable)PD_FAMILY_NUMBER, familyNumber);
     }

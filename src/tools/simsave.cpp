@@ -434,7 +434,7 @@ static LotSnap Snapshot(Lot& lot) {
         es.GUID = e->Object->OBJ->GUID; es.ID = e->ObjectID; es.Name = e->ToString();
         auto p = e->Position();
         es.X = p.x; es.Y = p.y; es.L = p.Level;
-        if (auto a = dynamic_cast<VMAvatar*>(e)) { int d = (int)std::lround(a->RadianDirection() / (M_PI / 4)); es.Dir = ((d % 8) + 8) % 8; }
+        if (auto a = FSO::SimAntics::ToAvatar(e)) { int d = (int)std::lround(a->RadianDirection() / (M_PI / 4)); es.Dir = ((d % 8) + 8) % 8; }
         else es.Dir = e->GetValue(FSO::SimAntics::Model::VMStackObjectVariable::Direction);
         es.Cont = e->Container ? e->Container->ObjectID : 0; es.Slot = e->Container ? e->ContainerSlot : -1;
         es.Attr = e->AttributeData();
@@ -442,7 +442,7 @@ static LotSnap Snapshot(Lot& lot) {
         es.Data.assign(e->ObjectData.begin(), e->ObjectData.begin() + std::min<size_t>(68, e->ObjectData.size()));
         for (auto& kv : e->MeToObject) es.Rel[kv.first] = kv.second;
         es.DSF = e->DynamicSpriteFlags;
-        if (auto a = dynamic_cast<VMAvatar*>(e)) {
+        if (auto a = FSO::SimAntics::ToAvatar(e)) {
             es.Person = true;
             for (int i = 0; i < 80; i++) es.PD.push_back(a->GetPersonData((FSO::SimAntics::Model::VMPersonDataVariable)i));
             for (int i = 0; i < 16; i++) es.Mot.push_back(a->GetMotiveData((FSO::SimAntics::Model::VMMotive)i));

@@ -160,7 +160,7 @@ int main(int argc, char** argv) {
         printf("      T%lld %s%s%s:%d %s -> %d  (stack %zu, aqb %d, q %zu, prio %d)\n", (long long)traceElapsed, f->Thread->IsCheck ? "[C] " : "", f->ActionTree ? "[A] " : "",
             (r && r->Chunk) ? Clean(r->Chunk->ChunkLabel).c_str() : "?", f->InstructionPointer, pname.c_str(), result,
             f->Thread->Stack.size(), (int)f->Thread->ActiveQueueBlock, f->Thread->Queue.size(),
-            dynamic_cast<VMAvatar*>(t) ? ((VMAvatar*)t)->GetPersonData(VMPersonDataVariable::Priority) : -1);
+            FSO::SimAntics::ToAvatar(t) ? ((VMAvatar*)t)->GetPersonData(VMPersonDataVariable::Priority) : -1);
     };
     int64_t adsElapsed = 0, adsSeen = -1; // the first minute >= adsMinute in which that Sim evaluates candidates
     if (!adsName.empty()) FSO::SimAntics::Primitives::VMFindBestAction::DebugCandidate = [&](VMEntity* caller, VMEntity* obj, const std::string& name, bool ok, float score) {
@@ -288,7 +288,7 @@ int main(int argc, char** argv) {
             static std::map<int16_t, std::string> others;
             std::map<int16_t, std::string> now;
             for (auto ent : vm.Entities) {
-                auto av = dynamic_cast<VMAvatar*>(ent);
+                auto av = FSO::SimAntics::ToAvatar(ent);
                 if (!av) continue;
                 bool fam = false;
                 for (auto& t : tracks) if (t.Avatar == av) fam = true;
@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
             if (elapsed % 60 == 0 && elapsed != lastVisSnap) {
                 lastVisSnap = elapsed;
                 for (auto ent : vm.Entities) {
-                    auto av = dynamic_cast<VMAvatar*>(ent);
+                    auto av = FSO::SimAntics::ToAvatar(ent);
                     if (!av || !now.count(av->ObjectID)) continue;
                     auto p = av->Position();
                     std::string q;
@@ -410,7 +410,7 @@ int main(int argc, char** argv) {
     if (getenv("SIMLIFE_DUMPAT")) { int x = atoi(getenv("SIMLIFE_DUMPAT")), y = atoi(strchr(getenv("SIMLIFE_DUMPAT"), ',') + 1);
         for (auto e : vm.Entities) if (std::abs(e->Position().TileX() - x) <= 1 && std::abs(e->Position().TileY() - y) <= 1 && e->Position().Level == 1)
             printf("  near (%d,%d): %s id %d at (%d,%d) fine (%d,%d) room %d pd0 %d\n", x, y, Clean(e->ToString()).c_str(), e->ObjectID, e->Position().TileX(), e->Position().TileY(), e->Position().x, e->Position().y,
-                (int)ctx.GetObjectRoom(e), dynamic_cast<VMAvatar*>(e) ? ((VMAvatar*)e)->GetPersonData((VMPersonDataVariable)0) : -1); }
+                (int)ctx.GetObjectRoom(e), FSO::SimAntics::ToAvatar(e) ? ((VMAvatar*)e)->GetPersonData((VMPersonDataVariable)0) : -1); }
     printf("---- summary after %lld game minutes (%lld VM updates) ----\n", (long long)elapsed, (long long)updates);
     for (auto& t : tracks) {
         printf("%-10s started %d interactions:", t.Avatar->Name().c_str(), t.StartedCount);

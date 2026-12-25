@@ -36,7 +36,7 @@ VMPrimitiveExitCode VMRefresh::Execute(VMStackFrame* context, VMPrimitiveOperand
     switch (operand->RefreshType)
     {
         case 0: //graphic
-            if (dynamic_cast<VMGameObject*>(target) != nullptr)
+            if (FSO::SimAntics::ToGameObject(target) != nullptr)
             {
                 auto TargObj = static_cast<VMGameObject*>(target);
                 TargObj->RefreshGraphic();
@@ -46,7 +46,7 @@ VMPrimitiveExitCode VMRefresh::Execute(VMStackFrame* context, VMPrimitiveOperand
             // C# dereferences target here (NullReferenceException, caught by the thread) when TargetObject is unknown.
             if (target == nullptr) throw VMSimanticsException("Object reference not set to an instance of an object.", context);
             context->VM()->Context->RefreshLighting(context->VM()->Context->GetObjectRoom(target), true);
-            if (dynamic_cast<VMGameObject*>(target) != nullptr) static_cast<VMGameObject*>(target)->RefreshLight();
+            if (FSO::SimAntics::ToGameObject(target) != nullptr) static_cast<VMGameObject*>(target)->RefreshLight();
             break;
         case 2: // TS1(sims): FreeSO — "area contribution" (Behavior.iff STR#212 'room score contribution')
             if (target == nullptr) throw VMSimanticsException("Object reference not set to an instance of an object.", context);

@@ -65,7 +65,7 @@ VMPrimitiveExitCode VMReach::Execute(VMStackFrame* context, VMPrimitiveOperand* 
         if (context->StackObject == nullptr) throw VMSimanticsException("Object reference not set to an instance of an object.", context);
         auto container = context->StackObject->Container;
         if (container == context->Caller) completedPickup = true;
-        if (container == nullptr || dynamic_cast<VMAvatar*>(container) != nullptr)
+        if (container == nullptr || FSO::SimAntics::ToAvatar(container) != nullptr)
         {
             height = 0;
         }
@@ -107,7 +107,7 @@ VMPrimitiveExitCode VMReach::Execute(VMStackFrame* context, VMPrimitiveOperand* 
     if (animation == nullptr) {
         return VMPrimitiveExitCode::ERROR;
     }
-    auto avatar = dynamic_cast<VMAvatar*>(context->Caller); // C#: (VMAvatar)context.Caller
+    auto avatar = FSO::SimAntics::ToAvatar(context->Caller); // C#: (VMAvatar)context.Caller
     if (avatar == nullptr) throw VMSimanticsException("Specified cast is not valid.", context);
 
     /** Are we starting the animation or progressing it? **/

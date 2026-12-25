@@ -129,7 +129,7 @@ bool LotSession::Load(int houseNumber, int viewW, int viewH, int scrollBuffer, s
             // VMTS1Outfits::ValidOutfits) from temp 1 for Generic Sims Call 24/29 (Behavior.iff STR#220)
             d.AvatarID = info.Caller->ObjectID;
             if (info.Caller->Thread != nullptr) d.OutfitType = info.Caller->Thread->TempRegisters[0];
-            if (dynamic_cast<VMAvatar*>(info.Caller) == nullptr && info.Caller->Thread && info.Caller->Thread->Stack.size() > 0) {
+            if (FSO::SimAntics::ToAvatar(info.Caller) == nullptr && info.Caller->Thread && info.Caller->Thread->Stack.size() > 0) {
                 auto so = info.Caller->Thread->Stack.back()->StackObject;
                 if (so) d.AvatarID = so->ObjectID;
             }
@@ -149,7 +149,7 @@ bool LotSession::Load(int houseNumber, int viewW, int viewH, int scrollBuffer, s
     // and selected through VMTS1Travel::SelectSim (EventSelectedSimChanged): add them to the controllable Sims.
     _VM->OnTS1Event = [this](int32_t evt, int32_t value) {
         if (evt != Engine::Utils::VMTS1Travel::EventSelectedSimChanged) return;
-        auto av = dynamic_cast<VMAvatar*>(_VM->GetObjectById((int16_t)value));
+        auto av = FSO::SimAntics::ToAvatar(_VM->GetObjectById((int16_t)value));
         if (av == nullptr) return;
         int idx = IndexOfFamily(av);
         // FIX(sims): the camera follows the first traveller who arrives (it stayed on the lot's saved view, often
@@ -247,7 +247,7 @@ bool LotSession::ReturnFamilySim(size_t awayIndex) {
     if (awayIndex >= Away.size() || !_VM) return false;
     uint32_t guid = Away[awayIndex];
     auto group = _Ctx->CreateObjectInstance(guid, LotTilePos::OUT_OF_WORLD, Direction::WEST, true);
-    auto av = group != nullptr && !group->Objects.empty() ? dynamic_cast<VMAvatar*>(group->Objects[0]) : nullptr;
+    auto av = group != nullptr && !group->Objects.empty() ? FSO::SimAntics::ToAvatar(group->Objects[0]) : nullptr;
     if (av == nullptr) return false;
     VMTS1FamilyLoader loader(_VM.get());
     using Model::VMPersonDataVariable;
@@ -276,7 +276,7 @@ void LotSession::Update(int n) {
 
 void LotSession::DepreciateObjects() {
     for (auto e : _VM->Entities) {
-        auto go = dynamic_cast<VMGameObject*>(e);
+        auto go = FSO::SimAntics::ToGameObject(e);
         if (go == nullptr || go->MultitileGroup == nullptr || go->MultitileGroup->BaseObject() != go) continue;
         if (go->Position() == FSO::LotView::Model::LotTilePos::OUT_OF_WORLD) continue;
         auto def = go->MasterDefinition ? go->MasterDefinition : (go->Object ? go->Object->OBJ : nullptr);
@@ -310,7 +310,7 @@ bool LotSession::RunArchitecture(std::vector<Model::VMArchitectureCommand>& comm
     auto arch = _Ctx->Architecture();
     // VMNetArchitectureCmd.Execute sets CallerUID = the actor; RunCommands needs an avatar with that persist id
     VMEntity* actor = SelectedSim();
-    if (actor == nullptr) for (auto e : _VM->Entities) if (dynamic_cast<VMAvatar*>(e)) { actor = e; break; }
+    if (actor == nullptr) for (auto e : _VM->Entities) if (FSO::SimAntics::ToAvatar(e)) { actor = e; break; }
     // FIX(sims) #7: an empty lot has no Sim to act for
     if (actor == nullptr && !EditOnly) return false;
     for (auto& c : commands) c.CallerUID = actor != nullptr ? actor->PersistID : VMArchitecture::NO_CALLER;
@@ -502,7 +502,7 @@ VMEntity* LotSession::PieTargetAt(int x, int y, std::vector<PieChoice>& pie, boo
         if (obj != nullptr && obj->MultitileGroup != nullptr) obj = obj->MultitileGroup->GetInteractionGroupLeader(obj);
         if (obj != nullptr) {
             ToChoices(obj->GetPieMenu(_VM.get(), active, false), pie);
-            if (!pie.empty() || dynamic_cast<VMAvatar*>(obj) != nullptr) return obj;
+            if (!pie.empty() || FSO::SimAntics::ToAvatar(obj) != nullptr) return obj;
         }
     }
     // empty floor (or an object without interactions): the goto object on that tile, if walkable
@@ -553,7 +553,7 @@ bool LotSession::EntityScreenPos(VMEntity* e, float& sx, float& sy, float height
     auto p = e->WorldUI->DrawPosition();
     if (p.X < -2043 && p.Y < -2043) return false;
     st::Vector3 tile(p.X, p.Y, p.Z + heightTiles);
-    if (dynamic_cast<VMGameObject*>(e) != nullptr) tile = st::Vector3(p.X + 0.5f, p.Y + 0.5f, p.Z + heightTiles);
+    if (FSO::SimAntics::ToGameObject(e) != nullptr) tile = st::Vector3(p.X + 0.5f, p.Y + 0.5f, p.Z + heightTiles);
     auto s = TileToScreen(*_World, tile);
     sx = s.X; sy = s.Y;
     return true;

@@ -94,7 +94,7 @@ VMPrimitiveExitCode VMPlaySound::Execute(VMStackFrame* context, VMPrimitiveOpera
             if (owner == nullptr) return VMPrimitiveExitCode::GOTO_TRUE;
             if (!thread->AlreadyOwns(owner->ObjectID)) thread->AddOwner(owner->ObjectID);
 
-            auto ava = dynamic_cast<VMAvatar*>(owner);
+            auto ava = FSO::SimAntics::ToAvatar(owner);
             auto hthread = std::dynamic_pointer_cast<HITThread>(thread);
             if (ava != nullptr && hthread != nullptr) ava->SubmitHITVars(hthread.get());
             // TS1(sims): every source passes its instance (arg1) for seqgroup_kill / getsrcdatafield

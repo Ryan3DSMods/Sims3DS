@@ -41,7 +41,7 @@ std::shared_ptr<VMQueuedAction> Rebuild(FSO::SimAntics::VM* vm, VMAvatar* ava, c
     if (target == nullptr || target->Dead || target->GhostImage) return nullptr;
     // half of what two Sims (or pets) did together on their own: the other half is gone
     bool user = (rec.Flags & (int32_t)OBJMInteractionFlags::UserInitiated) != 0;
-    if (!user && dynamic_cast<VMAvatar*>(target) != nullptr) return nullptr;
+    if (!user && FSO::SimAntics::ToAvatar(target) != nullptr) return nullptr;
     bool offered = false;
     for (auto& item : target->GetPieMenu(vm, ava, false)) if ((int32_t)item.ID == rec.TTAIndex && item.Param0 == rec.Args[0]) { offered = true; break; }
     if (!offered) return nullptr;

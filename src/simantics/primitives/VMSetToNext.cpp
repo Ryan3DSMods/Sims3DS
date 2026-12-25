@@ -12,6 +12,7 @@
 #include "simantics/engine/VMThread.h"
 #include "simantics/engine/VMMemory.h"
 #include "simantics/engine/VMSimanticsException.h"
+#include <algorithm>
 #include "simantics/entities/VMEntity.h"
 #include "simantics/entities/VMGameObject.h"
 #include "simantics/entities/VMMultitileGroup.h"
@@ -158,7 +159,7 @@ VMPrimitiveExitCode VMSetToNext::Execute(VMStackFrame* context, VMPrimitiveOpera
                     // trees start at an object and stop when they get back to it). Family = person data 61
                     // ("family number") of the target object, or of the caller.
                     auto famOf = [](VMEntity* e) -> int16_t {
-                        auto a = dynamic_cast<VMAvatar*>(e);
+                        auto a = FSO::SimAntics::ToAvatar(e);
                         return (a == nullptr) ? (int16_t)0 : a->GetPersonData((Model::VMPersonDataVariable)FSO::SimAntics::Engine::Utils::VMTS1Neighbourhood::PD_FAMILY_NUMBER);
                     };
                     int16_t family = famOf(Pointer);
@@ -167,7 +168,7 @@ VMPrimitiveExitCode VMSetToNext::Execute(VMStackFrame* context, VMPrimitiveOpera
                     VMEntity* nextFound = nullptr;
                     if (family != 0) {
                         for (auto ent : context->VM()->Entities) { // sorted by object id
-                            if (ent->Dead || dynamic_cast<VMAvatar*>(ent) == nullptr || famOf(ent) != family) continue;
+                            if (ent->Dead || FSO::SimAntics::ToAvatar(ent) == nullptr || famOf(ent) != family) continue;
                             if (firstFound == nullptr) firstFound = ent;
                             if (ent->ObjectID > targetValue) { nextFound = ent; break; }
                         }
@@ -209,7 +210,12 @@ VMPrimitiveExitCode VMSetToNext::Execute(VMStackFrame* context, VMPrimitiveOpera
         bool loop = (operand->SearchType() == VMSetToNextSearchType::ObjectOnSameTile);
         VMEntity* first = nullptr;
 
-        for (size_t i = 0; i < entities->size(); i++) //generic search through all objects
+        // FIX(sims) speed: the lists are in object id order, so begin right after the target instead of walking up to it
+        // (trees that go through all objects one by one took a third of the time on Vacation Island)
+        size_t start = 0;
+        if (!loop) start = (size_t)(std::partition_point(entities->begin(), entities->end(),
+            [&](VMEntity* e) { return e->ObjectID <= targetValue; }) - entities->begin());
+        for (size_t i = start; i < entities->size(); i++) //generic search through all objects
         {
             auto temp = (*entities)[i];
             bool found = false;
@@ -218,7 +224,7 @@ VMPrimitiveExitCode VMSetToNext::Execute(VMStackFrame* context, VMPrimitiveOpera
                 switch (operand->SearchType())
                 { //manual search types
                     case VMSetToNextSearchType::NonPerson:
-                        found = (dynamic_cast<VMGameObject*>(temp) != nullptr); // C#: temp.GetType() == typeof(VMGameObject)
+                        found = (FSO::SimAntics::ToGameObject(temp) != nullptr); // C#: temp.GetType() == typeof(VMGameObject)
                         break;
                     case VMSetToNextSearchType::NeighborId:
                         //var next = Content.Content.Get().TS1Neighborhood.SetToNext(targetValue);

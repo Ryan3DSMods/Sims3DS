@@ -229,6 +229,7 @@ void VMRectRouter::ConstructFree(VMWalkableRect* rect, bool d1, bool d2, bool d3
 
     for (VMObstacle* r : Map) {
         if (r == rect) continue;
+        if (r->y2 != rect->y1 && r->x1 != rect->x2 && r->y1 != rect->y2 && r->x2 != rect->x1) continue; // FIX(sims) speed: touches no side
         auto w = dynamic_cast<VMWalkableRect*>(r);
         if (d1 && r->y2 == rect->y1 && !(r->x2 <= rect->x1 || r->x1 >= rect->x2)) {
             rect->Free[0].Subtract(VMFreeListRegion(r->x1, r->x2));

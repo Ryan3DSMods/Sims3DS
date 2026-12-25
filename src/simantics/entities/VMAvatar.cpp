@@ -571,7 +571,7 @@ void VMAvatar::Tick() {
                 }
             }
 
-            auto status = FSO::Vitaboy::Animator::RenderFrame(avatar->Avatar.get(), state->Anim, (int)state->CurrentFrame, std::fmod(state->CurrentFrame, 1.0f), state->Weight / totalWeight);
+            auto status = FSO::Vitaboy::Animator::RenderFrame(PoseVisible ? avatar->Avatar.get() : nullptr, state->Anim, (int)state->CurrentFrame, std::fmod(state->CurrentFrame, 1.0f), state->Weight / totalWeight);
             if (status != FSO::Vitaboy::AnimationStatus::IN_PROGRESS) {
                 if (state->Loop) {
                     if (state->PlayingBackwards) state->CurrentFrame += state->Anim->NumFrames();
@@ -584,14 +584,14 @@ void VMAvatar::Tick() {
     }
 
     if (avatar->CarryAnimationState != nullptr) {
-        FSO::Vitaboy::Animator::RenderFrame(avatar->Avatar.get(), avatar->CarryAnimationState->Anim, (int)avatar->CarryAnimationState->CurrentFrame, 0.0f, 1.0f); //currently don't advance frames... I don't think any of them are animated anyways.
+        FSO::Vitaboy::Animator::RenderFrame(PoseVisible ? avatar->Avatar.get() : nullptr, avatar->CarryAnimationState->Anim, (int)avatar->CarryAnimationState->CurrentFrame, 0.0f, 1.0f); //currently don't advance frames... I don't think any of them are animated anyways.
     }
 
     for (int i = 0; i < 16; i++) {
         MotiveChanges[i].Tick(this); //tick over motive changes
     }
 
-    avatar->Avatar->ReloadSkeleton();
+    if (PoseVisible) avatar->Avatar->PoseChanged(); // FIX(sims) speed: was ReloadSkeleton
 
     PersonData[(int)VMPersonDataVariable::TickCounter]++;
     if (KillTimeout > -1) {
@@ -634,6 +634,8 @@ void VMAvatar::UserLeaveLot() {
     if (KillTimeout == -1) KillTimeout = 0;
 }
 
+bool VMAvatar::PoseVisible = true;
+
 void VMAvatar::FractionalAnim(float fraction) {
     auto avatar = this;
     float totalWeight = 0.0f;
@@ -644,13 +646,13 @@ void VMAvatar::FractionalAnim(float fraction) {
             if (state->PlayingBackwards) visualFrame -= state->Speed / 2;
             else visualFrame += state->Speed / 2;
 
-            FSO::Vitaboy::Animator::RenderFrame(avatar->Avatar.get(), state->Anim, (int)visualFrame, std::fmod(visualFrame, 1.0f), state->Weight / totalWeight);
+            FSO::Vitaboy::Animator::RenderFrame(PoseVisible ? avatar->Avatar.get() : nullptr, state->Anim, (int)visualFrame, std::fmod(visualFrame, 1.0f), state->Weight / totalWeight);
         }
     }
-    if (avatar->CarryAnimationState != nullptr) FSO::Vitaboy::Animator::RenderFrame(avatar->Avatar.get(), avatar->CarryAnimationState->Anim, (int)avatar->CarryAnimationState->CurrentFrame, 0.0f, 1.0f);
+    if (avatar->CarryAnimationState != nullptr) FSO::Vitaboy::Animator::RenderFrame(PoseVisible ? avatar->Avatar.get() : nullptr, avatar->CarryAnimationState->Anim, (int)avatar->CarryAnimationState->CurrentFrame, 0.0f, 1.0f);
 
     //TODO: if this gets changed to run at variable framerate need to "remember" visual position
-    avatar->Avatar->ReloadSkeleton();
+    if (PoseVisible) avatar->Avatar->PoseChanged(); // FIX(sims) speed: was ReloadSkeleton
     VisualPosition(VisualPosition() + fraction * Velocity);
 }
 

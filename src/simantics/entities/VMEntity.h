@@ -139,6 +139,9 @@ public:
     std::vector<std::string> AttributeLabels;
 };
 
+class VMAvatar;
+class VMGameObject;
+
 /// An object in the VM (Virtual Machine)
 class VMEntity {
 public:
@@ -147,6 +150,11 @@ public:
     using DirectionT = FSO::LotView::Model::Direction;
 
     static bool UseWorld;
+
+    // FIX(sims) speed: "is this a Sim?" without RTTI. dynamic_cast was a third of the simulation on the busy expansion
+    // lots (IsInUse, placement and searches ask it for every object); use ToAvatar / ToGameObject below.
+    virtual VMAvatar* AsAvatar() { return nullptr; }
+    virtual VMGameObject* AsGameObject() { return nullptr; }
 
     VMEntityRTTI RTTI;
     bool GhostImage = false;
@@ -316,5 +324,9 @@ private:
     LotTilePos _Position = LotTilePos::OUT_OF_WORLD;
     Model::VMPlacementError IndividualUserMovable(VMContext* context, bool deleting);
 };
+
+/// Same result as dynamic_cast, null in null out.
+inline VMAvatar* ToAvatar(VMEntity* e) { return e != nullptr ? e->AsAvatar() : nullptr; }
+inline VMGameObject* ToGameObject(VMEntity* e) { return e != nullptr ? e->AsGameObject() : nullptr; }
 
 }}

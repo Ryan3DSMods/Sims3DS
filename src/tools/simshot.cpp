@@ -104,7 +104,7 @@ int main(int argc, char** argv) {
     // --- walls + objects, painter's order by tile depth ---
     std::multimap<int, VMEntity*> byDepth;
     for (auto e : vm.Entities) {
-        if (dynamic_cast<VMAvatar*>(e)) continue;
+        if (FSO::SimAntics::ToAvatar(e)) continue;
         auto pos = e->Position();
         if (getenv("SHOT_DEBUG")) printf("ent #%d %-34s pos(%d,%d,L%d) dir=%d gfx=%d\n", e->ObjectID, e->ToString().c_str(), pos.x, pos.y, pos.Level, (int)e->Direction(), (int)e->GetValue(Model::VMStackObjectVariable::Graphic));
         if (pos.x < 0 || pos.y < 0 || pos.Level != 1) continue;

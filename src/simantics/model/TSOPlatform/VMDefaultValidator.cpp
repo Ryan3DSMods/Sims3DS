@@ -35,7 +35,7 @@ bool VMDefaultValidator::CanSendbackObject(VMAvatar* ava, VMGameObject*) { retur
 DeleteMode VMDefaultValidator::GetDeleteMode(DeleteMode desired, VMAvatar* ava, VMEntity* obj) {
     if (desired > DeleteMode::Delete) return DeleteMode::Disallowed;
     if (obj == nullptr || ava == nullptr) return DeleteMode::Disallowed;
-    bool isAvatar = dynamic_cast<VMAvatar*>(obj) != nullptr;
+    bool isAvatar = FSO::SimAntics::ToAvatar(obj) != nullptr;
     if (desired == DeleteMode::Sendback) {
         if (obj->PersistID == 0 || isAvatar || !CanSendbackObject(ava, (VMGameObject*)obj)) desired = DeleteMode::Disallowed;
     } else if (desired == DeleteMode::Delete) {
