@@ -281,7 +281,12 @@ void VMTS1Travel::RequestLotSwitch(VM* vm, VMAvatar* caller, int16_t lotId)
     auto family = VMTS1Neighbourhood::CurrentFamily(vm);
     crossData.ActiveFamily = family;
     crossData.DowntownSimGUID = (caller != nullptr) ? caller->Object->OBJ->GUID : 0;
-    crossData.LotTransitInfo = (vacation) ? (int16_t)1 : vm->GetGlobalValue(34);
+    // FIX(sims): Old Town too: the whole family boards the shuttle and NeighborhoodPedMarker 'Main - Family Spawn' calls 26
+    // ("Build The Vacation Family") as the island's does, but only the caller arrived. (Magic Town sets global 34 itself;
+    // Downtown and Studio Town take one Sim.)
+    bool oldTown = (lotId >= 1 && lotId <= 20) || (lotId >= 50 && lotId <= 80);
+    if (oldTown && family != nullptr && family->HouseNumber == lotId) oldTown = false; // going home
+    crossData.LotTransitInfo = (vacation || oldTown) ? (int16_t)1 : vm->GetGlobalValue(34);
     int16_t here = vm->GetGlobalValue(VMTS1Neighbourhood::GLOBAL_CURRENT_HOUSE);
     if (family != nullptr && family->HouseNumber == here) crossData.ReturnHouse = here;
     std::vector<VMAvatar*> people;

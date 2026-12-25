@@ -515,7 +515,13 @@ void VMAvatar::Tick() {
     if (Thread != nullptr) {
         MotiveDecay->Tick(this, Thread->Context);
         SetPersonData(VMPersonDataVariable::OnlineJobGrade, std::max((int16_t)0, Thread->Context->VM->GetGlobalValue(11))); //force job grade to what we expect
-        if (Position() == LotTilePos::OUT_OF_WORLD) {
+        // FIX(sims): FreeSO's rescue put every Sim that is out of the world back at the mailbox, a tick later. In TS1 the
+        // game itself takes Sims out of the world: in a taxi, bus, limo or the holiday car (they "got in" and stood on the
+        // pavement beside it), on a ride, in a teleporter, abducted by aliens. Only a family member who is not doing
+        // anything is lost; visitors come and go by their own trees.
+        bool away = Thread->Context->VM->TS1 && (Thread->ActiveAction() != nullptr ||
+            GetPersonData((VMPersonDataVariable)61) != Thread->Context->VM->GetGlobalValue(9));
+        if (Position() == LotTilePos::OUT_OF_WORLD && !away) {
             //uh oh!
             VMEntity* mailbox = nullptr;
             for (auto x : Thread->Context->VM->Entities) {
