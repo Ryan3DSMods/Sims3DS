@@ -107,6 +107,11 @@ public:
     VMEntity* SearchObject = nullptr;
     int32_t SearchInstruction = -1;
     bool IsEndlessSearch(VMStackFrame* frame, VMInstruction& instruction);
+    // FIX(sims) speed: the 'main' tree is waiting in a Sleep, see VMThread::TickSleep
+    VMStackFrame* SleepFrame = nullptr;
+    VMRoutine* SleepRoutine = nullptr;
+    int16_t SleepInstruction = -1, SleepVar = 0;
+    bool TickSleep();
     // the maximum number of primitives a thread can execute in one frame. Tweak appropriately.
     static const int32_t MAX_LOOP_COUNT;
 

@@ -131,6 +131,7 @@ public:
 private:
     double _FpsTime = 0, _FpsShown = 0; int _FpsFrames = 0; // cheat "fps"
     bool _BottomOverlay = false; int _BottomAge = 0, _BottomMode = -1;
+    std::string _StillKey; int _StillFrames = 0; // FIX(sims) speed: the message window on the screens, frames since it changed
     void UpdateFrame();
     void RunUpdate(const update::Info& info);
     bool LotFlow(const AppInput& in);

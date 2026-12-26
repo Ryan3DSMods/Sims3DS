@@ -468,7 +468,12 @@ Animation* TS1BCFProvider::GetAnimation(const std::string& name) {
     }
     auto bcf = GetBCF(it->second);
     if (bcf == nullptr) return nullptr;
-    for (auto& anim : bcf->Animations) if (Lower(anim->Name) == key) return anim.get();
+    for (auto& anim : bcf->Animations) { // FIX(sims) speed: asked for every tick of every animation, compare in place
+        if (anim->Name.size() != key.size()) continue;
+        size_t i = 0;
+        while (i < key.size() && (char)std::tolower((unsigned char)anim->Name[i]) == key[i]) i++;
+        if (i == key.size()) return anim.get();
+    }
     return nullptr;
 }
 

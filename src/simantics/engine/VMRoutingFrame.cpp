@@ -277,18 +277,36 @@ bool VMRoutingFrame::AttemptWalk() {
     obstacles.push_back(VMObstacle(bx - 16, by - 16, bx, by + height + 16));
     obstacles.push_back(VMObstacle(bx + width, by - 16, bx + width + 16, by + height + 16));
 
+    auto blocks = [&](VMEntity* obj) {
+        auto flags = (VMEntityFlags)obj->GetValue(VMStackObjectVariable::Flags);
+        if (!(FSO::SimAntics::ToGameObject(obj) != nullptr || AvatarsToConsider.count(FSO::SimAntics::ToAvatar(obj)))) return false;
+        if (!((flags & VMEntityFlags::DisallowPersonIntersection) > 0 || (flags & VMEntityFlags::AllowPersonIntersection) == 0)) return false;
+        std::vector<int16_t> a1 = { obj->ObjectID, 0, 0, 0 };
+        std::vector<int16_t> a2 = { Caller->ObjectID, 0, 0, 0 };
+        return !(Caller->ExecuteEntryPoint(5, VM()->Context, true, obj, &a1) || obj->ExecuteEntryPoint(5, VM()->Context, true, Caller, &a2));
+    };
+
+    // FIX(sims) speed: a Sim told to go where it already stands (the Vacation desk clerks, twice a tick) only has to turn.
+    // The answer needs no list of obstacles, unless one of them covers the spot (see QA2 below): the collision trees of
+    // everything in the room were a quarter of the simulation's work on Vacation Island.
+    if (startPos.x == CurRoute->Position.x && startPos.y == CurRoute->Position.y) {
+        const Point at((int)startPos.x, (int)startPos.y);
+        auto covers = [&](std::vector<VMObstacle>& list) { for (auto& r : list) if (r.HardContains(at)) return true; return false; };
+        bool inside = covers(obstacles) || covers(roomInfo.Room.WallObs) || (!IgnoreRooms && covers(roomInfo.Room.RoomObs));
+        std::vector<VMEntity*> on; // whatever lies over the spot
+        for (auto obj : roomInfo.Entities) {
+            auto ft = obj->Footprint.get();
+            if (obj != Caller && ft != nullptr && VMObstacle(ft->x1 - 3, ft->y1 - 3, ft->x2 + 3, ft->y2 + 3).HardContains(at)) on.push_back(obj);
+        }
+        for (size_t i = 0; !inside && i < on.size(); i++) inside = blocks(on[i]);
+        if (!inside) { State = VMRoutingFrameState::TURN_ONLY; return true; }
+    }
+
     auto ents = roomInfo.Entities; //copy: entry points may change room membership
     for (auto obj : ents) {
         auto ft = obj->Footprint.get();
 
-        auto flags = (VMEntityFlags)obj->GetValue(VMStackObjectVariable::Flags);
-        std::vector<int16_t> a1 = { obj->ObjectID, 0, 0, 0 };
-        std::vector<int16_t> a2 = { Caller->ObjectID, 0, 0, 0 };
-        if (obj != Caller && ft != nullptr &&
-            (FSO::SimAntics::ToGameObject(obj) != nullptr || AvatarsToConsider.count(FSO::SimAntics::ToAvatar(obj))) &&
-            ((flags & VMEntityFlags::DisallowPersonIntersection) > 0 || (flags & VMEntityFlags::AllowPersonIntersection) == 0)
-            && (!(Caller->ExecuteEntryPoint(5, VM()->Context, true, obj, &a1)
-                || obj->ExecuteEntryPoint(5, VM()->Context, true, Caller, &a2))))
+        if (obj != Caller && ft != nullptr && blocks(obj))
             obstacles.push_back(VMObstacle(ft->x1 - 3, ft->y1 - 3, ft->x2 + 3, ft->y2 + 3));
     }
 

@@ -254,7 +254,7 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
     // the time is up, two more run so that the picture is right.
     using FSO::SimAntics::VMAvatar;
     bool over = false;
-    double budget = speed == 3 ? _Cfg.VMBudgetMs * 1.6 : _Cfg.VMBudgetMs; // ultra: time first, then smooth pictures
+    double budget = _Cfg.VMBudgetMs * (speed == 3 ? 2.5 : speed == 2 ? 1.4 : 1.0); // faster: time first, then smooth pictures
     while (done < n) {
         VMAvatar::PoseVisible = over || done + 2 >= n;
         s.Update(1);
@@ -269,6 +269,17 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
 
     // ---------------- render
     double t1 = Now();
+    // FIX(sims) speed: a message window stops the game and nothing on either screen moves, but painting it takes 0.15 to
+    // 0.2 s on the 3DS: five pictures a second, and a quick tap on OK could fall between two of them. Paint it a few
+    // times (its picture may arrive late), then keep it until there is input, or for a second and a half.
+    if (!s.Dialogs.empty() && done == 0 && s.Dialogs.front().Type != 6 && s.Dialogs.front().Type != 10 && s.Dialogs.front().Type != 12
+        && !(_LotDialog && _LotDialog->Open) && !Cheats.Open && !_Cfg.ShowStats && !cheat.Fps
+        && in.Down == 0 && in.Held == 0 && !in.Touching && !in.TouchDown && !in.TouchUp
+        && std::fabs(in.CircleX) + std::fabs(in.CircleY) + std::fabs(in.CStickX) + std::fabs(in.CStickY) < 0.2f) {
+        std::string key = std::to_string(s.Dialogs.size()) + s.Dialogs.front().Title + "\n" + s.Dialogs.front().Message;
+        if (key != _StillKey) { _StillKey = key; _StillFrames = 0; }
+        if (++_StillFrames > 3 && _StillFrames % 90 != 0) { Stats.World = Stats.Ui = 0; BottomDrawn = false; return; }
+    } else _StillFrames = 0;
     // FreeSims: walls cut around the mouse. ADDED(sims): around the pointer or the stylus, whichever is in use;
     // with the pointer hidden and no touch the last cut stays.
     if (lot.CutFollow) s.UpdateMouseCut(true, lot.CutX, lot.CutY);
@@ -287,6 +298,7 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
         bool overlay = !s.Dialogs.empty() || (_LotDialog && _LotDialog->Open);
         bool now = overlay || _BottomOverlay || in.Down != 0 || in.TouchDown || in.TouchUp || _BottomMode != (int)lot.CurrentMode;
         int every = in.Touching || lot.Pie.IsOpen ? std::min(2, _Cfg.BottomInterval) : _Cfg.BottomInterval;
+        if (speed == 3 && !in.Touching && !lot.Pie.IsOpen) every = std::max(every, 3); // the time goes to the game
         lot.SkipBottom = !now && ++_BottomAge < every;
         if (!lot.SkipBottom) _BottomAge = 0;
         if (now && _BottomAge == 0 && (in.Down != 0 || in.TouchDown || in.TouchUp)) _BottomAge = every; // and once more: what the press changed

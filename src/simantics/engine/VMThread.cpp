@@ -12,6 +12,7 @@
 #include <algorithm>
 #include "simantics/engine/VMThread.h"
 #include "simantics/primitives/VMSetToNext.h"
+#include "simantics/primitives/VMSleep.h"
 #include "simantics/engine/VMRoutingFrame.h"
 #include "simantics/engine/VMActionCallback.h"
 #include "simantics/engine/VMSimanticsException.h"
@@ -227,7 +228,24 @@ void VMThread::AbortCurrentInteraction() {
     }
 }
 
+// FIX(sims) speed: most objects of a lot (450 of 550 on Vacation Island) spend nearly every tick counting down a Sleep in
+// their 'main' tree. Count here, without the way through the interpreter; anything special takes the long way.
+bool VMThread::TickSleep() {
+    if (SleepFrame == nullptr) return false;
+    VMStackFrame* frame = Stack.empty() ? nullptr : Stack.back().get();
+    if (frame != SleepFrame || frame->Routine != SleepRoutine || frame->InstructionPointer != (uint16_t)SleepInstruction) { SleepFrame = nullptr; return false; }
+    if (QueueDirty || Interrupt || IsCheck || DialogCooldown != 0 || BlockingState != nullptr || frame->ActionTree || Entity->Dead
+        || ThreadBreak != VMThreadBreakMode::Active || Context->VM->OnTraceInstruction || Entity->GetBadObjects()) return false;
+    int16_t& arg = frame->Args[(size_t)SleepVar];
+    if (arg <= 0) return false; // the last tick, or one of VMSleep's special counts
+    arg--;
+    TicksThisFrame++;
+    ContinueExecution = false;
+    return true;
+}
+
 void VMThread::Tick() {
+    if (TickSleep()) return;
 #ifdef IDE_COMPAT
     if (ThreadBreak == VMThreadBreakMode::Pause) return;
     else if (ThreadBreak == VMThreadBreakMode::Immediate) {
@@ -487,6 +505,10 @@ void VMThread::ExecuteInstruction(VMStackFrame* frame) {
     auto result = handler->Execute(frame, instruction.Operand.get());
     if (Context->VM->OnTraceInstruction) Context->VM->OnTraceInstruction(frame, opcode, (int)result); // ADDED(sims): diagnostics
 
+    if (opcode == 0 && result == VMPrimitiveExitCode::CONTINUE_NEXT_TICK && !IsCheck) { // FIX(sims) speed: see TickSleep
+        SleepFrame = frame; SleepRoutine = frame->Routine; SleepInstruction = (int16_t)frame->InstructionPointer;
+        SleepVar = static_cast<Primitives::VMSleepOperand*>(instruction.Operand.get())->StackVarToDec;
+    }
     HandleResult(frame, &instruction, result);
 }
 
