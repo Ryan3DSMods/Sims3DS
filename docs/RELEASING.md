@@ -33,8 +33,8 @@ your own console.
 ## The easy way: GitHub Actions (no Mac needed)
 
 GitHub builds the zip for you with [.github/workflows/release.yml](../.github/workflows/release.yml):
-on GitHub open **Actions → Build release → Run workflow**, type the version (e.g. `1.1`), tick **publish** and press
-**Run**. About 5 minutes later release `v1.1` is on the Releases page with `Sims3DS-1.1.zip` attached (3D banner,
+on GitHub open **Actions → Build release → Run workflow**, type the version (e.g. `1.2`), tick **publish** and press
+**Run**. About 5 minutes later release `v1.2` is on the Releases page with `Sims3DS-1.2.zip` attached (3D banner,
 124 MB memory mode, silent banner sound). Without **publish** the zip is only a download on the workflow run, which
 is handy for testing it on the console first. Pushing a tag `v1.1` does the same as a publish run.
 
@@ -58,7 +58,7 @@ This needs `3ds-curl` and `3ds-mbedtls` at build time; `make release` stops with
 cd ~/path/to/Sims3DS                       # your clone
 git pull
 source /etc/profile.d/devkit-env.sh
-tools/release/make_release.sh 1.1          # -> dist/Sims3DS-1.1.zip
+tools/release/make_release.sh 1.2          # -> dist/Sims3DS-1.2.zip
 ```
 
 Same thing from the platform folder: `cd src/platform/3ds && make -j4 && make release VERSION=1.0`.

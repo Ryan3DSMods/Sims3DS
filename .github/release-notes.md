@@ -2,7 +2,16 @@
 
 Prefer to do it by hand? Download `Sims3DS-<version>.zip` below (under *Assets*) and follow [these steps](https://github.com/Ryan3DSMods/Sims3DS#without-the-web-builder).
 
-## What's new in 1.1
+## What's new in 1.2
+
+- **Fast forward works on Vacation Island and in the other busy places.** Some lots ran at a few frames per second and stood still for seconds at a time. They are smooth enough to play now, and speeds 2 and 3 really go faster.
+- **Trips by car fixed.** Sims who got in for a holiday or another trip could be put back at the mailbox. They now stay in and leave.
+- **The whole family arrives in Old Town**, not only the Sim who called.
+- **Message windows respond at once.** A quick tap on *OK* could be missed.
+
+Fast forward on a busy lot is still slower than at home, most of all on a regular 3DS.
+
+## Also new since 1.0 (version 1.1)
 
 - **The game tells you about new versions** when it starts (Wi-Fi) and can install them itself. Coming from 1.0, update by hand once more.
 - **11 languages**, chosen at the first start or later in Options.
@@ -20,10 +29,11 @@ Prefer to do it by hand? Download `Sims3DS-<version>.zip` below (under *Assets*)
 
 ## Good to know
 
-- **Already have the game?** Use the [updater](https://ryan3dsmods.github.io/Sims3DS/#update) instead: scan a QR code with FBI, or pick your SD card.
-- **New 3DS, New 3DS XL, New 2DS XL:** install `sims.cia`. **3DS, 3DS XL, 2DS:** install `sims-old3ds.cia` (new, slower, a first trial: see below). Custom firmware needed.
+- **Already have the game?** Version 1.1 offers the update by itself at the start. From 1.0, use the [updater](https://ryan3dsmods.github.io/Sims3DS/#update): scan a QR code with FBI, or pick your SD card.
+- **New 3DS, New 3DS XL, New 2DS XL:** install `sims.cia`. **3DS, 3DS XL, 2DS:** install `sims-old3ds.cia` (slower, still a trial: see below). Custom firmware needed.
 - **No game files are included.** The `extractor` in the zip copies them from **your own** The Sims Complete Collection.
 - **On a regular 3DS** the game starts and shows the neighbourhoods on a real console; longer play is hardly tested. Create-A-Sim froze there in a test version. The likely causes are fixed, but this is not confirmed yet.
+- The speed and car fixes of 1.2 were tested in a 3DS emulator, not on a console yet. If something is off, please open an [issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
 
 The 3D HOME Menu logo is made from "Sims game logo 3D" by [3DTwinkie](https://www.printables.com/@3DTwinkie) (CC BY-SA 4.0).
 Unofficial fan project, not affiliated with Electronic Arts or Maxis.
