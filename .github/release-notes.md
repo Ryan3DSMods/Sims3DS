@@ -1,4 +1,6 @@
-**Download `Sims3DS-<version>.zip` below** (under *Assets*) and follow the 4 steps in the [README](https://github.com/Ryan3DSMods/Sims3DS#install-in-4-steps).
+**New here? Use the [web builder](https://ryan3dsmods.github.io/Sims3DS/).** It puts the game on your SD card from your own copy, right in your browser. You don't need the files below for that.
+
+Prefer to do it by hand? Download `Sims3DS-<version>.zip` below (under *Assets*) and follow [these steps](https://github.com/Ryan3DSMods/Sims3DS#without-the-web-builder).
 
 ## What's new in 1.1
 

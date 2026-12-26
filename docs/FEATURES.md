@@ -35,17 +35,8 @@
 
 ## Mods
 
-Copy custom content to `sdmc:/3ds/sims/Downloads/` as on the PC, best in a folder of its own (any depth):
-
-- objects as loose `.iff` files or `.far` archives; an object with the same GUID as one of the game's replaces it (hacks);
-- wallpapers and floors (`.wll`, `.flr`);
-- hacked globals: `GameData/Global/<name>.iff`; hacked objects may also go to `GameData/Objects`, `GameData/UserObjects`,
-  `ExpansionShared` or `ExpansionPack*`;
-- skins: `GameData/Skins/`.
-
-New, changed and removed files are noticed at the next start. An object whose mod was removed disappears from the houses
-the next time they are saved. Objects without catalogue sort data are under "+" (Other). Do not use the name of the
-game's own Downloads folders (`Downloads/X/X.far`) for a mod that replaces a game object.
+Custom content from the PC game works: objects, wallpapers, floors, skins and hacks. How to add it: [Mods and custom
+content](MODS.md).
 
 ## Original 3DS / 2DS
 
