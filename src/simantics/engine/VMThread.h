@@ -100,6 +100,13 @@ public:
     // the number of ticks that have executed so far this frame. If this exceeds the allowed max,
     // the thread resets, and a SimAntics Error pops up.
     int32_t TicksThisFrame = 0;
+    // FIX(sims) speed: finds a check tree that can never end, see VMThread::IsEndlessSearch
+    int32_t SearchRun = 0;
+    int32_t SearchMark = 16;
+    VMStackFrame* SearchFrame = nullptr;
+    VMEntity* SearchObject = nullptr;
+    int32_t SearchInstruction = -1;
+    bool IsEndlessSearch(VMStackFrame* frame, VMInstruction& instruction);
     // the maximum number of primitives a thread can execute in one frame. Tweak appropriately.
     static const int32_t MAX_LOOP_COUNT;
 

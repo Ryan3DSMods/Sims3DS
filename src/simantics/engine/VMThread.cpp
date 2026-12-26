@@ -11,6 +11,7 @@
 #include "files/formats/iff/chunks/FAMI.h"
 #include <algorithm>
 #include "simantics/engine/VMThread.h"
+#include "simantics/primitives/VMSetToNext.h"
 #include "simantics/engine/VMRoutingFrame.h"
 #include "simantics/engine/VMActionCallback.h"
 #include "simantics/engine/VMSimanticsException.h"
@@ -413,9 +414,36 @@ void VMThread::ExecuteSubRoutine(VMStackFrame* frame, BHAV* bhav, FSO::Content::
     Push(childFrame);
 }
 
+// FIX(sims) speed: the Polar Bear beach blanket (Vacation Island) is a copy of another one and its 'Clean up Picnic
+// Basket TEST' still looks for a part that only the other one has, going round its own parts forever. The 20,000
+// primitive limit in Tick stopped it, but a maid or janitor asks this many times a second: up to 5 seconds of work per
+// update on the 3DS, so the island could not be sped up. A check that runs only 'Set To Next' (into the stack object)
+// and 'Test Object Type' has no state besides its instruction and its stack object: back at the same pair, it never
+// ends, and the answer the limit would give can be given at once.
+bool VMThread::IsEndlessSearch(VMStackFrame* frame, VMInstruction& instruction) {
+    bool search = instruction.Opcode == 32;
+    if (instruction.Opcode == 31) {
+        auto operand = static_cast<Primitives::VMSetToNextOperand*>(instruction.Operand.get());
+        search = operand->TargetOwner == Scopes::VMVariableScope::StackObjectID;
+    }
+    if (!search) { SearchRun = 0; SearchMark = 16; SearchFrame = nullptr; return false; }
+    if (frame->StackObject != nullptr && frame == SearchFrame && frame->StackObject == SearchObject && frame->InstructionPointer == SearchInstruction) return true;
+    if (++SearchRun >= SearchMark) { // remember a later point each time, so a loop that starts late is found too
+        SearchMark = SearchRun * 2;
+        SearchFrame = frame; SearchObject = frame->StackObject; SearchInstruction = frame->InstructionPointer;
+    }
+    return false;
+}
+
 void VMThread::ExecuteInstruction(VMStackFrame* frame) {
     VMInstruction& instruction = frame->GetCurrentInstruction();
     auto opcode = instruction.Opcode;
+
+    if (IsCheck && Context->VM->TS1 && IsEndlessSearch(frame, instruction)) { // FIX(sims) speed: same as the limit in Tick
+        Stack.clear();
+        LastStackExitCode = VMPrimitiveExitCode::RETURN_FALSE;
+        return;
+    }
 
     if (opcode >= 256) {
         BHAV* bhav = nullptr;
