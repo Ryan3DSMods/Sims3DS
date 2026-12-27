@@ -9,6 +9,7 @@
 #include "files/LoadProgress.h"
 #include "vitaboy/content/TS1AvatarProvider.h"
 #include "vitaboy/BCFReadProxy.h"
+#include "vitaboy/Avatar.h"
 #include "files/FAR1/FAR1Archive.h"
 #include "files/formats/iff/chunks/STR.h"
 #include <algorithm>
@@ -580,6 +581,13 @@ size_t TS1AvatarContent::ReleaseCaches() // FIX(sims): see TS1AvatarProvider.h
     bytes += FSO::Vitaboy::Animation::UnloadAllKeyframes();
     BCF.TrimCache(); // after the keyframe list no longer points at its animations
     return bytes;
+}
+
+size_t TS1AvatarContent::TrimUnused() // FIX(sims): see TS1AvatarProvider.h
+{
+    std::unordered_set<const void*> used;
+    for (auto* a : Avatar::Live()) for (auto& b : a->Bindings) if (b) { used.insert(b->Mesh); used.insert(b->Texture); }
+    return AvatarMeshes.Keep(used) + AvatarTextures.Keep(used);
 }
 
 std::string TS1AvatarContent::s_BasePath;

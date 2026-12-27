@@ -68,6 +68,7 @@ public:
     void OnScrollChanged(WorldState& world) override;
 
     void ValidateSprite(WorldState& world);
+    Utils::DGRPRenderer& Renderer() { return dgrp; } // FIX(sims) memory: World::DropUndrawn
     st::Vector2 GetScreenPos(WorldState& world);
 
     void Update(WorldState& world) override;

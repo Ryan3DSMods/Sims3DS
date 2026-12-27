@@ -8,6 +8,7 @@
 // BMP files (8-bit palettised, some RLE8). They are kept palettised (w*h bytes + 256-entry
 // palette) which is 4x smaller than RGBA - 64KB for the usual 256x256 body texture.
 #pragma once
+#include "core/pool.h" // FIX(sims) memory
 #include <cstdint>
 #include <cmath>
 #include <string>
@@ -20,8 +21,8 @@ public:
     int32_t Width = 0;
     int32_t Height = 0;
     bool Paletted = true;
-    std::vector<uint8_t> Indices;   // Paletted: Width*Height indices, row 0 = top of the image
-    std::vector<uint32_t> Pixels;   // !Paletted: Width*Height packed RGBA (R | G<<8 | B<<16 | A<<24)
+    st::pool_vector<uint8_t> Indices;   // Paletted: Width*Height indices, row 0 = top of the image
+    st::pool_vector<uint32_t> Pixels;   // !Paletted: Width*Height packed RGBA (R | G<<8 | B<<16 | A<<24)
     uint32_t Palette[256] = {};     // packed RGBA
     int32_t WidthMask = 0, HeightMask = 0; // Width-1/Height-1 when power of two, else 0
     std::string Name;

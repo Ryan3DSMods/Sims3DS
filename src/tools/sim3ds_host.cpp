@@ -41,7 +41,9 @@
 #include "app/buy/UIBuyMode.h"
 #include "app/buy/UICatalog.h"
 #include "app/App.h"
+#include "core/pool.h"
 #include "app/update/Update.h"
+#include <csignal>
 #include <algorithm>
 #include "files/formats/iff/chunks/NGBH.h"
 #include "simantics/model/VMSetToNextCache.h"
@@ -324,6 +326,11 @@ int main(int argc, char** argv) {
     }
     // TS1(sims): SIM3DS_LOGSTEPS=1: the 3DS log.txt step lines (time, heap, SD I/O per loading step)
     cfg.LogSteps = getenv("SIM3DS_LOGSTEPS") != nullptr;
+    if (const char* h = getenv("SIM3DS_POOL")) st::pool::Init((size_t)(atof(h) * 1048576)); // FIX(sims) memory
+    if (const char* h = getenv("SIM3DS_HEAP")) { // FIX(sims) memory: MB the console has, for App::GuardMemory
+        size_t max = (size_t)(atof(h) * 1048576);
+        cfg.HeapFree = [max]() -> size_t { size_t u = mallinfo2().uordblks; return u < max ? max - u : 0; };
+    }
     cfg.MemInfo = []() {
         char buf[96];
         snprintf(buf, sizeof buf, "heap live %.1f MB, peak %.1f MB", g_HeapLive / 1048576.0, g_HeapPeak / 1048576.0);
@@ -749,6 +756,7 @@ int main(int argc, char** argv) {
             }
         }
         else if (cmd == "autodlg") { std::string v; ss >> v; h.autoDialogs = v == "on"; }
+        else if (cmd == "raise") { int n = 0; ss >> n; std::raise(n); } // ADDED(sims) memory: a mark for a heap tool (docs/TESTING.md)
         else if (cmd == "clock") { // TS1(sims): game clock + motives of the family
             if (auto s = h.app.Session()) {
                 auto vm = s->VM();

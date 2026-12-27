@@ -7,6 +7,7 @@
 // Also: AnimationMotion, PropertyList, TimePropertyList, TimePropertyListItem.
 // PropertyListItem lives here too (Bone.cs in C#) so the VM can include just this header.
 #pragma once
+#include "core/pool.h" // FIX(sims) memory
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -92,8 +93,8 @@ public:
     float Duration = 0;
     float Distance = 0;
     uint8_t IsMoving = 0;
-    std::vector<Vector3> Translations;
-    std::vector<Quaternion> Rotations;
+    st::pool_vector<Vector3> Translations;
+    st::pool_vector<Quaternion> Rotations;
     std::vector<AnimationMotion> Motions;
 
     uint32_t TranslationCount = 0;
@@ -123,7 +124,7 @@ public:
     /// Loads the CFP keyframes on demand (no-op when loaded or when no loader is registered).
     bool EnsureKeyframes();
     /// Frees the keyframes again (can be reloaded later by EnsureKeyframes).
-    void UnloadKeyframes() { std::vector<Vector3>().swap(Translations); std::vector<Quaternion>().swap(Rotations); }
+    void UnloadKeyframes() { st::pool_vector<Vector3>().swap(Translations); st::pool_vector<Quaternion>().swap(Rotations); }
     /// Registered by the TS1 content provider: fills Translations/Rotations from the CFP.
     static bool (*KeyframeLoader)(Animation* anim);
     /// FIX(sims): the loaded keyframes are kept within this budget (least recently posed are unloaded first and

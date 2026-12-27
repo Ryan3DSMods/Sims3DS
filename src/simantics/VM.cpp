@@ -228,7 +228,19 @@ void VM::RemoveEntity(VMEntity* entity) {
         ObjectsById.erase(entity->ObjectID);
         if (entity->ObjectID < ObjectId) ObjectId = entity->ObjectID; //this id is now the smallest free object id.
     }
+    if (!entity->Dead && FSO::SimAntics::ToAvatar(entity) != nullptr) Departed.emplace_back(entity, Context->Clock->Ticks);
     entity->Dead = true;
+}
+
+void VM::SweepDeparted() { // FIX(sims) memory: see VM.h
+    int64_t now = Context->Clock->Ticks;
+    for (size_t i = 0; i < Departed.size();) {
+        if (now - Departed[i].second < 3000) { i++; continue; }
+        auto av = FSO::SimAntics::ToAvatar(Departed[i].first);
+        if (av != nullptr && av->Avatar) av->Avatar->ReleaseBody();
+        Departed[i] = Departed.back();
+        Departed.pop_back();
+    }
 }
 
 void VM::DeleteFromObjList(std::vector<VMEntity*>& list, VMEntity* entity) {

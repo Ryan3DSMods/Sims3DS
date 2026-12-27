@@ -57,3 +57,6 @@ build-port/simsave: $(OBJ) build-port/src/tools/simsave.o
 build-port/simcache: $(OBJ) $(APP_OBJ) build-port/src/tools/simcache.o
 	$(CXX) $(CXXFLAGS) $^ -o $@ -lz
 -include build-port/src/tools/simcache.d
+# FIX(sims) memory: streamed XA sounds against the whole-file decoder (src/tools/xacheck.cpp)
+build-port/xacheck: $(OBJ) build-port/src/tools/xacheck.o
+	$(CXX) $(CXXFLAGS) $^ -o $@ -lz

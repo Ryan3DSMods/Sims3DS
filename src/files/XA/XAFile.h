@@ -5,6 +5,7 @@
  */
 // Translated from FreeSims sims.files/XA/XAFile.cs (Maxis/EA XA ADPCM: "XAI\0" sound/speech, "XAJ\0" music).
 #pragma once
+#include "core/pool.h" // FIX(sims) memory
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -33,7 +34,7 @@ private:
     // C#: BinaryReader m_Reader / BinaryWriter m_Writer / MemoryStream m_DecompressedStream
     std::vector<uint8_t> m_Input;
     size_t m_ReadPos = 0;
-    std::vector<uint8_t> m_DecompressedStream;
+    st::pool_vector<uint8_t> m_DecompressedStream;
     size_t m_DataStart = 0; // sims: offset of the PCM after the RIFF header written by DecompressFile
 
     // Note that the part of the header from (wTag) until
@@ -61,7 +62,7 @@ public:
     /// The decompressed wave data as a byte array (a complete RIFF/WAVE file).
     /// Will not contain any data unless DecompressFile() has been called!
     /// </summary>
-    const std::vector<uint8_t>& DecompressedData() const { return m_DecompressedStream; }
+    const st::pool_vector<uint8_t>& DecompressedData() const { return m_DecompressedStream; }
 
     // sims: direct access to the decoded PCM (s16 LE, interleaved) and its format, so the mixer does not
     // have to parse the RIFF header again.

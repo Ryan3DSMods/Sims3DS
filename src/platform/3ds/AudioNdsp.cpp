@@ -40,7 +40,9 @@ void DspCallback(void*) { LightEvent_Signal(&g_Wake); }
 
 void Fill(ndspWaveBuf& wb) {
     u64 t0 = svcGetSystemTick();
-    g_Mixer->Mix(wb.data_pcm16, NdspBackend::kFrames);
+    // FIX(sims) memory: nothing catches an exception in this thread; the game stopped and the last buffers kept sounding
+    try { g_Mixer->Mix(wb.data_pcm16, NdspBackend::kFrames); }
+    catch (...) { std::memset(wb.data_pcm16, 0, NdspBackend::kFrames * 2 * sizeof(int16_t)); }
     NdspBackend::MixMs = (float)((double)(svcGetSystemTick() - t0) / (SYSCLOCK_ARM11 / 1000.0));
     DSP_FlushDataCache(wb.data_pcm16, NdspBackend::kFrames * 2 * sizeof(int16_t));
     wb.nsamples = NdspBackend::kFrames;

@@ -52,6 +52,9 @@ public:
 
     virtual void InitBlueprint(FSO::LotView::Model::Blueprint* blueprint);
 
+    /// FIX(sims) memory: frees the pictures of objects that were not drawn for `age` frames (off screen, or resting in
+    /// the cached layers); nothing has to be drawn again.
+    size_t DropUndrawn(uint32_t age);
     void InvalidateZoom();
     void InvalidatePreciseZoom();
     void InvalidateRotation();
@@ -69,6 +72,7 @@ public:
 
     /// Static layer re-render scroll margin (pixels, see World2D::SCROLL_BUFFER).
     void SetScrollBuffer(int32_t px) { _2DWorld.SCROLL_BUFFER = px; }
+    static int32_t SlackRows; // FIX(sims) memory: spare rows of every layer (World2D::PreDraw); each costs 18 KB
     /// For tools: static layers drawn in full, strips, changed areas, pixels of strips + areas (since the start).
     std::vector<int64_t> Redraws() const { return { _2DWorld.StaticRedraws, _2DWorld.StripRedraws, _2DWorld.DirtyRedraws, _2DWorld.StripPixels }; }
     World2D& Get2DWorld() { return _2DWorld; }

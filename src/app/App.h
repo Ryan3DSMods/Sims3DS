@@ -56,6 +56,7 @@ public:
         update::Updater* Updates = nullptr; // ADDED(sims): looks for a new release (app/update/Update.h); none = never
         // TS1(sims): loading diagnostics (front/AppFlow.cpp InstallLoadHooks)
         bool LogSteps = false;                 // print a timestamped line per loading step (3DS: log.txt, flushed)
+        std::function<size_t()> HeapFree;     // FIX(sims) memory: bytes malloc can still hand out (GuardMemory)
         std::function<std::string()> MemInfo;  // platform memory summary for those lines ("heap 12.3 MB free ...")
         std::function<double()> CpuMs;         // host: process CPU time (the 3DS estimate of each step); empty on the 3DS
     };
@@ -131,6 +132,14 @@ public:
 private:
     double _FpsTime = 0, _FpsShown = 0; int _FpsFrames = 0; // cheat "fps"
     bool _BottomOverlay = false; int _BottomAge = 0, _BottomMode = -1;
+    void GuardMemory(bool now = false);          // FIX(sims) memory: see App.cpp
+    double _GuardAt = 0, _GuardFreed = -1e9, _GuardTold = -1e9, _HeapAt = 0;
+    void MemoryMessage();                        // "save and come in again", once a lot
+    bool _MemoryTold = false;
+    std::vector<uint8_t> _Reserve;               // given back when a frame runs out of memory: enough to go on and save
+public:
+    void OutOfMemory();                          // a frame ended in std::bad_alloc
+private:
     std::string _StillKey; int _StillFrames = 0; // FIX(sims) speed: the message window on the screens, frames since it changed
     void UpdateFrame();
     void RunUpdate(const update::Info& info);

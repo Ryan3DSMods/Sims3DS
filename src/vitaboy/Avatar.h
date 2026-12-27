@@ -56,7 +56,7 @@ public:
     /// </summary>
     explicit Avatar(FSO::Vitaboy::Skeleton* skel);
     Avatar(const Avatar& old);
-    virtual ~Avatar() {}
+    virtual ~Avatar();
     Avatar& operator=(const Avatar&) = delete;
 
     /// <summary>
@@ -72,6 +72,11 @@ public:
     /// Removes an Appearance instance from this avatar.
     /// </summary>
     void RemoveAppearance(const std::shared_ptr<AvatarAppearanceInstance>& appearance, bool dispose);
+
+    /// FIX(sims) memory: no meshes and an empty skeleton (as for a null one); for Sims who left the lot.
+    void ReleaseBody();
+    /// FIX(sims) memory: every avatar there is, so that unused meshes and textures can be told (TS1AvatarContent::TrimUnused)
+    static std::vector<Avatar*>& Live() { static auto* v = new std::vector<Avatar*>(); return *v; }
 
     // STUB(3ds): StoreOnGPU(GraphicsDevice) uploaded every binding's mesh/texture.
     void StoreOnGPU(void* /*device*/) {}

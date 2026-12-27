@@ -5,6 +5,7 @@
  */
 // FSO.Vitaboy.Mesh (sims.common/rendering/vitaboy/Mesh.cs)
 #pragma once
+#include "core/pool.h" // FIX(sims) memory
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -21,12 +22,12 @@ class IOProxy;
 class Mesh {
 public:
     /** 3D Data **/
-    std::vector<VitaboyVertex> VertexBuffer;
+    st::pool_vector<VitaboyVertex> VertexBuffer;
 
-    std::vector<int32_t> BlendVertBoneIndices;
-    std::vector<Vector3> BlendVerts;
+    st::pool_vector<int32_t> BlendVertBoneIndices;
+    st::pool_vector<Vector3> BlendVerts;
 
-    std::vector<int16_t> IndexBuffer;
+    st::pool_vector<int16_t> IndexBuffer;
     int32_t NumPrimitives = 0;
     std::vector<BoneBinding> BoneBindings;
     std::vector<FSO::Vitaboy::BlendData> BlendData;

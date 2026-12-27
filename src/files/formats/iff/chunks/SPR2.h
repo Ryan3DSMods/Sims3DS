@@ -8,6 +8,7 @@
 #include "files/formats/iff/AbstractIffChunk.h"
 #include "files/formats/iff/chunks/PALT.h"
 #include "files/utils/ITextureProvider.h"
+#include "core/pool.h" // FIX(sims) memory
 #include <memory>
 
 namespace FSO { namespace Files { namespace Formats { namespace IFF { namespace Chunks {
@@ -27,9 +28,9 @@ public:
     // (pixels with alpha 0 are never drawn; only their unused RGB differs). PixelData is used by frames built
     // with SetData (editor path); Color(i)/ExpandColors() give RGBA either way.
     std::vector<Color> PixelData;
-    std::vector<uint8_t> AlphaData;
-    std::vector<uint8_t> ZBufferData;
-    std::vector<uint8_t> PalData;
+    st::pool_vector<uint8_t> AlphaData;
+    st::pool_vector<uint8_t> ZBufferData;
+    st::pool_vector<uint8_t> PalData;
     const Color* PalColors = nullptr;
     bool HasColor() const { return !PixelData.empty() || (PalColors != nullptr && !PalData.empty()); }
     uint8_t AlphaAt(size_t i) const { return !PixelData.empty() ? PixelData[i].A : AlphaData[i]; }
@@ -71,6 +72,10 @@ public:
     // (~7 bytes per pixel) and DecodeIfRequired rebuilds them on next use. Returns the bytes freed.
     bool KeepCompressed = false;
     size_t DropDecoded();
+    // FIX(sims) memory: decoded before and dropped since; Width, Height and HadZ are still right (DGRPRenderer)
+    bool Dropped() const { return HasToDecode && WasDecoded; }
+    bool Decoded() const { return !HasToDecode && !PalData.empty(); }
+    bool WasDecoded = false, HadZ = false;
     // FIX(sims): frames of a deferred (on-disk) object SPR2 do not keep their compressed bytes in memory: they are
     // read again from the file (FilePool::ReadAt, one seek + read) when decoded. The compressed frames of all three
     // zooms (near = 4x medium) were ~27 MB on a big lot (Magic Town 96), the largest item of the lot's heap.

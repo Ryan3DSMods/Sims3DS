@@ -5,6 +5,7 @@
  */
 // sims audio — RIFF/WAVE reading and writing.
 #include "audio/WavFile.h"
+#include <algorithm>
 #include <cstring>
 
 namespace simaudio {
@@ -119,6 +120,99 @@ int WavStream::Read(int16_t* out, int maxFrames) {
     if (bps == 2) for (size_t i = 0; i < n; i++) out[i] = (int16_t)RdU16(&_Tmp[i * 2]);
     else for (size_t i = 0; i < n; i++) out[i] = (int16_t)(((int)_Tmp[i] - 128) << 8);
     return (int)(got / frameBytes);
+}
+
+// ---- XaStream (FIX(sims) memory, see WavFile.h); the arithmetic is files/XA/XAFile.cpp's
+bool XaStream::Header(const uint8_t* h, size_t n, size_t length) {
+    if (n < 24 || h[0] != 'X' || h[1] != 'A') return false;
+    uint32_t bytes = h[4] | (h[5] << 8) | (h[6] << 16) | ((uint32_t)h[7] << 24);
+    _Ch = h[10] | (h[11] << 8);
+    _Rate = (int)(h[12] | (h[13] << 8) | (h[14] << 16) | ((uint32_t)h[15] << 24));
+    if (_Ch < 1 || _Ch > 2 || _Rate <= 0) return false;
+    _Length = length;
+    size_t block = 15 * (size_t)_Ch, packed = length - 24, rest = packed % block;
+    size_t most = packed / block * 28 + (rest > (size_t)_Ch ? (rest - _Ch) / _Ch * 2 : 0);
+    _Total = bytes > 0 ? std::min(most, (size_t)bytes / (2 * (size_t)_Ch)) : most;
+    return _Total > 0;
+}
+
+std::unique_ptr<XaStream> XaStream::Open(std::shared_ptr<const st::pool_vector<uint8_t>> packed) {
+    if (!packed) return nullptr;
+    std::unique_ptr<XaStream> s(new XaStream());
+    if (!s->Header(packed->data(), packed->size(), packed->size())) return nullptr;
+    s->_Mem = packed;
+    return s;
+}
+
+std::unique_ptr<XaStream> XaStream::Open(const std::string& path, long offset, long length) {
+    std::unique_ptr<XaStream> s(new XaStream());
+    s->_Path = path;
+    s->_Base = offset;
+    s->_F = std::fopen(path.c_str(), "rb");
+    uint8_t h[24];
+    if (!s->_F || std::fseek(s->_F, offset, SEEK_SET) != 0) return nullptr;
+    size_t got = std::fread(h, 1, sizeof h, s->_F);
+    if (!s->Header(h, got, (size_t)length)) return nullptr;
+    return s;
+}
+
+XaStream::~XaStream() { ReleaseFile(); }
+void XaStream::ReleaseFile() { if (_F) std::fclose(_F); _F = nullptr; }
+
+bool XaStream::Rewind() {
+    _Pos = 24; _Done = 0; _BlockFrames = _BlockPos = 0;
+    _Cur[0] = _Cur[1] = _Prev[0] = _Prev[1] = 0;
+    return _Mem || !_F || std::fseek(_F, _Base + 24, SEEK_SET) == 0;
+}
+
+bool XaStream::NextBlock() {
+    uint8_t buf[30];
+    const uint8_t* b = buf;
+    size_t n = std::min((size_t)15 * _Ch, _Length > _Pos ? _Length - _Pos : 0);
+    if (n <= (size_t)_Ch) return false;
+    if (_Mem) b = _Mem->data() + _Pos;
+    else {
+        if (!_F) {
+            _F = std::fopen(_Path.c_str(), "rb");
+            if (!_F || std::fseek(_F, _Base + (long)_Pos, SEEK_SET) != 0) return false;
+        }
+        n = std::fread(buf, 1, n, _F);
+        if (n <= (size_t)_Ch) return false;
+    }
+    _Pos += n;
+    static const int32_t K1[16] = { 0, 240, 460, 392 }, K2[16] = { 0, 0, -208, -220 };
+    int frames = 0;
+    for (int c = 0; c < _Ch; c++) {
+        const int32_t c1 = K1[b[c] >> 4], c2 = K2[b[c] >> 4];
+        const int shift = (b[c] & 15) + 8;
+        int32_t cur = _Cur[c], prev = _Prev[c];
+        int f = 0;
+        for (size_t i = (size_t)_Ch; i + (size_t)(_Ch - 1) < n; i += (size_t)_Ch) {
+            uint8_t v = b[i + (size_t)c];
+            for (int hi = 1; hi >= 0; hi--) {
+                int32_t s = (int32_t)((uint32_t)(hi ? v >> 4 : v & 15) << 28) >> shift;
+                s = (s + cur * c1 + prev * c2 + 0x80) >> 8;
+                s = s > 32767 ? 32767 : s < -32768 ? -32768 : s;
+                prev = cur; cur = s;
+                _Block[f++ * _Ch + c] = (int16_t)s;
+            }
+        }
+        _Cur[c] = cur; _Prev[c] = prev;
+        frames = f;
+    }
+    _BlockFrames = frames; _BlockPos = 0;
+    return frames > 0;
+}
+
+int XaStream::Read(int16_t* out, int maxFrames) {
+    int n = 0;
+    while (n < maxFrames && _Done < _Total) {
+        if (_BlockPos >= _BlockFrames && !NextBlock()) break;
+        int k = std::min({ maxFrames - n, _BlockFrames - _BlockPos, (int)std::min(_Total - _Done, (size_t)28) });
+        std::memcpy(out + n * _Ch, _Block + _BlockPos * _Ch, (size_t)(k * _Ch) * sizeof(int16_t));
+        n += k; _BlockPos += k; _Done += (size_t)k;
+    }
+    return n;
 }
 
 static void WrU32(FILE* f, uint32_t v) { uint8_t b[4] = { (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24) }; std::fwrite(b, 1, 4, f); }

@@ -48,6 +48,36 @@ private:
     std::vector<uint8_t> _Tmp;
 };
 
+/// FIX(sims) memory: plays a Maxis XA sound (4-bit ADPCM, files/XA) from its packed bytes, block by block. Unpacked in
+/// one go a sound takes 4 times its file size: the arcade, guitar and campfire songs 2 to 5 MB each, several at a time.
+/// The bytes come from memory (shared with the sample cache) or, for the longest songs, from the archive.
+class XaStream : public AudioStream {
+public:
+    static std::unique_ptr<XaStream> Open(std::shared_ptr<const st::pool_vector<uint8_t>> packed);
+    static std::unique_ptr<XaStream> Open(const std::string& path, long offset, long length);
+    ~XaStream();
+    int Channels() const override { return _Ch; }
+    int Rate() const override { return _Rate; }
+    int Read(int16_t* out, int maxFrames) override;
+    bool Rewind() override;
+    double DurationSeconds() const override { return _Rate > 0 ? (double)_Total / _Rate : -1.0; }
+    void ReleaseFile() override;
+private:
+    XaStream() {}
+    bool Header(const uint8_t* h, size_t n, size_t length);
+    bool NextBlock();
+    std::shared_ptr<const st::pool_vector<uint8_t>> _Mem;
+    FILE* _F = nullptr;
+    std::string _Path;
+    long _Base = 0;
+    size_t _Length = 0, _Pos = 24;   // packed bytes: all, read
+    int _Ch = 1, _Rate = 22050;
+    size_t _Total = 0, _Done = 0;    // frames
+    int32_t _Cur[2] = { 0, 0 }, _Prev[2] = { 0, 0 };
+    int16_t _Block[56];              // one unpacked block: 28 frames
+    int _BlockFrames = 0, _BlockPos = 0;
+};
+
 /// Writes s16 interleaved PCM as a WAV file. Incremental: Begin, Append..., End (patches the sizes).
 class WavWriter {
 public:

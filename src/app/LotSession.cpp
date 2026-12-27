@@ -19,6 +19,7 @@
 #include "simantics/model/VMRuntimeHeadline.h"
 #include "simantics/model/VMDialogInfo.h"
 #include "simantics/utils/VMWorldActivator.h"
+#include "files/formats/iff/chunks/OBJM.h"
 #include "simantics/utils/VMArchitectureTools.h"
 #include "simantics/utils/VMTS1FamilyLoader.h"
 #include "simantics/utils/VMTS1ActionRestorer.h"
@@ -179,6 +180,10 @@ bool LotSession::Load(int houseNumber, int viewW, int viewH, int scrollBuffer, s
             for (auto& l : actions.Log) printf("[actions] %s\n", l.c_str());
         }
     }
+
+    // FIX(sims) memory: the unpacked object records (~1 MB on a full lot) are only for the load: the objects and, above, the
+    // Sims' sleep and queues
+    if (auto objm = _House->Get<FSO::Files::Formats::IFF::Chunks::OBJM>(1)) objm->ObjectData.clear();
 
     FSO::Files::LoadProgress::Step(lotTag + "view");
     // FreeSims UILotControl: the goto ghost used for "Go Here" pie menus on empty floor
@@ -361,6 +366,10 @@ void LotSession::Zoom(int dir) {
     int z = (int)st.Zoom() + (dir > 0 ? 1 : -1); // Far = 1, Medium = 2, Near = 3
     if (z < 1 || z > 3) return;
     st.Zoom((WorldZoom)z);
+    DropDecoded();
+}
+
+void LotSession::DropDecoded() {
     // TS1(sims): sprite memory. An object's SPR2 holds the frames of all three zooms and decoded frames stay in
     // memory (near ones are 4x the medium ones: +17 MB on a full house). The zoom change above cleared the world's
     // texture cache and invalidated every object renderer, so no decoded pixels are referenced right now: drop them
@@ -369,6 +378,10 @@ void LotSession::Zoom(int dir) {
     if (content && content->WorldObjects) content->WorldObjects->DropDecodedSprites();
     // FIX(sims) memory: the wall/floor frames (SPR#, walls.iff/floors.iff/*.wll/*.flr) of the old zoom as well
     FSO::Files::Formats::IFF::IffFile::DropDecodedFrames();
+}
+
+void LotSession::DropPictures(uint32_t age) { // FIX(sims) memory: see App::GuardMemory
+    _World->DropUndrawn(age);
 }
 
 void LotSession::ChangeLevel(int dir) {

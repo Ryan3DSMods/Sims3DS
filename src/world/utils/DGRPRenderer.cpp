@@ -43,8 +43,14 @@ void DGRPRenderer::ValidateSprite(WorldState& world) {
                     // the DGRP's own iff (an SPR# yields no z-buffer and is skipped below, as in C#).
                     SPR2* spr2 = (DrawGroup->ChunkParent != nullptr) ? DrawGroup->ChunkParent->Get<SPR2>((uint16_t)sprite.SpriteID) : nullptr;
                     if (spr2 == nullptr || sprite.SpriteFrameIndex >= spr2->Frames.size()) continue;
-                    auto texture = world._2D->GetWorldTexture(spr2->Frames[sprite.SpriteFrameIndex].get());
-                    if (texture.Pixel == nullptr || texture.ZBuffer == nullptr) { continue; }
+                    // FIX(sims) memory: a frame that was decoded and dropped is decoded again when it is drawn, not for its size
+                    auto frame = spr2->Frames[sprite.SpriteFrameIndex].get();
+                    WorldTexture texture;
+                    if (frame != nullptr && frame->Dropped()) { if (!frame->HadZ) continue; }
+                    else {
+                        texture = world._2D->GetWorldTexture(frame);
+                        if (texture.Pixel == nullptr || texture.ZBuffer == nullptr) { continue; }
+                    }
 
                     auto isDynamic = sprite.SpriteID >= DynamicSpriteBaseID && sprite.SpriteID < (uint32_t)(DynamicSpriteBaseID + NumDynamicSprites);
                     if (isDynamic) {
@@ -60,15 +66,16 @@ void DGRPRenderer::ValidateSprite(WorldState& world) {
                     auto& item = entry.Sprite;
                     item.Pixel = texture.Pixel;
                     item.Depth = texture.ZBuffer;
-                    if (texture.ZBuffer != nullptr) {
+                    entry.Frame = frame;
+                    if (frame->HadZ || texture.ZBuffer != nullptr) {
                         item.RenderMode = _2DBatchRenderMode::Z_BUFFER;
                         item.WorldPosition = st::Vector3(sprite.ObjectOffset.X, sprite.ObjectOffset.Y, sprite.ObjectOffset.Z);
                     } else {
                         item.RenderMode = _2DBatchRenderMode::NO_DEPTH;
                     }
 
-                    item.SrcRect = st::Rectangle(0, 0, item.Pixel->Width, item.Pixel->Height);
-                    item.DestRect = st::Rectangle(0, 0, item.Pixel->Width, item.Pixel->Height);
+                    item.SrcRect = st::Rectangle(0, 0, frame->Width, frame->Height);
+                    item.DestRect = st::Rectangle(0, 0, frame->Width, frame->Height);
                     item.FlipHorizontally = sprite.Flip();
 
                     entry.DGRPSprite = &sprite;
@@ -88,7 +95,7 @@ void DGRPRenderer::ValidateSprite(WorldState& world) {
             auto dgrpSprite = entry.DGRPSprite;
 
             auto pxX = (world.WorldSpace.CadgeWidth / 2.0f) + dgrpSprite->SpriteOffset.X;
-            auto pxY = (world.WorldSpace.CadgeBaseLine - sprite.Pixel->Height) + dgrpSprite->SpriteOffset.Y;
+            auto pxY = (world.WorldSpace.CadgeBaseLine - sprite.SrcRect.Height) + dgrpSprite->SpriteOffset.Y;
 
             st::Vector3 centerRelative(dgrpSprite->ObjectOffset.X * (1.0f / 16.0f), dgrpSprite->ObjectOffset.Y * (1.0f / 16.0f), dgrpSprite->ObjectOffset.Z * (1.0f / 5.0f));
             // Vector3.Transform(centerRelative, Matrix.CreateRotationZ(RadianDirection)) (row vector)
@@ -101,8 +108,8 @@ void DGRPRenderer::ValidateSprite(WorldState& world) {
 
             if (sprite.DestRect.X < minX) minX = sprite.DestRect.X;
             if (sprite.DestRect.Y < minY) minY = sprite.DestRect.Y;
-            if (sprite.DestRect.X + sprite.Pixel->Width > maxX) maxX = sprite.DestRect.X + sprite.Pixel->Width;
-            if (sprite.DestRect.Y + sprite.Pixel->Height > maxY) maxY = sprite.DestRect.Y + sprite.Pixel->Height;
+            if (sprite.DestRect.X + sprite.SrcRect.Width > maxX) maxX = sprite.DestRect.X + sprite.SrcRect.Width;
+            if (sprite.DestRect.Y + sprite.SrcRect.Height > maxY) maxY = sprite.DestRect.Y + sprite.SrcRect.Height;
 
             // NOTE: faithful to C#: tile-space (x, y, z) * 3 is used directly as a world position, i.e. the tile y
             // offset lands in world Y (height) and z in world Z (depth axis) - unlike WorldSpace.GetWorldFromTile.
@@ -120,8 +127,25 @@ void DGRPRenderer::ValidateSprite(WorldState& world) {
 
 void DGRPRenderer::Draw(WorldState& world) {
     ValidateSprite(world);
+    _LastDrawn = Clock;
     for (auto& item : Items) {
+        if (item.Sprite.Pixel == nullptr) { // FIX(sims) memory: see ReleaseUndrawn
+            auto texture = world._2D->GetWorldTexture(item.Frame);
+            if (texture.Pixel == nullptr || texture.ZBuffer == nullptr) continue;
+            item.Sprite.Pixel = texture.Pixel;
+            item.Sprite.Depth = texture.ZBuffer;
+        }
         world._2D->Draw(&item.Sprite);
+    }
+}
+
+uint32_t DGRPRenderer::Clock = 0;
+
+void DGRPRenderer::ReleaseUndrawn(uint32_t age, std::unordered_set<const void*>& held) {
+    bool release = Clock - _LastDrawn >= age;
+    for (auto& item : Items) {
+        if (release) item.Sprite.Pixel = item.Sprite.Depth = nullptr;
+        else if (item.Sprite.Pixel != nullptr) held.insert(item.Frame);
     }
 }
 

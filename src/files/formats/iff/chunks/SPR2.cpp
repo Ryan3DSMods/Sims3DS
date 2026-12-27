@@ -166,6 +166,8 @@ void SPR2Frame::DecodeIfRequired()
             ToDecode.shrink_to_fit();
         }
         HasToDecode = false;
+        WasDecoded = true;
+        HadZ = !ZBufferData.empty() && Width > 0 && Height > 0;
     }
 }
 
@@ -197,9 +199,9 @@ size_t SPR2Frame::DropDecoded() // TS1(sims): see SPR2.h
     if (SrcOffset < 0 && (!KeepCompressed || ToDecode.empty())) return 0;
     size_t bytes = PixelData.capacity() * sizeof(Color) + AlphaData.capacity() + ZBufferData.capacity() + PalData.capacity();
     std::vector<Color>().swap(PixelData);
-    std::vector<uint8_t>().swap(AlphaData);
-    std::vector<uint8_t>().swap(ZBufferData);
-    std::vector<uint8_t>().swap(PalData);
+    st::pool_vector<uint8_t>().swap(AlphaData);
+    st::pool_vector<uint8_t>().swap(ZBufferData);
+    st::pool_vector<uint8_t>().swap(PalData);
     HasToDecode = true;
     return bytes;
 }
@@ -237,11 +239,11 @@ void SPR2Frame::Decode(st::Reader& io)
     (void)hasAlpha; // FIX(sims): alpha lives in AlphaData whenever there are pixels (see SPR2.h)
     std::vector<Color>().swap(this->PixelData);
     if (hasPixels){
-        this->PalData = std::vector<uint8_t>(numPixels);
-        this->AlphaData = std::vector<uint8_t>(numPixels); // 0 = untouched / transparent
+        this->PalData = st::pool_vector<uint8_t>(numPixels);
+        this->AlphaData = st::pool_vector<uint8_t>(numPixels); // 0 = untouched / transparent
     }
     if (hasZBuffer){
-        this->ZBufferData = std::vector<uint8_t>(numPixels);
+        this->ZBufferData = st::pool_vector<uint8_t>(numPixels);
     }
 
     static PALT fallbackPalette; // FIX(sims): frames keep a pointer to their palette's colours
@@ -433,7 +435,7 @@ std::vector<Color> SPR2Frame::SetData(const std::vector<Color>& px, const std::v
     PixelCache = nullptr; //can't exactly dispose this.. it's likely still in use!
     ZCache = nullptr;
     PixelData = px;
-    ZBufferData = zpx;
+    ZBufferData.assign(zpx.begin(), zpx.end());
     Position = Vector2((float)rect.X, (float)rect.Y);
 
     Width = rect.Width;
@@ -441,7 +443,9 @@ std::vector<Color> SPR2Frame::SetData(const std::vector<Color>& px, const std::v
     Flags = 7;
     TransparentColorIndex = 255;
 
-    auto colors = SPR2FrameEncoder::QuantizeFrame(this, PalData);
+    std::vector<uint8_t> indices;
+    auto colors = SPR2FrameEncoder::QuantizeFrame(this, indices);
+    PalData.assign(indices.begin(), indices.end());
 
     std::vector<Color> palt(256);
     int i = 0;

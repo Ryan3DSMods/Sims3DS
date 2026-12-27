@@ -15,7 +15,7 @@ bool (*Animation::KeyframeLoader)(Animation* anim) = nullptr;
 
 // FIX(sims): LRU budget for the lazily loaded keyframes (see Animation.h)
 size_t Animation::KeyframeBudgetBytes = 6u * 1024u * 1024u;
-static std::vector<Animation*>& LoadedAnims() { static std::vector<Animation*> v; return v; }
+static std::vector<Animation*>& LoadedAnims() { static auto* v = new std::vector<Animation*>(); return *v; } // FIX(sims): never destroyed, animations still use it when the game closes
 static size_t g_KeyframeBytes = 0;
 static uint32_t g_PoseClock = 0;
 size_t Animation::KeyframeBytesLoaded() { return g_KeyframeBytes; }

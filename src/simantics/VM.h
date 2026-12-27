@@ -156,6 +156,9 @@ public:
     /// Takes ownership of an entity allocated with new; returns it. Entities live until the VM is destroyed
     /// (stack frames, queues and caches may still reference removed entities, as in C#).
     VMEntity* OwnEntity(VMEntity* entity);
+    /// FIX(sims) memory: a removed Sim stays in EntityStore until the lot is left (scripts may still point at it; C#
+    /// has a garbage collector). Its body (two skeletons, meshes) is given back some time after it left: ~25 KB a visitor.
+    void SweepDeparted();
     Entities::VMMultitileGroup* OwnGroup(Entities::VMMultitileGroup* group);
 
 private:
@@ -164,6 +167,7 @@ private:
     int32_t LastFrameSpeed = 1;
     bool AlternateTick = false;
     std::vector<std::unique_ptr<VMEntity>> EntityStore;
+    std::vector<std::pair<VMEntity*, int64_t>> Departed; // FIX(sims) memory: see SweepDeparted
     std::vector<std::unique_ptr<Entities::VMMultitileGroup>> GroupStore;
     static std::unordered_map<FSO::Files::Formats::IFF::Chunks::BHAV*, std::unique_ptr<VMRoutine>>& _Assembled();
     static std::vector<VM*>& LiveVMs();

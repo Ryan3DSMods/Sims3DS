@@ -20,6 +20,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include "vitaboy/BCF.h"
 #include "vitaboy/Mesh.h"
@@ -111,6 +112,11 @@ public:
     explicit TS1BMFProvider(TS1Provider* provider) : BaseProvider(provider) {}
     FSO::Vitaboy::Mesh* Get(const std::string& name);
     void Clear() { Cache.clear(); } // FIX(sims): see TS1AvatarContent::ReleaseCaches
+    size_t Keep(const std::unordered_set<const void*>& used) { // FIX(sims) memory: see TrimUnused
+        size_t n = 0;
+        for (auto it = Cache.begin(); it != Cache.end();) if (!it->second || !used.count(it->second.get())) { it = Cache.erase(it); n++; } else ++it;
+        return n;
+    }
 private:
     TS1Provider* BaseProvider;
     std::unordered_map<std::string, std::unique_ptr<FSO::Vitaboy::Mesh>> Cache;
@@ -123,6 +129,11 @@ public:
     FSO::Vitaboy::Texture* Get(const std::string& name);
     size_t MemoryBytes() const;
     void Clear() { Cache.clear(); } // FIX(sims): see TS1AvatarContent::ReleaseCaches
+    size_t Keep(const std::unordered_set<const void*>& used) { // FIX(sims) memory: see TrimUnused
+        size_t n = 0;
+        for (auto it = Cache.begin(); it != Cache.end();) if (!it->second || !used.count(it->second.get())) { it = Cache.erase(it); n++; } else ++it;
+        return n;
+    }
 private:
     TS1Provider* BaseProvider;
     std::unordered_map<std::string, std::unique_ptr<FSO::Vitaboy::Texture>> Cache;
@@ -165,6 +176,9 @@ public:
     /// Only when no avatar exists (a lot was left: its VM is gone; not while Create-A-Sim shows Sims). They were
     /// kept for the whole session: ~11 MB still in use back in the neighbourhood after a long session.
     size_t ReleaseCaches();
+    /// FIX(sims) memory: while a lot is played: frees the meshes and textures no avatar wears (the clothes of every
+    /// visitor so far). Returns how many.
+    size_t TrimUnused();
 
 private:
     TS1AvatarContent();

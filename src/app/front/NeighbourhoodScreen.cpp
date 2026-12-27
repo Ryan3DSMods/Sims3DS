@@ -79,6 +79,11 @@ NeighbourhoodScreen::NeighbourhoodScreen(FrontEnd* fe) : _FE(fe) {}
 
 void NeighbourhoodScreen::Sound(const char* name) { if (_FE->Sound) _FE->Sound(name); }
 
+void NeighbourhoodScreen::ReleaseArt() {
+    ReleaseLayers();
+    for (auto& l : _FE->Model().Lots) l.Thumb = Canvas(); // FIX(sims) memory: 1 to 2 MB; LoadArea reads them again
+}
+
 void NeighbourhoodScreen::Enter(Area a) {
     auto& M = _FE->Model();
     _Area = a;

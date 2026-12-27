@@ -427,7 +427,7 @@ bool Audio::ReadSample(const std::string& fileName, std::vector<uint8_t>& data, 
     return !data.empty();
 }
 
-simaudio::SoundBufferPtr Audio::Decode(const SampleLoc& loc, const std::string& name) {
+simaudio::SoundBufferPtr Audio::Decode(const SampleLoc& loc, const std::string& name, bool packed) {
     uint64_t key = ((uint64_t)(uint32_t)loc.Far << 32) | loc.Offset;
     auto c = _Cache.find(key);
     if (c != _Cache.end()) {
@@ -442,7 +442,10 @@ simaudio::SoundBufferPtr Audio::Decode(const SampleLoc& loc, const std::string& 
 
     std::shared_ptr<simaudio::SoundBuffer> buf;
     try {
-        if (data[0] == 'X' && data[1] == 'A') {
+        if (packed) {
+            buf = std::make_shared<simaudio::SoundBuffer>();
+            buf->Packed = std::make_shared<const st::pool_vector<uint8_t>>(data.begin(), data.end());
+        } else if (data[0] == 'X' && data[1] == 'A') {
             Files::XA::XAFile xa(data);
             buf = std::make_shared<simaudio::SoundBuffer>();
             buf->Channels = xa.Channels() ? xa.Channels() : 1;
@@ -460,7 +463,7 @@ simaudio::SoundBufferPtr Audio::Decode(const SampleLoc& loc, const std::string& 
         std::printf("audio: cannot decode %s: %s\n", name.c_str(), e.what());
         return nullptr;
     }
-    if (!buf || buf->Frames() == 0) return nullptr;
+    if (!buf || (buf->Frames() == 0 && !buf->Packed)) return nullptr;
 
     _CacheBytes += buf->Bytes();
     _Lru.push_front(key);
@@ -482,6 +485,28 @@ simaudio::SoundBufferPtr Audio::GetSampleByName(const std::string& fileName, HIT
 }
 
 static const uint32_t kStreamThreshold = 256 * 1024; // WAV stings above this play as streams
+static const uint32_t kPackedThreshold = 48 * 1024;  // FIX(sims) memory: XA above this (~4 s) play packed, see XaStream
+
+std::unique_ptr<simaudio::AudioStream> Audio::OpenStream(const SampleLoc& loc, const std::string& name) {
+    if (!EndsWithI(name, ".xa")) return loc.Size <= kStreamThreshold ? nullptr : simaudio::WavStream::Open(_Fars[loc.Far].Path, (long)loc.Offset, (long)loc.Size);
+    if (loc.Size <= kPackedThreshold) return nullptr;
+    if (loc.Size > kStreamThreshold) return simaudio::XaStream::Open(_Fars[loc.Far].Path, (long)loc.Offset, (long)loc.Size);
+    auto buf = Decode(loc, name, true);
+    return buf ? simaudio::XaStream::Open(buf->Packed) : nullptr;
+}
+
+std::unique_ptr<simaudio::AudioStream> Audio::GetStreamByName(const std::string& fileName) {
+    auto loc = FindSample(fileName, nullptr);
+    return loc == nullptr ? nullptr : OpenStream(*loc, fileName);
+}
+
+void Audio::TrimCache(size_t keep) {
+    while (_CacheBytes > keep && !_Lru.empty()) {
+        auto e = _Cache.find(_Lru.back());
+        _Lru.pop_back();
+        if (e != _Cache.end()) { _CacheBytes -= e->second.Buf->Bytes(); _Cache.erase(e); }
+    }
+}
 
 simaudio::SoundBufferPtr Audio::GetSFX(uint32_t InstanceID, HITResourceGroup* prefer) {
     if (InstanceID == 0) return nullptr;
@@ -508,6 +533,7 @@ simaudio::SoundBufferPtr Audio::GetSFX(uint32_t InstanceID, HITResourceGroup* pr
         return nullptr;
     }
     if (loc->Size > kStreamThreshold && EndsWithI(patch->Filename, ".wav")) return nullptr; // streamed
+    if (loc->Size > kPackedThreshold && EndsWithI(patch->Filename, ".xa")) return nullptr;
     return Decode(*loc, patch->Filename);
 }
 
@@ -516,8 +542,7 @@ std::unique_ptr<simaudio::AudioStream> Audio::GetSFXStream(uint32_t InstanceID, 
     auto patch = GetPatch(InstanceID, prefer, &owner);
     if (patch == nullptr) return nullptr;
     auto loc = FindSample(patch->Filename, owner);
-    if (loc == nullptr || loc->Size <= kStreamThreshold) return nullptr;
-    return simaudio::WavStream::Open(_Fars[loc->Far].Path, (long)loc->Offset, (long)loc->Size);
+    return loc == nullptr ? nullptr : OpenStream(*loc, patch->Filename);
 }
 
 }} // namespace FSO::Content

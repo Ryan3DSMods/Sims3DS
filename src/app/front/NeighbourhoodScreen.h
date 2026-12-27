@@ -52,11 +52,14 @@ public:
     /// The touch screen without overlays (the lot loading screen dims it).
     void RedrawBottom(Canvas& bottom) { DrawBottom(bottom); }
     /// TS1(sims): frees the map art (~8 MB) while a lot is played; Enter() rebuilds it.
-    void ReleaseArt() {
+    void ReleaseArt(); // the map's pictures while a lot is played (Enter makes them again)
+private:
+    void ReleaseLayers() {
         _Base = Canvas(); _MapTop = Canvas(); _MapBottom = Canvas(); _OpenPic = Canvas(); _OpenHouse = -1;
         std::vector<Canvas>().swap(_Over); std::vector<Spans>().swap(_AnimTop); std::vector<Spans>().swap(_AnimBottom);
         _HasMap = false;
     }
+public:
     int SelectedHouse() const;
     /// FIX(sims) SAVE: neighbourhood `index` has no usable Neighborhood.iff: explain it and offer to copy that one
     /// neighbourhood again from the install (UserDataSetup::RestoreFromInstall); never an empty neighbourhood.

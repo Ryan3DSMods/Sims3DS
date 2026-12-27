@@ -6,6 +6,11 @@
 // sims app — see App.h
 #include "app/Language.h"
 #include "app/App.h"
+#include "vitaboy/content/TS1AvatarProvider.h"
+#include "content/Audio.h"
+#include "app/buy/UICatalog.h"
+#include "core/pool.h"
+#include "world/utils/DGRPRenderer.h"
 #include "app/update/Update.h"
 #include "files/LoadProgress.h"
 #include <new>
@@ -205,7 +210,62 @@ void App::DrawButton(Canvas& c, const Rect& r, const std::string& label, bool on
 // GameAudio::LeaveLot before its VM goes away)
 void App::LeaveLot() { FinishLeave(false, false); }
 
+// FIX(sims) memory: decoded sprites, clothes, sounds and animations are in a block of their own (core/pool.h). It fills
+// with every visitor and every corner looked at; look twice a second how much is left, and drop in time what was not used
+// lately and can be read again. Before, a busy lot filled the regular 3DS (72 MB) in some minutes: sounds failed first,
+// then every frame ("frame: out of memory"). `now`: a frame just failed.
+void App::GuardMemory(bool now) {
+    if (!_Session || _Mode != Mode::Live || _Saving) return;
+    FSO::LotView::Utils::DGRPRenderer::Clock++;
+    double t = Now();
+    if (!now && t - _GuardAt < 500) return;
+    _GuardAt = t;
+    _Session->VM()->SweepDeparted();
+    const size_t MB = 1024 * 1024;
+    auto low = [&](size_t most) {
+        if (st::pool::Active()) return st::pool::FreeBytes() < most; // (dropping them gives the heap nothing)
+        return _Cfg.HeapFree && _Cfg.HeapFree() < 6 * MB;
+    };
+    if (!_MemoryTold && _Cfg.HeapFree && t - _HeapAt > 5000) { _HeapAt = t; if (_Cfg.HeapFree() < 3 * MB) MemoryMessage(); }
+    if (!now && !low(st::pool::Size() / 5)) return;
+    if (!now && t - _GuardFreed < 2000) return;
+    _GuardFreed = t;
+    size_t before = st::pool::Active() ? st::pool::FreeBytes() : 0;
+    const size_t enough = st::pool::Size() / 3;
+    // the gentlest first; each step only if the one before was not enough
+    if (auto av = FSO::Content::TS1::TS1AvatarContent::Get()) av->TrimUnused();
+    _Session->DropPictures(100);
+    auto au = FSO::Content::Audio::Get();
+    if (now || low(enough)) { if (au) au->TrimCache(1 * MB); UICatalog::Get().TrimDetails(24); }
+    if (now || low(enough)) _Session->DropPictures(4);
+    if (now) { FSO::Vitaboy::Animation::UnloadAllKeyframes(); if (au) au->TrimCache(0); }
+    if (now || t - _GuardTold > 30000) {
+        _GuardTold = t;
+        std::printf("memory: pictures and sounds %.1f MB free, %.1f MB after dropping the unused, in one piece %.1f MB | %s\n", before / 1048576.0,
+                    st::pool::FreeBytes() / 1048576.0, st::pool::Largest() / 1048576.0, _Cfg.MemInfo ? _Cfg.MemInfo().c_str() : "");
+        std::fflush(stdout);
+    }
+}
+
+void App::MemoryMessage() {
+    if (_MemoryTold || !_Session) return;
+    _MemoryTold = true;
+    PendingDialog d;
+    d.Title = Language::Tr("Memory is almost full");
+    d.Message = Language::Tr("A lot is going on here. Save the game, go to the neighborhood and come back: that makes room again.");
+    _Session->Dialogs.push_back(d);
+    std::printf("memory: told the player\n");
+    std::fflush(stdout);
+}
+
+void App::OutOfMemory() {
+    if (_Reserve.capacity() > 0) std::vector<uint8_t>().swap(_Reserve);
+    GuardMemory(true);
+    if (_Mode == Mode::Live) MemoryMessage();
+}
+
 void App::LiveFrame(const AppInput& in, double dtMs) {
+    GuardMemory();
     auto& s = *_Session;
     if (!_Lot) {
         _Lot.reset(new LotScreen(_Session.get(), &_Str, &Top, &Bottom));
@@ -417,6 +477,8 @@ void App::Frame(const AppInput& inRaw, double dtMs) {
             _UpdateAccum = 0;
             Speed = 1;
             _Mode = Mode::Live;
+            _MemoryTold = false;
+            if (_Cfg.HeapFree && _Cfg.HeapFree() > 8u << 20 && _Reserve.capacity() == 0) _Reserve.reserve(1536 * 1024); // FIX(sims) memory
             // TS1(sims) hardware pass: the first frame draws the whole lot (sprites, walls, floors decoded on demand)
             FSO::Files::LoadProgress::Step("lot " + std::to_string(_LoadHouse) + ": first frame");
             LiveFrame(AppInput(), 0);

@@ -72,6 +72,7 @@ public:
     Texture2D* GetTexture(FSO::Files::Formats::IFF::Chunks::SPR2Frame* item);
     WorldTexture GetWorldTexture(FSO::Files::Formats::IFF::Chunks::SPR2Frame* item);
     void ClearTextureCache();
+    void Forget(const void* frame) { _TextureCache.erase(frame); _ZTextureCache.erase(frame); } // FIX(sims) memory: its pixels go
 
     /// Statistics of the last End() (for tools).
     int32_t SpritesDrawn = 0;

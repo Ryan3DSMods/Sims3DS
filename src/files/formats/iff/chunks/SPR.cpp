@@ -149,8 +149,8 @@ size_t SPRFrame::DropDecoded() // FIX(sims): see SPR.h
 {
     if (HasToDecode || SrcOffset < 0) return 0;
     size_t bytes = Index.capacity() + Alpha.capacity();
-    std::vector<uint8_t>().swap(Index);
-    std::vector<uint8_t>().swap(Alpha);
+    st::pool_vector<uint8_t>().swap(Index);
+    st::pool_vector<uint8_t>().swap(Alpha);
     HasToDecode = true;
     return bytes;
 }

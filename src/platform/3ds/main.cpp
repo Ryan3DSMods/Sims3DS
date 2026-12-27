@@ -29,6 +29,9 @@
 #include "app/App.h"
 #include "app/cas/TouchKeyboard.h"
 #include "audio/GameAudio.h"
+#include "vitaboy/Animation.h"
+#include "core/pool.h"
+#include "world/World.h"
 #include "platform/3ds/AudioNdsp.h"
 #include "files/FilePool.h"
 #include "platform/3ds/Updater.h"
@@ -323,9 +326,11 @@ int main(int argc, char** argv) {
     }
 
     // sound: SoundData/, Music/ and the pack folders next to GameData (src/audio/README.md); silent without them
+    st::pool::Init(lite ? 10u << 20 : 20u << 20); // FIX(sims) memory: pictures, sounds, clothes, animations (core/pool.h)
     {
         simaudio::GameAudio::Config acfg;
         acfg.DataRoot = DATA_ROOT;
+        if (lite) acfg.SampleCacheBytes = 2u << 20; // FIX(sims) memory
         acfg.OutputRate = lite ? 16364 : 32728; // the regular 3DS mixes on the core it shares with the system
         if (simaudio::GameAudio::Get().Init(acfg))
             simaudio::GameAudio::Get().SetBackend(std::unique_ptr<simaudio::AudioBackend>(new simaudio::NdspBackend()));
@@ -345,7 +350,7 @@ int main(int argc, char** argv) {
     }
     cfg.ScrollBuffer = 64;      // 3 static layers x 464x304 x 8 bytes = 3.4 MB
     cfg.VMBudgetMs = 14.0;      // at most ~14 ms of SimAntics per frame; ultra speed degrades gracefully
-    if (lite) { cfg.VMBudgetMs = 25.0; cfg.BottomInterval = 4; } // slower frames: more simulation per frame, fewer touch screens
+    if (lite) { cfg.VMBudgetMs = 25.0; cfg.BottomInterval = 4; FSO::Vitaboy::Animation::KeyframeBudgetBytes = 2u << 20; FSO::LotView::World::SlackRows = 24; } // slower frames: more simulation per frame, fewer touch screens
     cfg.ThumbInterval = lite ? 1 : 2;      // touch-screen copy of the lot at half rate (saves ~1.5 M instructions/frame)
     cfg.NowMs = NowMs;
     cfg.Updates = CreateUpdater(); // ADDED(sims): "There is a new version"
@@ -355,6 +360,10 @@ int main(int argc, char** argv) {
     // (__system_allocateHeaps commits the whole app heap before main: 46.3 MB on every line of the first log was the
     // part of the 178 MB that is in neither heap). Now: what malloc can still hand out = the heap's size minus what
     // the arena took from it, plus the free blocks inside the arena.
+    cfg.HeapFree = []() -> size_t { // FIX(sims) memory: App::GuardMemory
+        struct mallinfo mi = mallinfo();
+        return (size_t)__ctru_heap_size - (size_t)mi.arena + (size_t)mi.fordblks;
+    };
     cfg.MemInfo = []() {
         struct mallinfo mi = mallinfo();
         double heapFree = ((double)__ctru_heap_size - (double)mi.arena + (double)mi.fordblks) / 1048576.0;
@@ -433,8 +442,9 @@ int main(int argc, char** argv) {
         try {
             app->Frame(in, dt);
         } catch (std::bad_alloc&) {
-            printf("frame: out of memory | %s\n", cfg.MemInfo().c_str());
-            fflush(stdout);
+            static double told = -1e9; // FIX(sims) memory: free what can be freed and go on; one line in 5 seconds
+            if (f0 - told > 5000) { told = f0; printf("frame: out of memory | %s\n", cfg.MemInfo().c_str()); fflush(stdout); }
+            try { app->OutOfMemory(); } catch (std::exception&) {}
         } catch (std::exception& e) {
             printf("frame: %s\n", e.what());
             fflush(stdout);
@@ -448,8 +458,8 @@ int main(int argc, char** argv) {
             else {
                 n++; vm += app->Stats.Vm; world += app->Stats.World; ui += app->Stats.Ui; work += f1 - f0; show += f2 - f1; worst = std::max(worst, f2 - f0);
                 if (f2 - t0 >= 5000) {
-                    printf("speed: %.1f frames/s | a frame %.1f ms: sims %.1f, world %.1f, screens %.1f, other %.1f, show %.1f | slowest %.1f\n",
-                           n * 1000.0 / (f2 - t0), (work + show) / n, vm / n, world / n, ui / n, (work - vm - world - ui) / n, show / n, worst);
+                    printf("speed: %.1f frames/s | a frame %.1f ms: sims %.1f, world %.1f, screens %.1f, other %.1f, show %.1f | slowest %.1f | free %.1f MB + pictures %.1f\n",
+                           n * 1000.0 / (f2 - t0), (work + show) / n, vm / n, world / n, ui / n, (work - vm - world - ui) / n, show / n, worst, cfg.HeapFree() / 1048576.0, st::pool::FreeBytes() / 1048576.0);
                     fflush(stdout);
                     t0 = NowMs(); vm = world = ui = work = show = worst = 0; n = 0;
                 }

@@ -8,11 +8,12 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include <unordered_set>
 #include "core/math.h"
 #include "world/model/Direction.h"
 #include "world/utils/_2DSprite.h"
 
-namespace FSO { namespace Files { namespace Formats { namespace IFF { namespace Chunks { class DGRP; class DGRPSprite; } } } } }
+namespace FSO { namespace Files { namespace Formats { namespace IFF { namespace Chunks { class DGRP; class DGRPSprite; class SPR2Frame; } } } } }
 
 namespace FSO { namespace LotView {
 class WorldState;
@@ -22,6 +23,7 @@ class DGRPRendererItem {
 public:
     _2DSprite Sprite;
     FSO::Files::Formats::IFF::Chunks::DGRPSprite* DGRPSprite = nullptr;
+    FSO::Files::Formats::IFF::Chunks::SPR2Frame* Frame = nullptr; // FIX(sims) memory: Sprite.Pixel may be null until Draw
 };
 
 class DGRPRenderer {
@@ -52,10 +54,15 @@ public:
 
     void ValidateSprite(WorldState& world);
     void Draw(WorldState& world);
+    /// FIX(sims) memory: not drawn for `age` drawn frames: lets go of its pictures (Draw fetches them again; the sizes
+    /// stay). Otherwise adds the frames it holds to `held`. See World::DropUndrawn.
+    void ReleaseUndrawn(uint32_t age, std::unordered_set<const void*>& held);
+    static uint32_t Clock; // drawn frames
 
 private:
     FSO::Files::Formats::IFF::Chunks::DGRP* DrawGroup;
     std::vector<DGRPRendererItem> Items;
+    uint32_t _LastDrawn = 0;
     bool _Dirty = true;
     bool _TextureDirty = true;
     FSO::LotView::Model::Direction _Direction = FSO::LotView::Model::Direction::NORTH;

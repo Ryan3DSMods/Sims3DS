@@ -5,6 +5,7 @@
  */
 // FSO.LotView.World2D (World/World2D.cs)
 #include "world/World2D.h"
+#include "world/World.h"
 #include "world/WorldState.h"
 #include "world/model/Blueprint.h"
 #include "world/utils/_2DWorldBatch.h"
@@ -196,7 +197,7 @@ void World2D::PreDraw(WorldState& state) {
     if (OutsideLight.A == 0) OutsideLight = st::Color::White();
     if (sizeChanged) {
         // FIX(sims) SMOOTH: room to scroll 96 rows before a plane is copied, each plane at another moment
-        size_t slack = (size_t)bw * 96;
+        size_t slack = (size_t)bw * (size_t)World::SlackRows;
         Framebuffer* fbs[4] = { &StaticFloor.Buffer, &StaticWall.Buffer, &StaticObjects.Buffer, &Composite };
         for (int i = 0; i < 4; i++) {
             fbs[i]->Color.SetSlack(slack, 1 + i * 4);

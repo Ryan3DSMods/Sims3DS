@@ -201,6 +201,10 @@ bool HITTVOn::PlayNext()
     else
     {
         auto content = FSO::Content::Audio::Get();
+        if (auto stream = content->GetStreamByName(sound)) { // FIX(sims) memory
+            Instance = mixer->PlayStream(std::move(stream), CurrentVolume(), Pan, false, (int)VolGroup);
+            return Instance != 0;
+        }
         auto sfx = content->GetSampleByName(sound);
         if (sfx == nullptr) return false;
 

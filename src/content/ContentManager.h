@@ -203,7 +203,8 @@ public:
     /// TS1(sims): frees the decoded pixels of every object sprite frame (SPR2Frame::DropDecoded; they decode
     /// again on next use). Only when nothing references them: right after a zoom change (World::InvalidateZoom
     /// cleared the texture cache and invalidated the renderers). Returns the bytes freed.
-    size_t DropDecodedSprites();
+    /// FIX(sims) memory: only the frames `may` allows (World::DropUndrawn).
+    size_t DropDecodedSprites(const std::function<bool(const void*)>& may = nullptr);
 
 private:
     bool WithSprites = false;

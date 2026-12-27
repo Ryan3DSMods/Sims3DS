@@ -8,6 +8,7 @@
 #include "files/formats/iff/AbstractIffChunk.h"
 #include "files/formats/iff/chunks/PALT.h"
 #include "files/utils/ITextureProvider.h"
+#include "core/pool.h" // FIX(sims) memory
 #include <memory>
 
 namespace FSO { namespace Files { namespace Formats { namespace IFF { namespace Chunks {
@@ -53,8 +54,8 @@ public:
     // Frames of read-only files (walls/floors: IffFile::ReadFromFile) do not keep their compressed bytes: they are
     // read again from the file when decoded, and DropDecoded frees the pixels on a zoom change (all three zooms'
     // frames were kept decoded, ~4 MB, plus ~3 MB of compressed bytes read at boot).
-    std::vector<uint8_t> Index;
-    std::vector<uint8_t> Alpha;
+    st::pool_vector<uint8_t> Index;
+    st::pool_vector<uint8_t> Alpha;
     const Color* PalColors = nullptr;
     int64_t SrcOffset = -1;
     uint32_t SrcSize = 0;
@@ -81,8 +82,8 @@ protected:
     {
         this->Width = width;
         this->Height = height;
-        Index = std::vector<uint8_t>((size_t)Width * Height);
-        Alpha = std::vector<uint8_t>((size_t)Width * Height);
+        Index = st::pool_vector<uint8_t>((size_t)Width * Height);
+        Alpha = st::pool_vector<uint8_t>((size_t)Width * Height);
     }
 
 public:

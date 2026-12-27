@@ -97,7 +97,7 @@ const std::unordered_map<std::string, IffFile::ChunkFactory>& IffFile::CHUNK_TYP
 /// Constructs a new IFF instance.
 /// </summary>
 // FIX(sims) memory: the IffFiles that read chunks or sprite frames from their SourcePath later (see DetachSource)
-static std::vector<IffFile*>& LiveSourced() { static std::vector<IffFile*> v; return v; }
+static std::vector<IffFile*>& LiveSourced() { static auto* v = new std::vector<IffFile*>(); return *v; } // never destroyed: files outlive it when the game closes
 
 IffFile::IffFile()
 {

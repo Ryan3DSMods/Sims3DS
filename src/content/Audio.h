@@ -120,6 +120,9 @@ public:
     std::vector<AudioReference> List();
 
     // ---- stats ----
+    /// FIX(sims) memory: long sounds by file name (TV clips), null = short, use GetSampleByName
+    std::unique_ptr<simaudio::AudioStream> GetStreamByName(const std::string& fileName);
+    void TrimCache(size_t keep);
     size_t CacheBytes() const { return _CacheBytes; }
     size_t IndexedSamples() const { return _SampleIndex.size(); }
     int Misses = 0;
@@ -149,7 +152,8 @@ private:
     void LoadBank(const std::string& dir, const std::string& baseName);
     void ScanBankDir(const std::string& dir, bool recurse);
     const SampleLoc* FindSample(const std::string& fileName, FSO::HIT::HITResourceGroup* prefer);
-    simaudio::SoundBufferPtr Decode(const SampleLoc& loc, const std::string& name);
+    simaudio::SoundBufferPtr Decode(const SampleLoc& loc, const std::string& name, bool packed = false);
+    std::unique_ptr<simaudio::AudioStream> OpenStream(const SampleLoc& loc, const std::string& name);
     void BuildTables();
 };
 

@@ -350,13 +350,13 @@ int32_t WorldObjectProvider::AddStandaloneIff(const std::string& path, bool over
 }
 
 // TS1(sims): see ContentManager.h
-size_t WorldObjectProvider::DropDecodedSprites() {
+size_t WorldObjectProvider::DropDecodedSprites(const std::function<bool(const void*)>& may) {
     size_t bytes = 0;
     for (auto& f : OwnedIffs) {
         if (!f) continue;
         for (auto* c : f->SilentListAll()) {
             if (c->ChunkType != "SPR2" || !c->ChunkProcessed) continue;
-            for (auto& fr : static_cast<Chunks::SPR2*>(c)->Frames) if (fr) bytes += fr->DropDecoded();
+            for (auto& fr : static_cast<Chunks::SPR2*>(c)->Frames) if (fr && (!may || (fr->Decoded() && may(fr.get())))) bytes += fr->DropDecoded();
         }
     }
     if (getenv("SIM3DS_SPRDEBUG")) fprintf(stderr, "[sprites] %.1f MB of decoded object frames freed\n", bytes / 1048576.0);

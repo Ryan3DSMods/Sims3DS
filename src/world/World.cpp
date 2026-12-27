@@ -5,6 +5,9 @@
  */
 // FSO.LotView.World (World/World.cs)
 #include "world/World.h"
+#include "content/ContentManager.h"
+#include "world/components/ObjectComponent.h"
+#include <unordered_set>
 #include "vitaboy/AvatarRenderer.h"
 #include "vitaboy/SimAvatar.h"
 #include "world/utils/TriangleRaster.h"
@@ -56,6 +59,20 @@ void World::InvalidateZoom() {
         item->OnZoomChanged(State);
     }
     Blueprint->Damage.push_back(BlueprintDamage(BlueprintDamageType::ZOOM));
+}
+
+int32_t World::SlackRows = 96;
+
+size_t World::DropUndrawn(uint32_t age) { // FIX(sims) memory: see World.h
+    auto content = FSO::Content::Content::Get();
+    if (Blueprint == nullptr || content == nullptr || !content->WorldObjects) return 0;
+    std::unordered_set<const void*> held;
+    for (auto o : Blueprint->Objects) if (auto oc = dynamic_cast<Components::ObjectComponent*>(o)) oc->Renderer().ReleaseUndrawn(age, held);
+    return content->WorldObjects->DropDecodedSprites([&](const void* f) {
+        if (held.count(f)) return false;
+        State._2D->Forget(f);
+        return true;
+    });
 }
 
 void World::InvalidatePreciseZoom() {

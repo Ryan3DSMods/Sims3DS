@@ -13,7 +13,23 @@ namespace FSO { namespace Vitaboy {
 
 using FSO::Content::TS1::TS1AvatarContent;
 
+Avatar::~Avatar() { // FIX(sims) memory: see Live
+    auto& l = Live();
+    for (size_t i = l.size(); i-- > 0;) if (l[i] == this) { l[i] = l.back(); l.pop_back(); break; }
+}
+
+void Avatar::ReleaseBody() {
+    Bindings.clear();
+    Accessories.clear();
+    m_Skeleton.reset(new FSO::Vitaboy::Skeleton());
+    m_BaseSkeleton.reset(new FSO::Vitaboy::Skeleton());
+    Skeleton = m_Skeleton.get();
+    BaseSkeleton = m_BaseSkeleton.get();
+    std::vector<Matrix>().swap(m_SkelBones);
+}
+
 Avatar::Avatar(FSO::Vitaboy::Skeleton* skel) {
+    Live().push_back(this);
     if (skel != nullptr) {
         m_Skeleton.reset(skel->Clone());
         m_BaseSkeleton.reset(skel->Clone()); //keep a copy we can revert back to
@@ -27,6 +43,7 @@ Avatar::Avatar(FSO::Vitaboy::Skeleton* skel) {
 }
 
 Avatar::Avatar(const Avatar& old) {
+    Live().push_back(this);
     m_BaseSkeleton.reset(old.BaseSkeleton->Clone());
     m_Skeleton.reset(old.BaseSkeleton->Clone());
     Skeleton = m_Skeleton.get();
