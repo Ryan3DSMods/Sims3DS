@@ -377,7 +377,7 @@ static void IconFromSPR2(FSO::Files::Formats::IFF::Chunks::SPR2* spr, Canvas& ou
 
 /// FIX(sims) #13: some thirty objects (Makin' Magic doors and signs, golf courses, a few Vacation / Superstar ones) have no
 /// catalogue picture in the game's files: draw them from their own sprites, all tiles of a big object, medium zoom.
-static void IconFromObject(FSO::Files::Formats::IFF::IffFile& iff, uint32_t guid, Canvas& out) {
+void IconFromObject(FSO::Files::Formats::IFF::IffFile& iff, uint32_t guid, Canvas& out) {
     using namespace FSO::Files::Formats::IFF::Chunks;
     const uint32_t direction = 0x10, zoom = 2; // as the catalogue pictures: seen from the front left
     const int tileW = 32, tileH = 16;          // half a tile at medium zoom

@@ -70,8 +70,9 @@ The normal `sims.cia` only shows a message on these consoles.
   follow the game's own scripts.
 - **Saving while Sims are busy**: a sleeping Sim sleeps on after loading; other actions start again from the beginning
   and the queue is kept. Conversations and other things two Sims were doing on their own are not resumed.
-- **Small open issues**: some queue icons fall back to a plain circle; wall sconces can float above the floor with walls
-  cut away; text is shortened with "..." in a few tight panels, more often in the longer languages.
+- **Walls cut away**: wall lamps, mirrors, paintings and wall phones stay visible where the wall was, as in the original.
+  The game's own data hides only doors, windows and awnings together with the wall.
+- **Small open issue**: text is shortened with "..." in a few tight panels, more often in the longer languages.
 - **Polish, Russian and the Asian languages** of the game's files are not offered: the port's fonts are Latin-1.
 - **Generated townies** (Downtown, Vacation, Magic Town, Studio Town) are created by the port: their number, names and
   looks are our own choice because the original rules live in the game's executable, which is not used.
