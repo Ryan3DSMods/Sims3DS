@@ -75,6 +75,7 @@ public:
 
     VMRoutingFrame() {}
     bool IsRoutingFrame() const override { return true; }
+    void References(std::vector<VMEntity*>& to) const override; // FIX(sims) memory: see VMStackFrame
 
     // ADDED(primitives): keeps alive a SLOTItem a primitive built on the fly (C# `new SLOTItem{...}` passed to InitRoutes
     // stayed alive through GC because `Slot` referenced it). Set it before InitRoutes(OwnedSlot.get(), ...).

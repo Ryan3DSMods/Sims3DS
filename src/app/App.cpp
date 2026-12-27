@@ -221,6 +221,12 @@ void App::GuardMemory(bool now) {
     if (!now && t - _GuardAt < 500) return;
     _GuardAt = t;
     _Session->VM()->SweepDeparted();
+    // (the pie menu and the buy and build tools keep pointers to objects of their own while they are open)
+    if (!now && _Lot && _Lot->CurrentMode == LotScreen::Mode::Live && !_Lot->Pie.IsOpen) {
+        std::vector<FSO::SimAntics::VMEntity*> held(_Session->Family.begin(), _Session->Family.end());
+        held.push_back(_Session->GotoObject);
+        _Session->VM()->SweepRemoved(held);
+    }
     const size_t MB = 1024 * 1024;
     auto low = [&](size_t most) {
         if (st::pool::Active()) return st::pool::FreeBytes() < most; // (dropping them gives the heap nothing)

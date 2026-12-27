@@ -630,6 +630,7 @@ void VMContext::RemoveObjectInstance(VMEntity* target) {
     if (!target->GhostImage) {
         VM->RemoveEntity(target);
     }
+    VM->NoteRemoved(target);
     if (UseWorld && Blueprint != nullptr && target->WorldUI) {
         if (FSO::SimAntics::ToGameObject(target) != nullptr) Blueprint->RemoveObject((ObjectComponent*)target->WorldUI.get());
         else Blueprint->RemoveAvatar((AvatarComponent*)target->WorldUI.get());

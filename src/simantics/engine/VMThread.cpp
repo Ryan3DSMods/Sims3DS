@@ -909,4 +909,11 @@ std::unique_ptr<std::vector<VMPieMenuInteraction>> VMThread::CheckAction(std::sh
     return result;
 }
 
+
+void VMThread::References(std::vector<VMEntity*>& to) const {
+    to.push_back(Entity);
+    to.push_back(SearchObject);
+    for (auto& frame : Stack) if (frame) frame->References(to);
+    for (auto& action : Queue) if (action) action->References(to);
+}
 }}}

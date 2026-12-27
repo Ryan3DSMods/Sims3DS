@@ -6,6 +6,7 @@
 // FSO.SimAntics.Engine.VMActionCallback
 #pragma once
 #include <cstdint>
+#include <vector>
 namespace FSO { namespace SimAntics {
 class VM;
 class VMEntity;
@@ -15,6 +16,7 @@ public:
     VMActionCallback(FSO::SimAntics::VM* vm, int16_t interactionNumber, VMEntity* target, VMEntity* stackObj, VMEntity* caller, bool paramAsObjectID, bool isTree); //type 1: interaction callback
     //type 2 will be function callback.
     void Run(VMEntity* cbOwner);
+    void References(std::vector<VMEntity*>& to) const { to.push_back(Target); to.push_back(StackObject); to.push_back(Caller); } // FIX(sims) memory: see VM::SweepRemoved
 private:
     int32_t type;
     //type 1 variables

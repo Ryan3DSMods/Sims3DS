@@ -188,6 +188,9 @@ public:
     int16_t ContainerSlot = 0;
     bool Dead = false; //set when the entity is removed, threads owned by this object or with this object as callee will be cancelled/have their stack emptied.
     bool BadName = false;
+    // FIX(sims) memory: see VM::SweepRemoved. Reached: a removed entity that something still points at.
+    enum class SweepState : uint8_t { InUse, Removed, Reached };
+    SweepState Sweep = SweepState::InUse;
 
     /** Persistent state variables controlled by bhavs **/
     //in TS1, NumAttributes can be 0 and it will dynamically resize as required.
