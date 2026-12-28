@@ -269,22 +269,73 @@ static bool DecodeBmpChunk(FSO::Files::Formats::IFF::Chunks::BMP* bmp, Canvas& o
     return true;
 }
 
+// An object's catalogue picture: BMP_ of its own catalogue number, else of its master (multitile parts).
+// FIX(sims): some files keep the picture under another number (LampsWallDeluxe2 2001, MagazineStack 2003, every plate of
+// FoodSB shares 2000), so the last try is the first BMP_ 2000-2099 that is a catalogue strip: two buttons side by side, 74x37.
+static bool CatalogPicture(FSO::Content::GameObject* obj, FSO::Files::Formats::IFF::Chunks::OBJD* master, Canvas& out) {
+    using FSO::Files::Formats::IFF::Chunks::BMP;
+    auto res = obj->Resource;
+    if (DecodeBmpChunk(res->Get<BMP>(obj->OBJ->CatalogStringsID), out, true)) return true;
+    if (master != nullptr && DecodeBmpChunk(res->Get<BMP>(master->CatalogStringsID), out, true)) return true;
+    for (uint16_t id = 2000; id < 2100; id++) {
+        auto bmp = res->Get<BMP>(id);
+        if (bmp == nullptr || !UIGraphics::DecodeBMP(bmp->GetData(), out) || out.Width != out.Height * 2) continue; // not a strip: faces
+        return DecodeBmpChunk(bmp, out, true);
+    }
+    // no picture in the file at all (Vacation's buffet table): from its sprites, as the catalogue does
+    if (obj->OBJ->NumGraphics == 0 && obj->OBJ->MasterID == 0) return false;
+    out = Canvas();
+    try { IconFromObject(*res->MainIff(), (uint32_t)obj->GUID, out); } catch (...) { out = Canvas(); }
+    return !out.Px.empty();
+}
+
 const Canvas* LotScreen::IconFor(VMEntity* e) {
     if (auto av = FSO::SimAntics::ToAvatar(e)) return FaceFor(av, 0);
     auto go = FSO::SimAntics::ToGameObject(e);
     if (go == nullptr || go->Object == nullptr || go->Object->OBJ == nullptr || go->Object->Resource == nullptr) return nullptr;
-    // multitile parts: the master's catalogue icon
     uint64_t key = go->Object->GUID;
     auto it = _Icons.find(key);
     if (it != _Icons.end()) return it->second.get();
     std::unique_ptr<Canvas> c(new Canvas());
-    auto bmp = go->Object->Resource->Get<FSO::Files::Formats::IFF::Chunks::BMP>(go->Object->OBJ->CatalogStringsID);
-    if (bmp == nullptr && go->MasterDefinition != nullptr)
-        bmp = go->Object->Resource->Get<FSO::Files::Formats::IFF::Chunks::BMP>(go->MasterDefinition->CatalogStringsID);
-    if (!DecodeBmpChunk(bmp, *c, true)) c.reset();
+    if (!CatalogPicture(go->Object, go->MasterDefinition, *c)) c.reset();
     auto res = c.get();
     _Icons[key] = std::move(c);
     return res;
+}
+
+// FIX(sims): the hidden helper objects behind some actions have no picture of their own (their BMP_ 4000 / 6000 are blank
+// white): show what the action is about instead, the other Sim of a social or the object a 'What's This?' marker stands on.
+const Canvas* LotScreen::IconFor(VMEntity* sim, const Engine::VMQueuedAction& a) {
+    auto owner = a.IconOwner();
+    if (auto icon = IconFor(owner)) return icon;
+    if (a.Callee == nullptr || FSO::SimAntics::ToGameObject(a.Callee) == nullptr) return nullptr;
+    if (a.Callee != owner) if (auto icon = IconFor(a.Callee)) return icon;
+
+    // the socials (SocialGlobals) keep their two Sims in attributes 0 and 6
+    for (int attribute : { 0, 6 }) {
+        auto other = FSO::SimAntics::ToAvatar(S->VM()->GetObjectById(a.Callee->GetAttribute(attribute)));
+        if (other != nullptr && other != sim && !other->Dead) return IconFor(other);
+    }
+    // or do not name the other one (Vacation Director): the Sim queued on the same object
+    for (auto e : S->VM()->Entities) {
+        auto other = FSO::SimAntics::ToAvatar(e);
+        if (other == nullptr || other == sim || other->Dead || other->Thread == nullptr) continue;
+        for (auto& q : other->Thread->Queue) if (q->Callee == a.Callee) return IconFor(other);
+    }
+    // a marker (comeandsee) is on the tile of the new object; the dearest one when it shares the tile
+    auto pos = a.Callee->Position();
+    if (pos.TileX() < 0) return nullptr;
+    const Canvas* best = nullptr;
+    int bestPrice = -1;
+    for (auto e : S->VM()->Entities) {
+        auto p = e->Position();
+        if (e == a.Callee || e->Dead || p.TileX() != pos.TileX() || p.TileY() != pos.TileY() || p.Level != pos.Level) continue;
+        if (FSO::SimAntics::ToGameObject(e) == nullptr) continue;
+        int price = e->MultitileGroup ? e->MultitileGroup->Price : 0;
+        if (price <= bestPrice) continue;
+        if (auto icon = IconFor(e)) { best = icon; bestPrice = price; }
+    }
+    return best;
 }
 
 const Canvas* LotScreen::IconForGUID(uint32_t guid) {
@@ -296,7 +347,7 @@ const Canvas* LotScreen::IconForGUID(uint32_t guid) {
     auto obj = content ? content->WorldObjects->Get(guid, true) : nullptr;
     if (obj != nullptr && obj->OBJ != nullptr && obj->Resource != nullptr) {
         c.reset(new Canvas());
-        if (!DecodeBmpChunk(obj->Resource->Get<FSO::Files::Formats::IFF::Chunks::BMP>(obj->OBJ->CatalogStringsID), *c, true)) c.reset();
+        if (!CatalogPicture(obj, nullptr, *c)) c.reset();
     }
     auto res = c.get();
     _Icons[key] = std::move(c);
@@ -657,7 +708,7 @@ void LotScreen::DrawQueueTop(VMAvatar* sim) {
         Rect r(x, 4, sz, sz);
         Top->FillRoundRect(r, 4, RGBA(10, 16, 70, 210));
         Top->StrokeRoundRect(r.X, r.Y, r.W, r.H, 4, shown == 0 ? RGBA(0, 255, 255) : RGBA(110, 120, 200));
-        auto icon = IconFor(a->IconOwner());
+        auto icon = IconFor(sim, *a);
         if (icon) Top->BlitScaled(icon->Px.data(), icon->Width, icon->Height, Rect(r.X + 2, r.Y + 2, sz - 4, sz - 4), true);
         else Top->FillCircle(r.X + sz / 2, r.Y + sz / 2, sz / 3, theme::Plumbob);
         if (Cancelled.count(a->UID)) UIGraphics::Get().DrawImage(*Top, "Other/QueueCancel.bmp", Rect(r.X + 2, r.Y + 2, sz - 4, sz - 4));

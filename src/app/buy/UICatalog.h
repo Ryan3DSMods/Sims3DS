@@ -26,6 +26,8 @@
 #include <vector>
 #include "app/Canvas.h"
 
+namespace FSO { namespace Files { namespace Formats { namespace IFF { class IffFile; } } } }
+
 namespace simapp {
 
 /// C# UICatalogElement (+ the TS1 sort fields of FreeSO's ObjectCatalogItem).
@@ -100,5 +102,9 @@ private:
     void AddSpecials();
     static void Sort(std::vector<const UICatalogElement*>& v);
 };
+
+/// The object's picture drawn from its own sprites (all tiles, 37x37), for objects without a catalogue picture in the
+/// game's files. Leaves `out` empty when there is nothing to draw.
+void IconFromObject(FSO::Files::Formats::IFF::IffFile& iff, uint32_t guid, Canvas& out);
 
 }
