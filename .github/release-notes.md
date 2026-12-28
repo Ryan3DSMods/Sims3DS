@@ -47,7 +47,7 @@ Fast forward on a busy lot is still slower than at home, most of all on a regula
 - **New 3DS, New 3DS XL, New 2DS XL:** install `sims.cia`. **3DS, 3DS XL, 2DS:** install `sims-old3ds.cia` (slower, still a trial: see below). Custom firmware needed.
 - **No game files are included.** The `extractor` in the zip copies them from **your own** The Sims Complete Collection.
 - **On a regular 3DS** the game starts and shows the neighbourhoods on a real console; longer play is hardly tested. Create-A-Sim froze there in a test version. The likely causes are fixed, but this is not confirmed yet.
-- **The changes of 1.4 and the memory fixes of 1.3 were not tested on a real console yet**, only in a 3DS emulator and on a PC. On the New 3DS, 1.4 was built but not run. If something is off, please open an [issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
+- **The changes of 1.4 and the memory fixes of 1.3 were not tested on a real console yet**, only in a 3DS emulator and on a PC. The New 3DS version of 1.4 only had a short run in the emulator. If something is off, please open an [issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
 
 The 3D HOME Menu logo is made from "Sims game logo 3D" by [3DTwinkie](https://www.printables.com/@3DTwinkie) (CC BY-SA 4.0).
 Unofficial fan project, not affiliated with Electronic Arts or Maxis.
