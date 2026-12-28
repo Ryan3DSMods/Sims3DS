@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <type_traits>
 #include <unordered_map>
 #include "core/io.h"
 #include "files/utils/IFileInfoUtilizer.h"
@@ -17,7 +18,7 @@
 
 namespace FSO { namespace Files { namespace Formats { namespace IFF {
 
-namespace Chunks { class PIFF; }
+namespace Chunks { class PIFF; class BHAV; class BCON; class STR; }
 
 /// <summary>
 /// Interchange File Format (IFF) is a chunk-based file format for binary resource data
@@ -99,6 +100,7 @@ public:
     static size_t DropDecodedFrames();
 
 private:
+    std::unordered_map<uint16_t, IffChunk*>* HotLists[3] = { nullptr, nullptr, nullptr }; // see Get
     IffChunk* prepare(IffChunk* input);
     IffChunk* AddReadChunk(const std::string& chunkType, uint16_t chunkID, uint16_t chunkFlags, const std::string& chunkLabel);
     bool LoadDeferred(IffChunk* chunk);
@@ -113,10 +115,20 @@ public:
     template<class T>
     T* Get(uint16_t id)
     {
-        auto it = ByChunkId.find(T::TYPE);
-        if (it != ByChunkId.end())
+        // FIX(sims) speed: scripts look up trees, constants and strings all the time; their lists are found by name once
+        // (a list, once there, stays at its place as long as the file)
+        constexpr int hot = std::is_same<T, Chunks::BHAV>::value ? 0 : std::is_same<T, Chunks::BCON>::value ? 1 : std::is_same<T, Chunks::STR>::value ? 2 : -1;
+        std::unordered_map<uint16_t, IffChunk*>* byId = nullptr;
+        if constexpr (hot >= 0) byId = HotLists[hot];
+        if (byId == nullptr)
         {
-            auto& lookup = it->second;
+            auto it = ByChunkId.find(T::TYPE);
+            if (it != ByChunkId.end()) byId = &it->second;
+            if constexpr (hot >= 0) HotLists[hot] = byId;
+        }
+        if (byId != nullptr)
+        {
+            auto& lookup = *byId;
             auto cit = lookup.find(id);
             if (cit != lookup.end())
             {

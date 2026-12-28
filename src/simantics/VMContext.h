@@ -61,6 +61,13 @@ public:
 
     /// Returns a random number between 0 and less than the specified maximum.
     uint64_t NextRandom(uint64_t max);
+    /// FIX(sims) speed: the same step of the generator as NextRandom(1), whose answer is always 0, without its 64-bit
+    /// division. VM::InternalTick takes one step per object and tick: a fifth of the regular 3DS's time at speed 3.
+    void StepRandom() {
+        RandomSeed ^= RandomSeed >> 12;
+        RandomSeed ^= RandomSeed << 25;
+        RandomSeed ^= RandomSeed >> 27;
+    }
 
     FSO::LotView::Components::ObjectComponent* MakeObjectComponent(FSO::Content::GameObject* obj);
     bool IsUserOutOfBounds(const FSO::LotView::Model::LotTilePos& pos);

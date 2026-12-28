@@ -62,7 +62,13 @@ void World2D::PreDraw(WorldState& state) {
     if (TicksSinceLight++ > 60 * 4) damage.push_back(BlueprintDamage(BlueprintDamageType::LIGHTING_CHANGED));
 
     // FSO_CPP: damage can reference components the VM has deleted since (C# keeps them alive via the GC).
-    std::unordered_set<WorldComponent*> live(Blueprint->Objects.begin(), Blueprint->Objects.end());
+    // FIX(sims) speed: the list is made when the first damage needs it (it was made for every picture, 1000 objects)
+    std::unordered_set<WorldComponent*> liveSet;
+    bool haveLive = false;
+    auto live = [&](WorldComponent* c) {
+        if (!haveLive) { haveLive = true; liveSet.reserve(Blueprint->Objects.size()); liveSet.insert(Blueprint->Objects.begin(), Blueprint->Objects.end()); }
+        return liveSet.count(c) != 0;
+    };
 
     WorldObjectRenderInfo* info = nullptr;
     for (auto& item : damage) {
@@ -106,7 +112,7 @@ void World2D::PreDraw(WorldState& state) {
             case BlueprintDamageType::OBJECT_MOVE:
             case BlueprintDamageType::OBJECT_GRAPHIC_CHANGE: {
                 /** Redraw if its in static layer **/
-                if (item.Component == nullptr || !live.count(item.Component)) {
+                if (item.Component == nullptr || !live(item.Component)) {
                     // removed object: it may still be painted in the static layer
                     // FSO_CPP: only the area it covered is redrawn (C# redrew the whole layer)
                     if (item.Component != nullptr) TakeStaticBounds(item.Component, objDirty, recacheObjects);
@@ -121,7 +127,7 @@ void World2D::PreDraw(WorldState& state) {
                 break;
             }
             case BlueprintDamageType::OBJECT_RETURN_TO_STATIC:
-                if (item.Component == nullptr || !live.count(item.Component)) break;
+                if (item.Component == nullptr || !live(item.Component)) break;
                 info = GetRenderInfo(item.Component);
                 if (info != nullptr && info->Layer == WorldObjectRenderLayer::DYNAMIC) {
                     info->Layer = WorldObjectRenderLayer::STATIC;

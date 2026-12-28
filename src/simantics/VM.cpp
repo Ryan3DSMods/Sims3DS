@@ -71,9 +71,19 @@ Entities::VMMultitileGroup* VM::OwnGroup(Entities::VMMultitileGroup* group) {
 
 /// Gets an entity from this VM.
 VMEntity* VM::GetObjectById(int16_t id) {
-    auto it = ObjectsById.find(id);
-    if (it != ObjectsById.end()) return it->second;
-    return nullptr;
+    // FIX(sims) speed: scripts ask this for almost every instruction that touches another object
+    return (uint16_t)id < IdTable.size() ? IdTable[(uint16_t)id] : nullptr;
+}
+
+void VM::SetById(int16_t id, VMEntity* entity) {
+    if (entity != nullptr) {
+        ObjectsById[id] = entity;
+        if ((uint16_t)id >= IdTable.size()) IdTable.resize((size_t)(uint16_t)id + 64, nullptr);
+        IdTable[(uint16_t)id] = entity;
+    } else {
+        ObjectsById.erase(id);
+        if ((uint16_t)id < IdTable.size()) IdTable[(uint16_t)id] = nullptr;
+    }
 }
 
 VMEntity* VM::GetObjectByPersist(uint32_t id) {
@@ -174,7 +184,7 @@ void VM::InternalTick() {
 
     auto entCpy = Entities;
     for (auto obj : entCpy) {
-        Context->NextRandom(1);
+        Context->StepRandom(); // C#: NextRandom(1)
         obj->Tick(); //run object specific tick behaviors, like lockout count decrement
     }
     if (TS1) Engine::Utils::VMTS1Travel::KeepSelectedSim(this); // FIX(sims) H1: global 3 names a living Sim
@@ -198,7 +208,7 @@ void VM::AddEntity(VMEntity* entity) {
         if (ObjectsById.find(ObjectId) != ObjectsById.end() || ReservedObjectIDs.count(ObjectId)) ObjectId = NextObjID();
         entity->ObjectID = ObjectId;
     }
-    ObjectsById[entity->ObjectID] = entity;
+    SetById(entity->ObjectID, entity);
     AddToObjList(this->Entities, entity);
     if (!entity->GhostImage) Context->SetToNextCache->NewObject(entity);
     ObjectId = NextObjID();
@@ -225,7 +235,7 @@ void VM::RemoveEntity(VMEntity* entity) {
     if (it != Entities.end()) {
         Context->SetToNextCache->RemoveObject(entity);
         Entities.erase(it);
-        ObjectsById.erase(entity->ObjectID);
+        SetById(entity->ObjectID, nullptr);
         if (entity->ObjectID < ObjectId) ObjectId = entity->ObjectID; //this id is now the smallest free object id.
     }
     if (!entity->Dead && FSO::SimAntics::ToAvatar(entity) != nullptr) Departed.emplace_back(entity, Context->Clock->Ticks);
@@ -282,19 +292,29 @@ bool VM::SetGlobalValue(uint16_t var, int16_t value) {
     return true;
 }
 
+static uint32_t g_AssembledGen = 1; // see Assemble
+
 VMRoutine* VM::Assemble(BHAV* bhav) {
+    // FIX(sims) speed: the answer is kept with the tree, valid until a routine is released (every call of a tree asks)
+    if (bhav->RuntimeGen == g_AssembledGen) return static_cast<VMRoutine*>(bhav->RuntimeRoutine);
     auto& assembled = _Assembled();
     auto it = assembled.find(bhav);
-    if (it != assembled.end()) return it->second.get();
-    auto routine = Engine::VMTranslator::Assemble(this, bhav);
-    auto result = routine.get();
-    assembled[bhav] = std::move(routine);
+    VMRoutine* result;
+    if (it != assembled.end()) result = it->second.get();
+    else {
+        auto routine = Engine::VMTranslator::Assemble(this, bhav);
+        result = routine.get();
+        assembled[bhav] = std::move(routine);
+    }
+    bhav->RuntimeRoutine = result;
+    bhav->RuntimeGen = g_AssembledGen;
     return result;
 }
 
 bool VM::ReleaseAssembled() { // TS1(sims): see VM.h
     if (!LiveVMs().empty()) return false;
     auto& assembled = _Assembled();
+    g_AssembledGen++;
     assembled.clear();
     std::unordered_map<BHAV*, std::unique_ptr<VMRoutine>>().swap(assembled);
     return true;
@@ -302,6 +322,7 @@ bool VM::ReleaseAssembled() { // TS1(sims): see VM.h
 
 void VM::BHAVChanged(BHAV* bhav) {
     bhav->RuntimeVer++;
+    g_AssembledGen++;
     // NOTE: C# drops the cached routine; frames may still point at it, so we keep the old one alive
     // by leaking it into a graveyard instead of freeing it.
     static std::vector<std::unique_ptr<VMRoutine>> graveyard;
@@ -325,6 +346,7 @@ std::unique_ptr<VMSandboxRestoreState> VM::Sandbox() {
     Context->SetToNextCache.reset(new VMSetToNextCache(Context));
     Entities.clear();
     ObjectsById.clear();
+    IdTable.clear();
     ObjectId = 1;
 
     return state;
@@ -333,6 +355,8 @@ std::unique_ptr<VMSandboxRestoreState> VM::Sandbox() {
 void VM::SandboxRestore(std::unique_ptr<VMSandboxRestoreState> state) {
     Entities = state->Entities;
     ObjectsById = state->ObjectsById;
+    IdTable.clear();
+    for (auto& o : state->ObjectsById) SetById(o.first, o.second);
     ObjectId = state->ObjectId;
     Context->SetToNextCache = std::move(state->SetToNext);
 }

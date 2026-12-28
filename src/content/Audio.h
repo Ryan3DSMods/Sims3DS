@@ -21,6 +21,7 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -128,6 +129,7 @@ public:
     int Misses = 0;
 
 private:
+    std::set<std::string> _NotLoose; // FIX(sims) speed: samples looked for next to the install and not found
     Audio() {}
     static std::unique_ptr<Audio> INSTANCE;
 

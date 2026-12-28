@@ -30,6 +30,7 @@
 #include "app/cas/TouchKeyboard.h"
 #include "audio/GameAudio.h"
 #include "vitaboy/Animation.h"
+#include "vitaboy/content/TS1AvatarProvider.h"
 #include "core/pool.h"
 #include "world/World.h"
 #include "platform/3ds/AudioNdsp.h"
@@ -350,7 +351,7 @@ int main(int argc, char** argv) {
     }
     cfg.ScrollBuffer = 64;      // 3 static layers x 464x304 x 8 bytes = 3.4 MB
     cfg.VMBudgetMs = 14.0;      // at most ~14 ms of SimAntics per frame; ultra speed degrades gracefully
-    if (lite) { cfg.VMBudgetMs = 25.0; cfg.BottomInterval = 4; FSO::Vitaboy::Animation::KeyframeBudgetBytes = 2u << 20; FSO::LotView::World::SlackRows = 24; } // slower frames: more simulation per frame, fewer touch screens
+    if (lite) { cfg.VMBudgetMs = 25.0; cfg.VMBudgetFast = 1.8; cfg.BottomInterval = 4; FSO::Vitaboy::Animation::KeyframeBudgetBytes = 1536u << 10; FSO::Content::TS1::TS1BCFProvider::PackedBudgetBytes = 768u << 10; FSO::LotView::World::SlackRows = 24; } // slower frames: more simulation per frame, fewer touch screens
     cfg.ThumbInterval = lite ? 1 : 2;      // touch-screen copy of the lot at half rate (saves ~1.5 M instructions/frame)
     cfg.NowMs = NowMs;
     cfg.Updates = CreateUpdater(); // ADDED(sims): "There is a new version"

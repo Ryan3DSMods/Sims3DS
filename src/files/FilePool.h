@@ -59,7 +59,7 @@ class FilePool {
 public:
     /// Maximum simultaneously open files held by the pool.
     static int MaxOpen;
-    /// stdio buffer size of pooled files (setvbuf); large sequential reads bypass it anyway.
+    /// read buffer size of pooled files (see ReadAt) and of OpenBuffered's; large reads bypass it.
     static size_t BufferSize;
 
     /// Reads up to len bytes at offset. Returns the number of bytes read (short at EOF), or -1 when the file cannot be

@@ -219,7 +219,7 @@ public:
     std::string Name() const;
     void Name(const std::string& value);
 
-    bool GetBadObjects();
+    bool GetBadObjects() { return false; } // see VMEntity.cpp
     bool GetBadNames();
 
     //positioning properties (C# property Position with logic -> Position()/Position(value))
@@ -259,6 +259,8 @@ public:
     void GenerateTreeByName(VMContext* context);
 
     bool ExecuteEntryPoint(int32_t entry, VMContext* context, bool runImmediately);
+    /// FIX(sims) speed: the answer of the "allow intersection" tree (entry point 5) about `other`; few objects have one
+    bool AllowsIntersection(VMContext* context, VMEntity* other);
     bool ExecuteEntryPoint(int32_t entry, VMContext* context, bool runImmediately, VMEntity* stackOBJ);
     bool ExecuteEntryPoint(int32_t entry, VMContext* context, bool runImmediately, VMEntity* stackOBJ, const std::vector<int16_t>* args);
 

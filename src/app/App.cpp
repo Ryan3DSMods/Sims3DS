@@ -235,6 +235,7 @@ void App::GuardMemory(bool now) {
     // the gentlest first; each step only if the one before was not enough
     if (auto av = FSO::Content::TS1::TS1AvatarContent::Get()) av->TrimUnused();
     _Session->DropPictures(100);
+    if (now || low(enough)) if (auto av = FSO::Content::TS1::TS1AvatarContent::Get()) av->BCF.ClearPacked();
     auto au = FSO::Content::Audio::Get();
     if (now || low(enough)) { if (au) au->TrimCache(1 * MB); UICatalog::Get().TrimDetails(24); }
     if (now || low(enough)) _Session->DropPictures(4);
@@ -314,7 +315,7 @@ void App::LiveFrame(const AppInput& in, double dtMs) {
     // the time is up, two more run so that the picture is right.
     using FSO::SimAntics::VMAvatar;
     bool over = false;
-    double budget = _Cfg.VMBudgetMs * (speed == 3 ? 2.5 : speed == 2 ? 1.4 : 1.0); // faster: time first, then smooth pictures
+    double budget = _Cfg.VMBudgetMs * (speed == 3 ? _Cfg.VMBudgetFast : speed == 2 ? 1.4 : 1.0); // faster: time first, then smooth pictures
     while (done < n) {
         VMAvatar::PoseVisible = over || done + 2 >= n;
         s.Update(1);

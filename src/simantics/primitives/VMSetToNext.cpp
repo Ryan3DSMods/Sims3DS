@@ -68,22 +68,22 @@ VMPrimitiveExitCode VMSetToNext::Execute(VMStackFrame* context, VMPrimitiveOpera
         else
         {
             auto& group = target->MultitileGroup->Objects;
-            bool found = false;
-            int16_t bestID = 0;
-            int16_t smallestID = 0;
-            for (size_t i = 0; i < group.size(); i++)
+            // FIX(sims) speed: Vacation Island has groups of very many parts, and trees that go through all of them. The
+            // parts mostly have ids in a row: nothing can come before the next id, so the search ends there.
+            const int none = 0x10000, after = targetValue;
+            int best = none, smallest = none;
+            for (auto part : group)
             {
-                auto temp = group[i];
-                if (temp->ObjectID < smallestID || smallestID == 0) smallestID = temp->ObjectID;
-                if (temp->ObjectID > targetValue)
+                const int id = part->ObjectID;
+                if (id < smallest) smallest = id;
+                if (id > after && id < best)
                 {
-                    if ((!found) || (temp->ObjectID < bestID))
-                    {
-                        found = true;
-                        bestID = temp->ObjectID;
-                    }
+                    best = id;
+                    if (id == after + 1) break;
                 }
             }
+            const bool found = best != none;
+            const int16_t bestID = (int16_t)best, smallestID = (int16_t)smallest;
             if (found)
             {
                 VMMemory::SetVariable(context, operand->TargetOwner, (int16_t)operand->TargetData, bestID);
@@ -212,14 +212,16 @@ VMPrimitiveExitCode VMSetToNext::Execute(VMStackFrame* context, VMPrimitiveOpera
 
         // FIX(sims) speed: the lists are in object id order, so begin right after the target instead of walking up to it
         // (trees that go through all objects one by one took a third of the time on Vacation Island)
-        size_t start = 0;
-        if (!loop) start = (size_t)(std::partition_point(entities->begin(), entities->end(),
+        // (the same on one tile: the first object is where the search goes back to. All objects that are out of the world
+        // are on "one tile", hundreds of them.)
+        if (loop && !entities->empty() && entities->front()->ObjectID <= targetValue) first = entities->front();
+        size_t start = (size_t)(std::partition_point(entities->begin(), entities->end(),
             [&](VMEntity* e) { return e->ObjectID <= targetValue; }) - entities->begin());
         for (size_t i = start; i < entities->size(); i++) //generic search through all objects
         {
             auto temp = (*entities)[i];
             bool found = false;
-            if (temp->ObjectID > targetValue || loop)
+            if (temp->ObjectID > targetValue)
             {
                 switch (operand->SearchType())
                 { //manual search types
@@ -252,12 +254,6 @@ VMPrimitiveExitCode VMSetToNext::Execute(VMStackFrame* context, VMPrimitiveOpera
                     default:
                         //set to next object, or cached search.
                         found = true; break;
-                }
-                if (temp->ObjectID <= targetValue && found)
-                {
-                    //remember the first element in case we need to loop back to it (set to next tile on same location)
-                    if (first == nullptr) first = temp;
-                    found = false;
                 }
             }
             if (found)
