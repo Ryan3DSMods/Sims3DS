@@ -80,6 +80,7 @@ inline std::vector<std::string> FilesWithExt(const std::string& dir, const std::
             // FIX(sims) #5: every level of Downloads (mods come in nested folders)
             if (recurseOnce && depth < 6) for (auto& m : FilesWithExt(p, ext, true, install, depth + 1)) r.push_back(m);
         } else {
+            if (e.Name.compare(0, 2, "._") == 0) continue; // FIX(sims): macOS writes these next to files it copies to an SD card
             std::string l = Lower(e.Name);
             if (l.size() > ext.size() && l.compare(l.size() - ext.size(), ext.size(), ext) == 0) r.push_back(p);
         }

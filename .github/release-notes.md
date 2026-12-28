@@ -2,7 +2,15 @@
 
 Prefer to do it by hand? Download `Sims3DS-<version>.zip` below (under *Assets*) and follow [these steps](https://github.com/Ryan3DSMods/Sims3DS#without-the-web-builder).
 
-## What's new in 1.4
+## What's new in 1.4.1
+
+- **One damaged wallpaper or floor no longer stops the game.** It ended at the start with "Could not load the game data: Invalid iff file". The game now leaves out the damaged file and starts.
+- **The error names the file.** The game can't start without `walls.iff`, `floors.iff` and `Build.iff`. If one of them is damaged, you now see which one, so you know what to copy again.
+- Hidden `._` files that a Mac puts on the SD card no longer cause this error.
+
+Still stuck? See [Troubleshooting](https://github.com/Ryan3DSMods/Sims3DS/blob/main/docs/TROUBLESHOOTING.md).
+
+## Also new in 1.4
 
 - **Long visits no longer fill the memory on the regular 3DS.** Things the game makes and removes again, such as snow and plates, are now cleared while you play. After 45 minutes on a busy holiday lot about 10 MB stays free, it was 5 MB.
 - **Busy holiday lots run faster on the regular 3DS**: about 30 frames per second at normal speed (was 24), 19 to 26 at speed 2 (was 11 to 14) and about 10 at speed 3 (was 8). At speed 3 about twice as much game time passes.
@@ -47,6 +55,7 @@ Fast forward on a busy lot is still slower than at home, most of all on a regula
 - **New 3DS, New 3DS XL, New 2DS XL:** install `sims.cia`. **3DS, 3DS XL, 2DS:** install `sims-old3ds.cia` (slower, still a trial: see below). Custom firmware needed.
 - **No game files are included.** The `extractor` in the zip copies them from **your own** The Sims Complete Collection.
 - **On a regular 3DS** the game starts and shows the neighbourhoods on a real console; longer play is hardly tested. Create-A-Sim froze there in a test version. The likely causes are fixed, but this is not confirmed yet.
+- **1.4.1 has not run on a real 3DS yet.** The fix was tested on a PC with damaged test files.
 - **The changes of 1.4 and the memory fixes of 1.3 were not tested on a real console yet**, only in a 3DS emulator and on a PC. The New 3DS version of 1.4 only had a short run in the emulator. If something is off, please open an [issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
 
 The 3D HOME Menu logo is made from "Sims game logo 3D" by [3DTwinkie](https://www.printables.com/@3DTwinkie) (CC BY-SA 4.0).

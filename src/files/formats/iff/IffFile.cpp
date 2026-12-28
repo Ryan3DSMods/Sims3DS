@@ -99,6 +99,12 @@ const std::unordered_map<std::string, IffFile::ChunkFactory>& IffFile::CHUNK_TYP
 // FIX(sims) memory: the IffFiles that read chunks or sprite frames from their SourcePath later (see DetachSource)
 static std::vector<IffFile*>& LiveSourced() { static auto* v = new std::vector<IffFile*>(); return *v; } // never destroyed: files outlive it when the game closes
 
+// FIX(sims): the error on screen names the file ("Could not load the game data: Invalid iff file: ...")
+struct InvalidIff : std::runtime_error {
+    InvalidIff() : std::runtime_error("Invalid iff file!") {}
+    explicit InvalidIff(const std::string& path) : std::runtime_error("Invalid iff file: " + path) {}
+};
+
 IffFile::IffFile()
 {
 }
@@ -113,7 +119,7 @@ IffFile::IffFile(const std::string& filepath) : IffFile()
     if (!st::ReadAllBytes(filepath, data))
         throw std::runtime_error("Could not open file: " + (st::LastFileError.empty() ? filepath : st::LastFileError));
     st::Reader stream(data, st::Endian::Big);
-    this->Read(stream);
+    try { this->Read(stream); } catch (InvalidIff&) { throw InvalidIff(filepath); }
     size_t slash = filepath.find_last_of("/\\");
     SetFilename(slash == std::string::npos ? filepath : filepath.substr(slash + 1));
 }
@@ -184,7 +190,7 @@ void IffFile::Read(st::Reader& stream)
         if (identifier != "IFF FILE 2.5:TYPE FOLLOWED BY SIZE JAMIE DOORNBOS & MAXIS 1")
         {
             if (identifier != "IFF FILE 2.0:TYPE FOLLOWED BY SIZE JAMIE DOORNBOS & MAXIS 1") //house11.iff, seems to read fine
-                throw std::runtime_error("Invalid iff file!");
+                throw InvalidIff();
         }
 
         auto rsmpOffset = io.ReadUInt32();
@@ -409,7 +415,7 @@ std::unique_ptr<IffFile> IffFile::OpenReadOnly(const std::string& path)
     int64_t size = FSO::Files::FilePool::Size(path, &err);
     if (size < 0) throw std::runtime_error("Could not open file: " + err);
     std::unique_ptr<IffFile> iff(new IffFile());
-    iff->ReadFromFile(path, 0, (uint32_t)size, DEFER_HEAVY_CHUNKS);
+    try { iff->ReadFromFile(path, 0, (uint32_t)size, DEFER_HEAVY_CHUNKS); } catch (InvalidIff&) { throw InvalidIff(path); }
     size_t slash = path.find_last_of("/\\");
     iff->SetFilename(slash == std::string::npos ? path : path.substr(slash + 1));
     return iff;

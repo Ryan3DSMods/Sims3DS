@@ -8,6 +8,13 @@
 - **"Could not open file …" / "No objects found" / "No neighborhood found":** the data is not where the app looks.
   Check that `sdmc:/3ds/sims/GameData/Objects/Objects.far` and `sdmc:/3ds/sims/UserData/Neighborhood.iff` exist (not
   `sdmc:/3ds/sims/sims/...` or `sdmc:/3ds/sims/3ds/...`).
+- **"Could not load the game data: Invalid iff file":** a wall or floor file on the SD card is damaged or empty.
+  - **1.4 and older** don't say which file. Move your mods out of `sdmc:/3ds/sims/Downloads/` and try again: one bad `.wll` or `.flr`
+    is enough. On a Mac, also delete the hidden files that start with `._` (Cmd+Shift+. shows them) in `Downloads`,
+    `GameData/Walls` and `GameData/Floors`.
+  - **Newer versions** leave out a bad `.wll` or `.flr` (`log.txt` has a `WARNING: ... skipped` line) and name the file if the game
+    needs it (`walls.iff`, `floors.iff` or `Build.iff` in `GameData`).
+  - Still there: copy the named file again from your own game, or back up `Saves` and run the web builder again.
 - **HOME Menu crashes after pressing HOME in-game:** fixed in 1.1; update the game.
 - **Fast forward does nothing on holiday, or a Sim does not leave with the car:** fixed in 1.2; update the game.
 - **Slower and slower, sounds missing or looping, then a crash (mostly on a regular 3DS):** the game ran out of memory;

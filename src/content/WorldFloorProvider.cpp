@@ -8,11 +8,14 @@
 #include "content/ContentManager.h"
 #include "content/WorldContentFiles.h"
 #include "content/TS1ExpansionContent.h"
+#include "files/LoadProgress.h"
 #include "files/formats/iff/IffFile.h"
 #include "files/formats/iff/chunks/SPR2.h"
 #include "files/formats/iff/chunks/STR.h"
 #include <cstdlib>
 #include <cstdio>
+#include <new>
+#include <stdexcept>
 
 namespace FSO { namespace Content {
 
@@ -107,10 +110,20 @@ void WorldFloorProvider::Init(const std::string& basePath) {
     for (auto& path : files) {
         auto key = WCF::Lower(WCF::BaseNameNoExt(path));
         if (DynamicFloorFromID.count(key)) continue; //first wins
-        DynamicFloorFromID[key] = floorID;
 
-        std::unique_ptr<IffFile> iff = IffFile::OpenReadOnly(path); // TS1(sims): sprites read when first drawn
-        auto catStrings = iff->Get<STR>(0);
+        // FIX(sims): one damaged loose floor (a mod, a copy cut short) is left out instead of stopping the game
+        std::unique_ptr<IffFile> iff;
+        STR* catStrings = nullptr;
+        try {
+            iff = IffFile::OpenReadOnly(path); // TS1(sims): sprites read when first drawn
+            catStrings = iff->Get<STR>(0);
+        } catch (std::bad_alloc&) {
+            throw;
+        } catch (std::exception& e) {
+            FSO::Files::LoadProgress::Step("WARNING: floor skipped: " + path + " (" + e.what() + ")");
+            continue;
+        }
+        DynamicFloorFromID[key] = floorID;
 
         FloorReference ref;
         ref.ID = floorID;
