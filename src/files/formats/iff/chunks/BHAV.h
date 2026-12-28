@@ -35,6 +35,9 @@ public:
     uint16_t Flags = 0;
 
     uint32_t RuntimeVer = 0;
+    // FIX(sims) speed: the assembled routine (FSO::SimAntics::VM::Assemble) and which generation of them it is from
+    void* RuntimeRoutine = nullptr;
+    uint32_t RuntimeGen = 0;
 
     /// <summary>
     /// Reads a BHAV from a stream.

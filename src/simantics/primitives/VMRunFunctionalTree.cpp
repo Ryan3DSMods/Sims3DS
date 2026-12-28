@@ -42,7 +42,7 @@ VMPrimitiveExitCode VMRunFunctionalTree::Execute(VMStackFrame* context, VMPrimit
             auto Behavior = ent->GetBHAVWithOwner(ent->EntryPoints[entry].ConditionFunction, context->VM()->Context);
             if (Behavior != nullptr)
             {
-                auto checkFrame = std::make_shared<VMStackFrame>();
+                auto checkFrame = VMStackFrame::Make();
                 checkFrame->Caller = context->Caller;
                 checkFrame->Callee = ent;
                 checkFrame->CodeOwner = Behavior->owner;
@@ -64,7 +64,7 @@ VMPrimitiveExitCode VMRunFunctionalTree::Execute(VMStackFrame* context, VMPrimit
             auto tree = ent->GetBHAVWithOwner(ent->EntryPoints[entry].ActionFunction, context->VM()->Context);
             if (tree == nullptr) return VMPrimitiveExitCode::GOTO_FALSE; //does not exist
             auto routine = context->VM()->Assemble(tree->bhav);
-            auto childFrame = std::make_shared<VMStackFrame>();
+            auto childFrame = VMStackFrame::Make();
             childFrame->Routine = routine;
             childFrame->Caller = context->Caller;
             childFrame->Callee = ent;

@@ -82,14 +82,7 @@ void XAFile::ReadHeader()
     m_ReadPos = r.pos();
 
     m_DecompressedStream.clear();
-    m_DecompressedStream.reserve((size_t)m_DecompressedSize + 44);
     m_CurSampleLeft = m_PrevSampleLeft = m_CurSampleRight = m_PrevSampleRight = 0;
-}
-
-void XAFile::Write16(int16_t v)
-{
-    m_DecompressedStream.push_back((uint8_t)(v & 0xFF));
-    m_DecompressedStream.push_back((uint8_t)((v >> 8) & 0xFF));
 }
 
 void XAFile::DecompressFile()
@@ -112,10 +105,13 @@ void XAFile::DecompressFile()
     w.WriteBytes(std::vector<uint8_t>{ 'd', 'a', 't', 'a' });
     w.WriteUInt32(dwDataSize);
     auto& hdr = w.ToArray();
-    m_DecompressedStream.assign(hdr.begin(), hdr.end());
-    m_DataStart = m_DecompressedStream.size();
-
     const size_t len = m_Input.size();
+    // each byte holds two samples, 14 of 15 bytes of a block (the last one can be short) are samples
+    m_DecompressedStream.reserve(hdr.size() + (len > m_ReadPos ? len - m_ReadPos : 0) * 4);
+    m_DecompressedStream.assign(hdr.begin(), hdr.end());
+    m_DataStart = m_WritePos = m_DecompressedStream.size();
+    m_DecompressedStream.resize(m_DecompressedStream.capacity());
+
     if (m_Channels == 1) //Mono
     {
         while (m_ReadPos < len)
@@ -135,6 +131,7 @@ void XAFile::DecompressFile()
         }
     }
 
+    m_DecompressedStream.resize(m_WritePos);
     // sims: the header promises m_DecompressedSize bytes; the last ADPCM block decodes up to 27 samples
     // of padding past it. Trim to the declared size so a sound does not end with a click of filler.
     size_t want = m_DataStart + (size_t)m_DecompressedSize;

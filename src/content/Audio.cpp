@@ -517,7 +517,9 @@ simaudio::SoundBufferPtr Audio::GetSFX(uint32_t InstanceID, HITResourceGroup* pr
     if (loc == nullptr) {
         // loose file next to the install (some downloads ship unpacked samples)
         std::string p = BasePath + "/" + patch->Filename;
-        if (FileExists(p)) {
+        if (_NotLoose.count(p)) { Misses++; return nullptr; }
+        if (!FileExists(p)) _NotLoose.insert(p);
+        else {
             try {
                 if (EndsWithI(p, ".xa")) {
                     Files::XA::XAFile xa(p);

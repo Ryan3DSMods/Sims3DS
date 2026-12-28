@@ -17,6 +17,7 @@
 #pragma once
 #include <cstdint>
 #include <cstdio>
+#include <list>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -85,6 +86,11 @@ public:
 
     /// CFP keyframe loading for Animation::EnsureKeyframes.
     bool EnrichAnimation(FSO::Vitaboy::Animation* anim);
+    /// FIX(sims) speed: the CFP files read last stay in memory as they are on the card, a quarter of the size of the
+    /// keyframes made from them. On a busy lot three of four animations posed had been loaded before and dropped again
+    /// (Animation::KeyframeBudgetBytes); making their keyframes again takes less time than reading them again.
+    static size_t PackedBudgetBytes;
+    void ClearPacked() { Packed.clear(); PackedBytes = 0; }
 
     // name (lower, no extension) -> host file (lower, e.g. "ross-walking-loop.cmx")
     std::unordered_map<std::string, std::string> AnimHostBCF;
@@ -99,6 +105,8 @@ public:
 
 private:
     TS1Provider* BaseProvider;
+    std::list<std::pair<std::string, st::pool_vector<uint8_t>>> Packed; // most recently used first
+    size_t PackedBytes = 0;
     struct CachedBCF { std::unique_ptr<FSO::Vitaboy::BCF> B; uint32_t Gen = 0; }; // FIX(sims): see TrimCache
     std::unordered_map<std::string, CachedBCF> BCFCache; // host file -> parsed
     uint32_t CacheGen = 1;

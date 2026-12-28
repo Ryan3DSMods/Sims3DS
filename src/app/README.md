@@ -232,7 +232,7 @@ Nothing in `src/simantics`, `src/world` or `src/vitaboy` was modified for the ap
 | selected Sim | family tabs / "Select <name>" pie entry; TS1 global 3 "Selected Person ID" updated |
 
 Game speed: normal = 30 VM ticks/s (60 `VM::Update` calls: tick + fractional animation, as FreeSims at 60 Hz),
-high = 3x, ultra = 10x. The 3DS build caps SimAntics work at 14 ms per frame (22 ms at ultra) (`Config::VMBudgetMs`); when the
+high = 3x, ultra = 10x. The 3DS build caps SimAntics work at 14 ms per frame (35 ms at ultra; 25 and 45 ms on the regular 3DS) (`Config::VMBudgetMs`, `VMBudgetFast`); when the
 CPU cannot keep up at ultra speed the game simply runs slower instead of dropping frames.
 
 ### Picking (the renderer had no `GetObjectIDAtScreenPos`)
@@ -358,6 +358,21 @@ instead of 16, walls that go up or down are redrawn exactly (`WallComponent::Cha
 moving -8..-32 %, 95th percentile mostly -20..-45 %. Host tools: `framebench LABEL cstick|circle|drag DX DY N` (time and
 redraws of every frame); `WORLD_REDRAW_ALL=1` draws everything anew in every frame, `WORLD_CUT_ATONCE=1` without the wall
 budget, `SIM3DS_PICTURES=file` stores the top screens: 6 houses, 6360 frames, no pixel off by more than the light's rounding.
+
+**Busy holiday lots on the regular 3DS (28 Dec)**: three Vacation Island lots (houses 42, 43 and 48; 800-1170 objects, up to
+18 Sims) in an emulated regular 3DS. The emulator has no model of the caches, so a real console can differ.
+
+| | speed 1 | speed 2 | speed 3 | game time in 40 s at speed 3 |
+|---|---|---|---|---|
+| before | 23-27 fps | 11-14 fps | 7.4-8.0 fps | 1:42-2:39 h |
+| after | 29-32 fps | 19-26 fps | 10.4-10.8 fps | 4:02-4:48 h |
+
+What cost the most: 32 KB read from the SD card at every jump in an archive (`FilePool` buffers itself now), animations unpacked
+again and again (`TS1BCFProvider::PackedBudgetBytes` keeps the packed files), searches through all objects of a lot (`VM::SetById`,
+`VMSetToNext`), looking for the place of an object or Sim (`VMContext`), new script frames (`VMStackFrame::Make`) and avatar
+triangles smaller than a pixel. On the regular 3DS, speed 3 gives the scripts 45 instead of 62 ms per picture (`Config::VMBudgetFast`).
+Same random numbers (`SIM3DS_SEED`), 12 game hours, 9 holiday lots and the home house: the same state of every object and Sim
+every 10 game minutes, and the same pictures.
 
 **Smooth building (22 Dec)**: the wall, wallpaper, floor and pool tools drew the whole lot anew in every frame. Now the same
 preview is not simulated again, `VMArchitecture::SignalChanges` compares what is shown with what was shown and World2D draws

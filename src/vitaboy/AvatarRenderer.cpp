@@ -118,7 +118,15 @@ Vector2 WorldCamera::ScreenFromTile(const Vector3& tile) const {
 
 namespace {
 
-struct ScreenVert { float x, y, z; };
+// FSO_CPP (3DS): pixel-centre bounds (x + 0.5) with a cheap floor
+inline int32_t ffloor(float v) { return (int32_t)(v + 32768.0f) - 32768; }
+
+struct ScreenVert {
+    float x, y, z;
+    int32_t left, right, top, bottom; // the first pixel whose centre is not left of x, the last not right of it; the same for y
+    ScreenVert() = default;
+    ScreenVert(float x, float y, float z) : x(x), y(y), z(z), left(-ffloor(0.5f - x)), right(ffloor(x - 0.5f)), top(-ffloor(0.5f - y)), bottom(ffloor(y - 0.5f)) {}
+};
 
 struct RasterTarget {
     Framebuffer* fb;
@@ -134,6 +142,14 @@ struct RasterTarget {
 
 void RasterTriangle(RasterTarget& t, const ScreenVert& a0, const ScreenVert& b0, const ScreenVert& c0,
                     const Vector2& ta0, const Vector2& tb0, const Vector2& tc0) {
+    // FSO_CPP (3DS): most avatar triangles are smaller than a pixel: the ones that cover no pixel centre are rejected
+    // before anything is calculated.
+    const int32_t minx = std::max(t.cx0, std::min(a0.left, std::min(b0.left, c0.left)));
+    const int32_t maxx = std::min(t.cx1 - 1, std::max(a0.right, std::max(b0.right, c0.right)));
+    if (minx > maxx) return;
+    const int32_t miny = std::max(t.cy0, std::min(a0.top, std::min(b0.top, c0.top)));
+    const int32_t maxy = std::min(t.cy1 - 1, std::max(a0.bottom, std::max(b0.bottom, c0.bottom)));
+    if (miny > maxy) return;
     // signed area in screen space (y down). Positive = clockwise on screen.
     float area = (b0.x - a0.x) * (c0.y - a0.y) - (b0.y - a0.y) * (c0.x - a0.x);
     if (area == 0) return;
@@ -143,19 +159,8 @@ void RasterTriangle(RasterTarget& t, const ScreenVert& a0, const ScreenVert& b0,
     const Vector2 *ta = &ta0, *tb = &tb0, *tc = &tc0;
     if (area < 0) { std::swap(b, c); std::swap(tb, tc); area = -area; }
 
-    // FSO_CPP (3DS): tight pixel-centre bounds (x + 0.5 inside [min, max]) with a cheap floor; most avatar triangles
-    // are a few pixels, so triangles that cover no pixel centre are rejected before any setup.
-    auto ffloor = [](float v) { return (int32_t)(v + 32768.0f) - 32768; };
-    float fminx = std::min(a->x, std::min(b->x, c->x)), fmaxx = std::max(a->x, std::max(b->x, c->x));
-    float fminy = std::min(a->y, std::min(b->y, c->y)), fmaxy = std::max(a->y, std::max(b->y, c->y));
-    int32_t minx = std::max(t.cx0, -ffloor(0.5f - fminx));
-    int32_t maxx = std::min(t.cx1 - 1, ffloor(fmaxx - 0.5f));
-    int32_t miny = std::max(t.cy0, -ffloor(0.5f - fminy));
-    int32_t maxy = std::min(t.cy1 - 1, ffloor(fmaxy - 0.5f));
-    if (minx > maxx || miny > maxy) return;
     t.stats->TrianglesDrawn++;
 
-    float inv = 1.0f / area;
     // edge functions E(p) = (q1.x-q0.x)*(p.y-q0.y) - (q1.y-q0.y)*(p.x-q0.x), >= 0 inside
     float e0dx = -(c->y - b->y), e0dy = (c->x - b->x); // opposite a
     float e1dx = -(a->y - c->y), e1dy = (a->x - c->x); // opposite b
@@ -164,6 +169,8 @@ void RasterTriangle(RasterTarget& t, const ScreenVert& a0, const ScreenVert& b0,
     float e0row = (c->x - b->x) * (py - b->y) - (c->y - b->y) * (px - b->x);
     float e1row = (a->x - c->x) * (py - c->y) - (a->y - c->y) * (px - c->x);
     float e2row = (b->x - a->x) * (py - a->y) - (b->y - a->y) * (px - a->x);
+    if (minx == maxx && miny == maxy && !(e0row >= 0 && e1row >= 0 && e2row >= 0)) return; // its one pixel is outside
+    const float inv = 1.0f / area;
     // inclusive edges: pixels on a shared edge may be written twice (same texel, depth-tested), no gaps
 
     // FSO_CPP (3DS): attributes as planes stepped per pixel (was 3 barycentric multiplies per attribute per pixel);
@@ -284,7 +291,7 @@ AvatarDrawResult DrawAvatar(Framebuffer& color, ZBuffer& depth, const WorldCamer
                 Vector3 q = Transform(v.BvPosition, boneToScreen[by]);
                 p = p * (1.0f - w) + q * w;
             }
-            sv[i] = ScreenVert{ p.X, p.Y, p.Z * dS + dO };
+            sv[i] = ScreenVert(p.X, p.Y, p.Z * dS + dO);
             minX = std::min(minX, p.X); maxX = std::max(maxX, p.X);
             minY = std::min(minY, p.Y); maxY = std::max(maxY, p.Y);
         }

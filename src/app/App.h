@@ -44,6 +44,7 @@ public:
         std::string DataRoot;          // the install tree: <DataRoot>/GameData, <DataRoot>/UserData
         std::string CacheDir;          // writable (objects.cache)
         int ScrollBuffer = 64;         // World2D static layer margin (px); 3 layers x (400+sb)x(240+sb)x8 bytes
+        double VMBudgetFast = 2.5;     // VMBudgetMs is multiplied by this at speed 3: game time first, then smooth pictures
         double VMBudgetMs = 0;         // max ms of VM work per frame (0 = unlimited, deterministic host runs)
         std::function<double()> NowMs; // monotonic clock (for the budget and stats)
         bool ShowStats = false;        // frame timings on the top screen

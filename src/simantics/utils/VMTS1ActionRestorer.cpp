@@ -84,7 +84,7 @@ bool Resume(FSO::SimAntics::VM* vm, VMAvatar* ava, const OBJMInstance& inst, int
         else if (owner->Resource->SemiGlobal != nullptr) tree = owner->Resource->SemiGlobal->Get<BHAV>((uint16_t)sf.TreeID);
         auto routine = tree ? vm->Assemble(tree) : nullptr;
         if (routine == nullptr || sf.NodeID < 0 || sf.NodeID >= (int)routine->Instructions.size()) return false;
-        auto f = std::make_shared<VMStackFrame>();
+        auto f = VMStackFrame::Make();
         f->Thread = ava->Thread.get();
         f->Routine = routine;
         f->InstructionPointer = (uint16_t)sf.NodeID;

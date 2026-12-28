@@ -90,7 +90,7 @@ VMPrimitiveExitCode VMFindBestObjectForFunction::Execute(VMStackFrame* context, 
 
                 auto Behavior = ent->GetBHAVWithOwner(ent->EntryPoints[entry].ConditionFunction, context->VM()->Context);
                 if (Behavior != nullptr) {
-                    auto frame = std::make_shared<VMStackFrame>();
+                    auto frame = VMStackFrame::Make();
                     frame->Caller = context->Caller;
                     frame->Callee = ent;
                     frame->CodeOwner = Behavior->owner;
