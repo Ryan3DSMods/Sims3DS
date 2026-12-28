@@ -220,7 +220,7 @@ void UILiveMode::DrawQueue(Canvas& c, const Rect& r, VMAvatar* sim) {
         bool active = _QueueUIDs.empty();
         c.FillRoundRect(qr, 4, active ? RGBA(30, 50, 140) : RGBA(16, 26, 90));
         c.StrokeRoundRect(qr.X, qr.Y, qr.W, qr.H, 4, active ? RGBA(0, 255, 255) : RGBA(90, 100, 190));
-        auto icon = L->IconFor(a->IconOwner());
+        auto icon = L->IconFor(sim, *a);
         if (icon) c.BlitScaled(icon->Px.data(), icon->Width, icon->Height, Rect(qr.X + 3, qr.Y + 3, qr.W - 6, qr.H - 6), true);
         else c.FillCircle(qr.X + qr.W / 2, qr.Y + qr.H / 2, qr.W / 3, theme::Plumbob);
         if (L->Cancelled.count(a->UID) && !UIGraphics::Get().DrawImage(c, "Other/QueueCancel.bmp", Rect(qr.X + 3, qr.Y + 3, qr.W - 6, qr.H - 6))) {

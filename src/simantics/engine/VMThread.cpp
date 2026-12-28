@@ -53,6 +53,7 @@ VMPrimitiveExitCode VMThread::EvaluateCheck(VMContext* context, VMEntity* entity
     }
     temp.IsCheck = true;
     temp.ActionStrings = actionStrings; //generate and place action strings in here
+    temp.Stack.reserve(8);
     temp.Push(initFrame);
     if (action != nullptr) {
         temp.Queue.push_back(action); //this check runs an action. We may need its interaction number, etc.
@@ -84,7 +85,7 @@ bool VMThread::RunInMyStack(BHAV* bhav, FSO::Content::GameObject* CodeOwner, con
     auto OldCheck = IsCheck;
     auto OldQueueBlock = ActiveQueueBlock;
 
-    std::shared_ptr<VMStackFrame> prevFrame = std::make_shared<VMStackFrame>();
+    std::shared_ptr<VMStackFrame> prevFrame = VMStackFrame::Make();
     prevFrame->Caller = Entity; prevFrame->Callee = Entity;
     if (Stack.size() > 0) {
         prevFrame = Stack[Stack.size() - 1];
@@ -235,7 +236,7 @@ bool VMThread::TickSleep() {
     VMStackFrame* frame = Stack.empty() ? nullptr : Stack.back().get();
     if (frame != SleepFrame || frame->Routine != SleepRoutine || frame->InstructionPointer != (uint16_t)SleepInstruction) { SleepFrame = nullptr; return false; }
     if (QueueDirty || Interrupt || IsCheck || DialogCooldown != 0 || BlockingState != nullptr || frame->ActionTree || Entity->Dead
-        || ThreadBreak != VMThreadBreakMode::Active || Context->VM->OnTraceInstruction || Entity->GetBadObjects()) return false;
+        || ThreadBreak != VMThreadBreakMode::Active || Context->VM->OnTraceInstruction) return false;
     int16_t& arg = frame->Args[(size_t)SleepVar];
     if (arg <= 0) return false; // the last tick, or one of VMSleep's special counts
     arg--;
@@ -413,7 +414,7 @@ void VMThread::ExecuteSubRoutine(VMStackFrame* frame, BHAV* bhav, FSO::Content::
     }
 
     auto routine = Context->VM->Assemble(bhav);
-    auto childFrame = std::make_shared<VMStackFrame>();
+    auto childFrame = VMStackFrame::Make();
     childFrame->Routine = routine;
     childFrame->Caller = frame->Caller;
     childFrame->Callee = frame->Callee;
@@ -811,7 +812,7 @@ std::unique_ptr<std::vector<VMPieMenuInteraction>> VMThread::CheckTS1Action(std:
         if ((negatedFlags & ts1State) > 0) return nullptr; //we are disallowed
     }
     if (action->CheckRoutine != nullptr) {
-        auto frame = std::make_shared<VMStackFrame>();
+        auto frame = VMStackFrame::Make();
         frame->Caller = Entity;
         frame->Callee = action->Callee;
         frame->CodeOwner = action->CodeOwner;
@@ -895,7 +896,7 @@ std::unique_ptr<std::vector<VMPieMenuInteraction>> VMThread::CheckAction(std::sh
     }
     if (((action->Flags & TTABFlags::MustRun) == 0 || ((action->Flags & TTABFlags::TSORunCheckAlways) > 0))
         && action->CheckRoutine != nullptr) {
-        auto frame = std::make_shared<VMStackFrame>();
+        auto frame = VMStackFrame::Make();
         frame->Caller = Entity;
         frame->Callee = action->Callee;
         frame->CodeOwner = action->CodeOwner;

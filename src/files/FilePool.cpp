@@ -58,6 +58,8 @@ struct Slot {
     std::string Path;
     FILE* F = nullptr;
     int64_t Pos = -1;   // stream position as far as we know (-1 = unknown)
+    std::vector<uint8_t> Buf; // FIX(sims) speed: our own read buffer, see ReadAt
+    int64_t BufAt = 0;        // file offset of Buf[0]
     int64_t Size = -1;
     uint64_t LastUse = 0;
 };
@@ -65,9 +67,35 @@ std::vector<Slot> g_Slots;
 std::unordered_set<size_t> g_Seen; // hashes of the paths opened so far (IOStats::Files)
 void NoteFile(const std::string& path) { if (g_Seen.insert(std::hash<std::string>()(path)).second) FilePool::Stats.Files++; }
 uint64_t g_Clock = 0;
+const size_t kJumpBuffer = 4 * 1024;
 
 std::string ErrText(const std::string& path, int e) {
     return path + ": " + (e ? std::strerror(e) : "cannot open");
+}
+
+// (unbuffered: also newlib's fseek then only moves the position)
+FILE* OpenUnbuffered(const char* path) {
+    FILE* f = std::fopen(path, "rb");
+    FilePool::Stats.Opens++;
+    if (f != nullptr) std::setvbuf(f, nullptr, _IONBF, 0);
+    return f;
+}
+
+// Reads at an offset of the open file, past the buffer. Returns the bytes read.
+size_t ReadDirect(Slot& s, int64_t offset, void* dst, size_t len, std::string* err) {
+    if (s.Pos != offset) {
+        if (std::fseek(s.F, (long)offset, SEEK_SET) != 0) {
+            if (err) *err = ErrText(s.Path, errno);
+            s.Pos = -1;
+            return 0;
+        }
+        FilePool::Stats.Seeks++;
+        s.Pos = offset;
+    }
+    size_t got = len ? std::fread(dst, 1, len, s.F) : 0;
+    s.Pos = got == len ? offset + (int64_t)got : -1; // EOF / error: re-seek next time
+    if (got != len) std::clearerr(s.F);
+    return got;
 }
 
 void CloseSlot(size_t i) {
@@ -83,13 +111,13 @@ Slot* Acquire(const std::string& path, std::string* err) {
         CloseSlot(lru);
     }
     errno = 0;
-    FILE* f = OpenBuffered(path.c_str(), "rb");
+    FILE* f = OpenUnbuffered(path.c_str());
     if (f == nullptr && !g_Slots.empty()) {
         // out of handles (other readers hold files open): give back everything the pool holds and retry once
         int e = errno;
         while (!g_Slots.empty()) CloseSlot(g_Slots.size() - 1);
         errno = 0;
-        f = OpenBuffered(path.c_str(), "rb");
+        f = OpenUnbuffered(path.c_str());
         if (f == nullptr && errno == 0) errno = e;
     }
     if (f == nullptr) {
@@ -118,20 +146,36 @@ FILE* OpenBuffered(const char* path, const char* mode) {
 int64_t FilePool::ReadAt(const std::string& path, int64_t offset, void* dst, size_t len, std::string* err) {
     Slot* s = Acquire(path, err);
     if (s == nullptr) return -1;
-    if (s->Pos != offset) {
-        if (std::fseek(s->F, (long)offset, SEEK_SET) != 0) {
-            if (err) *err = ErrText(path, errno);
-            s->Pos = -1;
-            return 0;
-        }
-        Stats.Seeks++;
-        s->Pos = offset;
-    }
-    size_t got = len ? std::fread(dst, 1, len, s->F) : 0;
+    // FIX(sims) speed: newlib's fseek reads the whole stdio buffer (32 KB, ~3 ms on the 3DS) at every jump, before the
+    // read asked for. Jumps are the rule while a lot runs (one animation, sound or picture out of a large archive), so
+    // the pool buffers itself: large reads go straight to the caller, a small one after a jump fetches a few KB, and
+    // only reads that follow each other fill the whole buffer.
     Stats.Reads++;
+    uint8_t* out = (uint8_t*)dst;
+    size_t got = 0;
+    auto fromBuffer = [&]() {
+        int64_t at = offset + (int64_t)got - s->BufAt;
+        if (got == len || at < 0 || at >= (int64_t)s->Buf.size()) return;
+        size_t n = std::min(len - got, s->Buf.size() - (size_t)at);
+        std::memcpy(out + got, s->Buf.data() + at, n);
+        got += n;
+    };
+    int64_t bufEnd = s->BufAt + (int64_t)s->Buf.size();
+    bool follows = !s->Buf.empty() && offset >= s->BufAt && offset <= bufEnd;
+    fromBuffer();
+    if (got < len) {
+        size_t rest = len - got, fill = follows ? BufferSize : std::min(BufferSize, (size_t)kJumpBuffer);
+        if (rest >= fill) got += ReadDirect(*s, offset + (int64_t)got, out + got, rest, err);
+        else {
+            int64_t at = offset + (int64_t)got;
+            s->Buf.resize(fill);
+            size_t n = ReadDirect(*s, at, s->Buf.data(), fill, err);
+            s->Buf.resize(n);
+            s->BufAt = at;
+            fromBuffer();
+        }
+    }
     Stats.BytesRead += got;
-    s->Pos = got == len ? offset + (int64_t)got : -1; // EOF / error: re-seek next time
-    if (got != len) std::clearerr(s->F);
     return (int64_t)got;
 }
 

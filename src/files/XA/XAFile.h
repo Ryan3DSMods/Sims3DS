@@ -49,7 +49,12 @@ private:
     uint16_t m_Bits = 0;           //resolution of the file (8 (8-bit), 16 (16-bit), etc.).
 
     void ReadHeader();
-    void Write16(int16_t v);
+    size_t m_WritePos = 0; // FIX(sims) speed: the stream has its full size before the samples are decoded into it
+    void Write16(int16_t v)
+    {
+        m_DecompressedStream[m_WritePos++] = (uint8_t)(v & 0xFF);
+        m_DecompressedStream[m_WritePos++] = (uint8_t)((v >> 8) & 0xFF);
+    }
     void DecompressStereo(const uint8_t* InputBuffer, size_t Length);
     void DecompressMono(const uint8_t* InputBuffer, size_t Length);
     int32_t Clip16BitSample(int32_t sample);

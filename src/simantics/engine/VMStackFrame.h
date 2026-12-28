@@ -6,6 +6,7 @@
 // FSO.SimAntics.Engine.VMStackFrame
 #pragma once
 #include <cstdint>
+#include <memory>
 #include <vector>
 #include "simantics/_files_contract.h"
 #include "content/ContentManager.h"
@@ -30,7 +31,10 @@ enum class VMSpecialResult : uint8_t {
 class VMStackFrame {
 public:
     VMStackFrame() {}
-    virtual ~VMStackFrame() {}
+    virtual ~VMStackFrame();
+    /// FIX(sims) speed: std::make_shared<VMStackFrame>(), from memory that earlier frames gave back (a busy lot calls
+    /// thousands of trees a second, and every frame was three trips to the heap and back). Main thread only.
+    static std::shared_ptr<VMStackFrame> Make();
 
     /** Thread executing this routine **/
     VMThread* Thread = nullptr;

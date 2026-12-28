@@ -57,14 +57,10 @@ void VMEntity::Name(const std::string& value) {
     MultitileGroup->Name = value;
 }
 
-bool VMEntity::GetBadObjects() {
-    bool badobject = false;
-    // FIX(sims): FreeSims deleted the Vacation "Car - Vacation Wagon" (0xA7888650 / its row 0 tile 0xA7C2E4B1)
-    // on every tick as a "bad object" (a workaround for its engine). The vacation ped marker's 'Generate Cab' creates
-    // it to bring the family, and then reset on the empty group. FreeSO has no such list; nothing is deleted here.
-    (void)badobject;
-    return false;
-}
+// GetBadObjects (VMEntity.h, always false):
+// FIX(sims): FreeSims deleted the Vacation "Car - Vacation Wagon" (0xA7888650 / its row 0 tile 0xA7C2E4B1)
+// on every tick as a "bad object" (a workaround for its engine). The vacation ped marker's 'Generate Cab' creates
+// it to bring the family, and then reset on the empty group. FreeSO has no such list; nothing is deleted here.
 
 bool VMEntity::GetBadNames() {
     std::string name = this->ToString();
@@ -391,7 +387,6 @@ bool VMEntity::ExecuteEntryPoint(int32_t entry, VMContext* context, bool runImme
 }
 
 bool VMEntity::ExecuteEntryPoint(int32_t entry, VMContext* context, bool runImmediately, VMEntity* stackOBJ, const std::vector<int16_t>* argsIn) {
-    std::vector<int16_t> args = (argsIn == nullptr) ? std::vector<int16_t>(4, 0) : *argsIn;
     if (entry == 11) {
         //user placement, hack to do auto floor removal/placement for stairs
         if (Object->OBJ->LevelOffset > 0 && Position() != LotTilePos::OUT_OF_WORLD) {
@@ -422,13 +417,14 @@ bool VMEntity::ExecuteEntryPoint(int32_t entry, VMContext* context, bool runImme
 
         if (tree != nullptr) {
             auto routine = context->VM->Assemble(tree->bhav);
-            auto frame = std::make_shared<VMStackFrame>();
+            auto frame = VMStackFrame::Make();
             frame->Caller = this;
             frame->Callee = this;
             frame->CodeOwner = tree->owner;
             frame->Routine = routine;
             frame->StackObject = stackOBJ;
-            frame->Args = args;
+            if (argsIn == nullptr) frame->Args.assign(4, 0);
+            else frame->Args = *argsIn;
 
             if (runImmediately) {
                 auto checkResult = VMThread::EvaluateCheck(context, this, frame);
@@ -446,6 +442,12 @@ bool VMEntity::ExecuteEntryPoint(int32_t entry, VMContext* context, bool runImme
     } else {
         return false;
     }
+}
+
+bool VMEntity::AllowsIntersection(VMContext* context, VMEntity* other) {
+    if (EntryPoints.size() <= 5 || EntryPoints[5].ActionFunction <= 255) return false; // (ExecuteEntryPoint's test)
+    std::vector<int16_t> args = { other->ObjectID, 0, 0, 0 };
+    return ExecuteEntryPoint(5, context, true, other, &args);
 }
 
 std::unique_ptr<VMBHAVOwnerPair> VMEntity::GetBHAVWithOwner(uint16_t ActionID, VMContext* context) {

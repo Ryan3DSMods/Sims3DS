@@ -34,6 +34,12 @@ using namespace FSO::SimAntics::Model;
 
 namespace {
 
+/// The saved icon: the other Sim of a social, whose own object has no picture.
+void RestoreIcon(FSO::SimAntics::VM* vm, VMQueuedAction& action, const OBJMInteraction& rec) {
+    auto icon = rec.Icon != 0 ? vm->GetObjectById(rec.Icon) : nullptr;
+    if (icon != nullptr && !icon->Dead && !icon->GhostImage) action.IconOwner(icon);
+}
+
 /// The queue entry for a saved interaction, when the object still offers it to this Sim.
 std::shared_ptr<VMQueuedAction> Rebuild(FSO::SimAntics::VM* vm, VMAvatar* ava, const OBJMInteraction& rec) {
     if (rec.TTAIndex < 0 || rec.TargetID == 0 || (rec.Flags & (int32_t)OBJMInteractionFlags::UserInterrupted)) return nullptr;
@@ -50,6 +56,7 @@ std::shared_ptr<VMQueuedAction> Rebuild(FSO::SimAntics::VM* vm, VMAvatar* ava, c
     if (action == nullptr || action->ActionRoutine == nullptr) return nullptr;
     action->Priority = (int16_t)(user ? VMQueuePriority::UserDriven : VMQueuePriority::Autonomous);
     action->UserQueued = user;
+    RestoreIcon(vm, *action, rec);
     return action;
 }
 
@@ -77,7 +84,7 @@ bool Resume(FSO::SimAntics::VM* vm, VMAvatar* ava, const OBJMInstance& inst, int
         else if (owner->Resource->SemiGlobal != nullptr) tree = owner->Resource->SemiGlobal->Get<BHAV>((uint16_t)sf.TreeID);
         auto routine = tree ? vm->Assemble(tree) : nullptr;
         if (routine == nullptr || sf.NodeID < 0 || sf.NodeID >= (int)routine->Instructions.size()) return false;
-        auto f = std::make_shared<VMStackFrame>();
+        auto f = VMStackFrame::Make();
         f->Thread = ava->Thread.get();
         f->Routine = routine;
         f->InstructionPointer = (uint16_t)sf.NodeID;
@@ -111,6 +118,7 @@ bool Resume(FSO::SimAntics::VM* vm, VMAvatar* ava, const OBJMInstance& inst, int
     thread->Stack = frames;
     action->Priority = (int16_t)act.Priority;
     action->UserQueued = (act.Flags & (int32_t)OBJMInteractionFlags::UserInitiated) != 0;
+    RestoreIcon(vm, *action, act);
     thread->Queue.clear();
     thread->Queue.push_back(action);
     thread->ActiveQueueBlock = 0;

@@ -169,6 +169,8 @@ public:
 
 private:
     std::unordered_map<int16_t, VMEntity*> ObjectsById;
+    std::vector<VMEntity*> IdTable; // FIX(sims) speed: the same objects at index id, for GetObjectById
+    void SetById(int16_t id, VMEntity* entity); // both of them; nullptr = remove
     int16_t ObjectId = 1;
     int32_t LastFrameSpeed = 1;
     bool AlternateTick = false;

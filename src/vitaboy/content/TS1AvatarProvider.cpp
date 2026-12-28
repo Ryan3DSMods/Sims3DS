@@ -478,11 +478,27 @@ Animation* TS1BCFProvider::GetAnimation(const std::string& name) {
     return nullptr;
 }
 
+size_t TS1BCFProvider::PackedBudgetBytes = 1u << 20;
+
 bool TS1BCFProvider::EnrichAnimation(Animation* anim) {
     if (anim->KeyframesLoaded()) return true;
     //enrich animation with CFP
     std::vector<uint8_t> data;
-    if (!BaseProvider->GetBytes(Lower(anim->XSkillName + ".cfp"), data)) return false;
+    auto file = Lower(anim->XSkillName + ".cfp");
+    auto known = std::find_if(Packed.begin(), Packed.end(), [&](const std::pair<std::string, st::pool_vector<uint8_t>>& p) { return p.first == file; });
+    if (known != Packed.end()) {
+        Packed.splice(Packed.begin(), Packed, known);
+        data.assign(known->second.begin(), known->second.end());
+    } else {
+        if (!BaseProvider->GetBytes(file, data)) return false;
+        if (data.size() <= PackedBudgetBytes / 4) {
+            while (!Packed.empty() && PackedBytes + data.size() > PackedBudgetBytes) { PackedBytes -= Packed.back().second.size(); Packed.pop_back(); }
+            try {
+                Packed.emplace_front(file, st::pool_vector<uint8_t>(data.begin(), data.end()));
+                PackedBytes += data.size();
+            } catch (std::bad_alloc&) { ClearPacked(); } // no room: the keyframes come first
+        }
+    }
     try {
         CFP cfp;
         cfp.Read(std::move(data));
@@ -579,6 +595,7 @@ size_t TS1AvatarContent::ReleaseCaches() // FIX(sims): see TS1AvatarProvider.h
     AvatarMeshes.Clear();
     AvatarTextures.Clear();
     bytes += FSO::Vitaboy::Animation::UnloadAllKeyframes();
+    BCF.ClearPacked();
     BCF.TrimCache(); // after the keyframe list no longer points at its animations
     return bytes;
 }

@@ -266,6 +266,7 @@ bool VMRoutingFrame::AttemptWalk() {
 
     auto& roomInfo = VM()->Context->RoomInfo[myRoom];
     std::vector<VMObstacle> obstacles;
+    obstacles.reserve(64);
 
     int bx = (roomInfo.Room.Bounds.X - 1) << 4;
     int by = (roomInfo.Room.Bounds.Y - 1) << 4;
@@ -281,9 +282,7 @@ bool VMRoutingFrame::AttemptWalk() {
         auto flags = (VMEntityFlags)obj->GetValue(VMStackObjectVariable::Flags);
         if (!(FSO::SimAntics::ToGameObject(obj) != nullptr || AvatarsToConsider.count(FSO::SimAntics::ToAvatar(obj)))) return false;
         if (!((flags & VMEntityFlags::DisallowPersonIntersection) > 0 || (flags & VMEntityFlags::AllowPersonIntersection) == 0)) return false;
-        std::vector<int16_t> a1 = { obj->ObjectID, 0, 0, 0 };
-        std::vector<int16_t> a2 = { Caller->ObjectID, 0, 0, 0 };
-        return !(Caller->ExecuteEntryPoint(5, VM()->Context, true, obj, &a1) || obj->ExecuteEntryPoint(5, VM()->Context, true, Caller, &a2));
+        return !(Caller->AllowsIntersection(VM()->Context, obj) || obj->AllowsIntersection(VM()->Context, Caller));
     };
 
     // FIX(sims) speed: a Sim told to go where it already stands (the Vacation desk clerks, twice a tick) only has to turn.
@@ -352,6 +351,7 @@ bool VMRoutingFrame::AttemptWalk() {
     }
 
     std::vector<VMObstacle*> map;
+    map.reserve(obstacles.size());
     for (auto& o : obstacles) map.push_back(&o);
     Routing::VMRectRouter router(map);
 
@@ -380,7 +380,7 @@ bool VMRoutingFrame::PushEntryPoint(int32_t entryPoint, VMEntity* ent) {
         {
             auto Behavior = ent->GetBHAVWithOwner(ent->EntryPoints[entryPoint].ConditionFunction, VM()->Context);
             if (Behavior != nullptr) {
-                auto frame = std::make_shared<VMStackFrame>();
+                auto frame = VMStackFrame::Make();
                 frame->Caller = Caller;
                 frame->Callee = ent;
                 frame->CodeOwner = Behavior->owner;
@@ -399,7 +399,7 @@ bool VMRoutingFrame::PushEntryPoint(int32_t entryPoint, VMEntity* ent) {
             auto Behavior = ent->GetBHAVWithOwner(ent->EntryPoints[entryPoint].ActionFunction, VM()->Context);
             if (Behavior == nullptr) return false; //invalid id
             auto routine = VM()->Assemble(Behavior->bhav);
-            auto childFrame = std::make_shared<VMStackFrame>();
+            auto childFrame = VMStackFrame::Make();
             childFrame->Routine = routine;
             childFrame->Caller = Caller;
             childFrame->Callee = ent;

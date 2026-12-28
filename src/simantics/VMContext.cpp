@@ -80,9 +80,7 @@ uint64_t VMContext::DebugSeed = 0; // FIX(sims) QA
 
 uint64_t VMContext::NextRandom(uint64_t max) {
     if (max == 0) return 0;
-    RandomSeed ^= RandomSeed >> 12;
-    RandomSeed ^= RandomSeed << 25;
-    RandomSeed ^= RandomSeed >> 27;
+    StepRandom();
     return (RandomSeed * (uint64_t)(2685821657736338717ULL)) % max;
 }
 
@@ -404,18 +402,23 @@ VMPlacementResult VMContext::GetAvatarPlace(VMEntity* target, const LotTilePos& 
         return VMPlacementResult(status);
     }
 
-    auto objs = RoomInfo[room].Entities; //copy: entry points may change room membership
+    // FIX(sims) speed: a walking Sim asks this at every step and mostly touches nothing. No script runs before the
+    // first object that does, so the list is only copied from there on.
+    auto& all = RoomInfo[room].Entities;
+    size_t from = 0;
+    for (; from < all.size(); from++) {
+        auto oFoot = all[from]->Footprint.get();
+        if (oFoot != nullptr && oFoot->Intersects(*footprint) && all[from]->MultitileGroup != target->MultitileGroup) break;
+    }
+    if (from == all.size()) return VMPlacementResult(status);
+
+    std::vector<VMEntity*> objs(all.begin() + (long)from, all.end()); //copy: entry points may change room membership
     for (auto obj : objs) {
         if (obj->MultitileGroup == target->MultitileGroup) continue;
         auto oFoot = obj->Footprint.get();
 
-        // FIX(sims) speed: the argument lists only for objects that touch (they were made for every object in the room)
         if (oFoot == nullptr || !oFoot->Intersects(*footprint)) continue;
-        std::vector<int16_t> a1 = { obj->ObjectID, 0, 0, 0 };
-        std::vector<int16_t> a2 = { target->ObjectID, 0, 0, 0 };
-        if (true
-            && (!(target->ExecuteEntryPoint(5, this, true, obj, &a1)
-                || obj->ExecuteEntryPoint(5, this, true, target, &a2)))) {
+        if (!(target->AllowsIntersection(this, obj) || obj->AllowsIntersection(this, target))) {
             auto flags = (VMEntityFlags)obj->GetValue(VMStackObjectVariable::Flags);
             bool allowAvatars = ((flags & VMEntityFlags::DisallowPersonIntersection) == 0) && ((flags & VMEntityFlags::AllowPersonIntersection) > 0);
             if (!allowAvatars) {
@@ -454,13 +457,8 @@ VMPlacementResult VMContext::GetObjPlace(VMEntity* target, const LotTilePos& pos
                 std::find(target->GhostOriginal->Objects.begin(), target->GhostOriginal->Objects.end(), obj) != target->GhostOriginal->Objects.end())) continue;
         auto oFoot = obj->Footprint.get();
 
-        // FIX(sims) speed: the argument lists only for objects that touch (they were made for every object in the room)
         if (oFoot == nullptr || !oFoot->Intersects(*footprint)) continue;
-        std::vector<int16_t> a1 = { obj->ObjectID, 0, 0, 0 };
-        std::vector<int16_t> a2 = { target->ObjectID, 0, 0, 0 };
-        if (true
-            && (!(target->ExecuteEntryPoint(5, this, true, obj, &a1)
-                || obj->ExecuteEntryPoint(5, this, true, target, &a2)))) {
+        if (!(target->AllowsIntersection(this, obj) || obj->AllowsIntersection(this, target))) {
             statusObj = obj;
             status = VMPlacementError::CantIntersectOtherObjects;
 

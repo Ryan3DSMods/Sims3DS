@@ -8,7 +8,7 @@
 #include "simantics/engine/VMActionCallback.h"
 namespace FSO { namespace SimAntics { namespace Engine {
 std::shared_ptr<VMStackFrame> VMQueuedAction::ToStackFrame(VMEntity* caller) {
-    auto frame = std::make_shared<VMStackFrame>();
+    auto frame = VMStackFrame::Make();
     frame->Caller = caller;
     frame->Callee = Callee;
     frame->CodeOwner = CodeOwner;

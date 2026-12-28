@@ -30,7 +30,7 @@
 #include "app/PieMenu.h"
 #include "app/UIStrings.h"
 
-namespace FSO { namespace SimAntics { class VMEntity; class VMAvatar; } }
+namespace FSO { namespace SimAntics { class VMEntity; class VMAvatar; namespace Engine { class VMQueuedAction; } } }
 
 namespace simapp {
 
@@ -118,6 +118,8 @@ public:
 
     // icons (catalog BMP of objects, FreeSims VMGameObject.GetIcon; Sims: the face from their character file)
     const Canvas* IconFor(FSO::SimAntics::VMEntity* e);
+    /// The picture of an action in sim's queue: its icon object, else the other Sim of a social / the object it is about.
+    const Canvas* IconFor(FSO::SimAntics::VMEntity* sim, const FSO::SimAntics::Engine::VMQueuedAction& a);
     /// TS1(sims): catalogue icon / name of an object by GUID (inventory tokens are not on the lot)
     const Canvas* IconForGUID(uint32_t guid);
     std::string NameForGUID(uint32_t guid);
