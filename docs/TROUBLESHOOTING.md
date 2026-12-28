@@ -11,7 +11,7 @@
 - **HOME Menu crashes after pressing HOME in-game:** fixed in 1.1; update the game.
 - **Fast forward does nothing on holiday, or a Sim does not leave with the car:** fixed in 1.2; update the game.
 - **Slower and slower, sounds missing or looping, then a crash (mostly on a regular 3DS):** the game ran out of memory;
-  much improved in 1.3, update the game. If it says that memory is almost full: save, go to the neighborhood and come back.
+  much improved in 1.3 and 1.4, update the game. If it says that memory is almost full: save, go to the neighborhood and come back.
 - **Crashes:** Luma3DS writes crash dumps to `sdmc:/luma/dumps/arm11/` (`crash_dump_*.dmp`). Please attach the dump
   and `log.txt` to a [GitHub issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
 - **No sound:** `sdmc:/3ds/dspfirm.cdc` is missing (made by the standard custom-firmware setup; otherwise run
