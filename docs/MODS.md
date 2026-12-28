@@ -37,6 +37,7 @@ Delete its files from the SD card. Its objects disappear from your houses the ne
 ## It doesn't work
 
 - **The object isn't in the catalogue:** look under **+** (Other), and check that the file is unpacked and in the right folder.
+- **"Invalid iff file" at the start:** a wallpaper or floor is damaged, see [Troubleshooting](TROUBLESHOOTING.md).
 - **The game crashes or a Sim resets:** take the newest mod out and try again.
 - Still stuck? Open an [issue](https://github.com/Ryan3DSMods/Sims3DS/issues) with the name of the mod and where you got it.
   Please never attach files of the game itself.
