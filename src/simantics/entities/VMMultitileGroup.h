@@ -18,6 +18,7 @@ namespace Entities {
 class VMMultitileGroup {
 public:
     bool MultiTile = false;
+    bool Kept = false; // FIX(sims) memory: see VM::SweepRemoved
     std::string Name = "";
     int32_t Price = 0;
     int32_t SalePrice = -1;

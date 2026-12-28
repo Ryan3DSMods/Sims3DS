@@ -253,6 +253,110 @@ void VM::SweepDeparted() { // FIX(sims) memory: see VM.h
     }
 }
 
+void VM::NoteRemoved(VMEntity* entity) {
+    if (entity->Sweep != VMEntity::SweepState::InUse) return;
+    entity->Sweep = VMEntity::SweepState::Removed;
+    Removed.emplace_back(entity, Context->Clock->Ticks);
+}
+
+void VM::SweepRemoved(const std::vector<VMEntity*>& held) { // FIX(sims) memory: see VM.h
+    using State = VMEntity::SweepState;
+    const int64_t MinAge = 3000, Every = 600; // ticks
+    const int Enough = 16;                    // a sweep looks at every entity: wait until it is worth it
+    int64_t now = Context->Clock->Ticks;
+    if (now - SweptAt < Every) return;
+    int old = 0;
+    for (auto& r : Removed) {
+        r.first->Sweep = State::Removed; // (a sweep that ran out of memory leaves its marks behind)
+        if (now - r.second >= MinAge) old++;
+    }
+    if (old < Enough) return;
+    SweptAt = now;
+
+    std::vector<VMEntity*> refs, reached;
+    auto reach = [&](VMEntity* e) {
+        if (e == nullptr || e->Sweep != State::Removed) return;
+        e->Sweep = State::Reached;
+        reached.push_back(e);
+    };
+    auto reachRefs = [&]() { for (auto e : refs) reach(e); refs.clear(); };
+    // the world refers to components, not to entities
+    std::vector<std::pair<const void*, VMEntity*>> parts;
+    for (auto& r : Removed) if (r.first->WorldUI) parts.emplace_back(r.first->WorldUI.get(), r.first);
+    std::sort(parts.begin(), parts.end());
+    auto reachPart = [&](const void* part) {
+        if (part == nullptr) return;
+        auto it = std::lower_bound(parts.begin(), parts.end(), std::make_pair(part, (VMEntity*)nullptr));
+        if (it != parts.end() && it->first == part) reach(it->second);
+    };
+    auto visit = [&](VMEntity* e) {
+        reach(e->Container);
+        for (auto c : e->Contained) reach(c);
+        if (e->AsAvatar() != nullptr) reach(e->GetSlot(0)); // what a Sim carries
+        if (e->MultitileGroup != nullptr) for (auto o : e->MultitileGroup->Objects) reach(o);
+        if (e->GhostOriginal != nullptr) for (auto o : e->GhostOriginal->Objects) reach(o);
+        if (e->Headline) { reach(e->Headline->Target); reach(e->Headline->IconTarget); }
+        if (e->WorldUI) reachPart(e->WorldUI->Container);
+        if (e->Thread) { e->Thread->References(refs); reachRefs(); }
+    };
+
+    // what is in use: the lot, the caches, the world, the caller, and what was removed only just now
+    for (auto e : Entities) reach(e);
+    for (auto e : held) reach(e);
+    for (auto e : SoundEntities) reach(e);
+    for (auto& r : Removed) if (now - r.second < MinAge) reach(r.first);
+    for (auto& room : Context->RoomInfo) for (auto e : room.Entities) reach(e);
+    if (Context->SetToNextCache) Context->SetToNextCache->References(refs);
+    if (Context->ObjectQueries) {
+        Context->ObjectQueries->References(refs);
+        for (auto& g : Context->ObjectQueries->MultitileByPersist)
+            if (g.second != nullptr) refs.insert(refs.end(), g.second->Objects.begin(), g.second->Objects.end());
+    }
+    if (FreeWill) {
+        refs.insert(refs.end(), FreeWill->Objects.begin(), FreeWill->Objects.end());
+        refs.insert(refs.end(), FreeWill->Entities.begin(), FreeWill->Entities.end());
+        refs.insert(refs.end(), FreeWill->Visitors.begin(), FreeWill->Visitors.end());
+        refs.push_back(FreeWill->Target);
+        refs.push_back(FreeWill->Subject);
+    }
+    reachRefs();
+    if (auto bp = Context->Blueprint) {
+        for (auto c : bp->Objects) reachPart(c);
+        for (auto c : bp->Avatars) reachPart(c);
+        for (auto& d : bp->Damage) reachPart(d.Component);
+    }
+    if (Context->World != nullptr) reachPart(Context->World->State.ScrollAnchor);
+    for (auto& e : EntityStore) if (e->Sweep == State::InUse) visit(e.get());
+    while (!reached.empty()) { auto e = reached.back(); reached.pop_back(); visit(e); }
+
+    // what was not reached goes: out of the lists, then the threads (as in ~VM), the entities, and the groups nobody is in
+    std::vector<std::unique_ptr<VMEntity>> dead;
+    dead.reserve(old); // from here on nothing may throw
+    size_t kept = 0;
+    for (size_t i = 0; i < EntityStore.size(); i++) {
+        if (EntityStore[i]->Sweep == State::Removed) { dead.push_back(std::move(EntityStore[i])); continue; }
+        if (kept != i) EntityStore[kept] = std::move(EntityStore[i]);
+        kept++;
+    }
+    EntityStore.resize(kept);
+    auto isDead = [](const std::pair<VMEntity*, int64_t>& r) { return r.first->Sweep == State::Removed; };
+    Departed.erase(std::remove_if(Departed.begin(), Departed.end(), isDead), Departed.end());
+    Removed.erase(std::remove_if(Removed.begin(), Removed.end(), isDead), Removed.end());
+    for (auto& r : Removed) { // still in use: look at it again after a while
+        r.first->Sweep = State::Removed;
+        if (now - r.second >= MinAge) r.second = now;
+    }
+    if (dead.empty()) return;
+    for (auto& e : dead) e->Thread.reset();
+    dead.clear();
+    for (auto& g : GroupStore) g->Kept = false;
+    auto keep = [](Entities::VMMultitileGroup* g) { if (g != nullptr) g->Kept = true; };
+    for (auto& e : EntityStore) { keep(e->MultitileGroup); keep(e->GhostOriginal); }
+    if (Context->ObjectQueries) for (auto& g : Context->ObjectQueries->MultitileByPersist) keep(g.second);
+    GroupStore.erase(std::remove_if(GroupStore.begin(), GroupStore.end(),
+                                    [](const std::unique_ptr<Entities::VMMultitileGroup>& g) { return !g->Kept; }), GroupStore.end());
+}
+
 void VM::DeleteFromObjList(std::vector<VMEntity*>& list, VMEntity* entity) {
     if (list.size() == 0) { return; }
     int id = entity->ObjectID;

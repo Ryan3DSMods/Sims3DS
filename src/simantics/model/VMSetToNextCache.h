@@ -27,6 +27,8 @@ public:
     std::vector<VMEntity*>* GetObjectsAt(const FSO::LotView::Model::LotTilePos& pos);
     std::vector<VMEntity*>* GetObjectsByGUID(uint32_t guid);
     std::vector<VMEntity*>* GetObjectsByCategory(int16_t category);
+    /// FIX(sims) memory: every entity in these lists, see VM::SweepRemoved.
+    void References(std::vector<VMEntity*>& to) const;
 private:
     VMContext* Context;
     std::unordered_map<int32_t, std::vector<VMEntity*>> TileToObjects;

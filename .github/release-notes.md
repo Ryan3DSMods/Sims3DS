@@ -2,13 +2,19 @@
 
 Prefer to do it by hand? Download `Sims3DS-<version>.zip` below (under *Assets*) and follow [these steps](https://github.com/Ryan3DSMods/Sims3DS#without-the-web-builder).
 
-## What's new in 1.3
+## What's new in 1.4
+
+- **Long visits no longer fill the memory on the regular 3DS.** Things the game makes and removes again, such as snow and plates, are now cleared while you play. After 45 minutes on a busy holiday lot about 10 MB stays free, it was 5 MB.
+- **Busy holiday lots run faster on the regular 3DS**: about 30 frames per second at normal speed (was 24), 19 to 26 at speed 2 (was 11 to 14) and about 10 at speed 3 (was 8). At speed 3 about twice as much game time passes.
+- **Every action in the queue has a picture.** Some, such as talking to another Sim, showed a plain green circle.
+
+The numbers come from a 3DS emulator; a real console can differ. Heavy moments at top speed are still slow.
+
+## Also new in 1.3
 
 - **Far fewer crashes on the regular 3DS.** On a busy lot the game slowly ran out of memory: first it got slower, then sounds went missing, then it stopped. It now uses much less memory and clears what it no longer needs in time. The New 3DS gains from this too.
 - **A warning in time.** Should memory still get low, the game tells you to save and come back to the lot.
 - Fixed an error that could occur when closing the game.
-
-Busy lots are still slow on a regular 3DS, about 7 frames per second at top speed.
 
 ## Also new in 1.2
 
@@ -41,7 +47,7 @@ Fast forward on a busy lot is still slower than at home, most of all on a regula
 - **New 3DS, New 3DS XL, New 2DS XL:** install `sims.cia`. **3DS, 3DS XL, 2DS:** install `sims-old3ds.cia` (slower, still a trial: see below). Custom firmware needed.
 - **No game files are included.** The `extractor` in the zip copies them from **your own** The Sims Complete Collection.
 - **On a regular 3DS** the game starts and shows the neighbourhoods on a real console; longer play is hardly tested. Create-A-Sim froze there in a test version. The likely causes are fixed, but this is not confirmed yet.
-- The memory fixes of 1.3 were tested in a 3DS emulator, not on a console yet. If something is off, please open an [issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
+- **The changes of 1.4 and the memory fixes of 1.3 were not tested on a real console yet**, only in a 3DS emulator and on a PC. The New 3DS version of 1.4 only had a short run in the emulator. If something is off, please open an [issue](https://github.com/Ryan3DSMods/Sims3DS/issues).
 
 The 3D HOME Menu logo is made from "Sims game logo 3D" by [3DTwinkie](https://www.printables.com/@3DTwinkie) (CC BY-SA 4.0).
 Unofficial fan project, not affiliated with Electronic Arts or Maxis.

@@ -946,4 +946,12 @@ bool VMRoutingFrame::AdvanceWaypoint() {
     return true;
 }
 
+
+void VMRoutingFrame::References(std::vector<VMEntity*>& to) const {
+    VMStackFrame::References(to);
+    to.push_back(Target);
+    for (auto avatar : AvatarsToConsider) to.push_back(avatar);
+    if (CurRoute) to.push_back(CurRoute->Chair);
+    if (Choices) for (auto& choice : *Choices) to.push_back(choice.Chair);
+}
 }}}

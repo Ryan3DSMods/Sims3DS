@@ -153,12 +153,18 @@ public:
     void BreakpointHit(VMEntity* entity);
 
     // ---- ownership (C# relied on the GC) ----
-    /// Takes ownership of an entity allocated with new; returns it. Entities live until the VM is destroyed
-    /// (stack frames, queues and caches may still reference removed entities, as in C#).
+    /// Takes ownership of an entity allocated with new; returns it. A removed entity stays valid while
+    /// anything refers to it (stack frames, queues and caches may, as in C#); see SweepRemoved.
     VMEntity* OwnEntity(VMEntity* entity);
     /// FIX(sims) memory: a removed Sim stays in EntityStore until the lot is left (scripts may still point at it; C#
     /// has a garbage collector). Its body (two skeletons, meshes) is given back some time after it left: ~25 KB a visitor.
     void SweepDeparted();
+    /// FIX(sims) memory: objects that scripts create and delete again (snow, plates, puddles, effects) stayed in EntityStore
+    /// until the lot was left: several MB in half an hour on a busy holiday lot. This is the garbage collector C# had:
+    /// it frees the entities that were removed a while ago and that nothing points at any more. Everything that is still
+    /// reachable from a live entity, a queue, a stack frame, a cache or `held` stays. Call between two frames only.
+    void SweepRemoved(const std::vector<VMEntity*>& held);
+    void NoteRemoved(VMEntity* entity);
     Entities::VMMultitileGroup* OwnGroup(Entities::VMMultitileGroup* group);
 
 private:
@@ -171,6 +177,8 @@ private:
     std::vector<std::unique_ptr<VMEntity>> EntityStore;
     std::vector<std::pair<VMEntity*, int64_t>> Departed; // FIX(sims) memory: see SweepDeparted
     std::vector<std::unique_ptr<Entities::VMMultitileGroup>> GroupStore;
+    std::vector<std::pair<VMEntity*, int64_t>> Removed; // FIX(sims) memory: see SweepRemoved (entity, when it was removed)
+    int64_t SweptAt = 0;
     static std::unordered_map<FSO::Files::Formats::IFF::Chunks::BHAV*, std::unique_ptr<VMRoutine>>& _Assembled();
     static std::vector<VM*>& LiveVMs();
     void Tick();

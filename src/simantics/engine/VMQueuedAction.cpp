@@ -5,6 +5,7 @@
  */
 // FSO.SimAntics.Engine.VMQueuedAction
 #include "simantics/engine/VMQueuedAction.h"
+#include "simantics/engine/VMActionCallback.h"
 namespace FSO { namespace SimAntics { namespace Engine {
 std::shared_ptr<VMStackFrame> VMQueuedAction::ToStackFrame(VMEntity* caller) {
     auto frame = VMStackFrame::Make();
@@ -17,5 +18,12 @@ std::shared_ptr<VMStackFrame> VMQueuedAction::ToStackFrame(VMEntity* caller) {
     if (Args.empty()) frame->Args.assign(4, 0); //always 4? i got crashes when i used the value provided by the routine, when for that same routine edith displayed 4 in the properties...
     else frame->Args = Args; //WARNING - if you use this, the args array MUST have the same number of elements the routine is expecting!
     return frame;
+}
+
+void VMQueuedAction::References(std::vector<VMEntity*>& to) const {
+    to.push_back(Callee);
+    to.push_back(StackObject);
+    to.push_back(_IconOwner);
+    if (Callback) Callback->References(to);
 }
 }}}

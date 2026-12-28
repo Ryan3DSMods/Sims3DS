@@ -214,4 +214,19 @@ std::vector<VMEntity*>* VMSetToNextCache::GetObjectsByCategory(int16_t category)
     auto it = ObjectsByCategory.find(category);
     return (it == ObjectsByCategory.end()) ? nullptr : &it->second;
 }
+
+void VMSetToNextCache::References(std::vector<VMEntity*>& to) const {
+    to.insert(to.end(), Avatars.begin(), Avatars.end());
+    for (auto& p : TileToObjects) to.insert(to.end(), p.second.begin(), p.second.end());
+    for (auto& p : ObjectsByCategory) to.insert(to.end(), p.second.begin(), p.second.end());
+    for (auto& p : ObjectsByGUID) to.insert(to.end(), p.second.begin(), p.second.end());
+}
+
+void VMObjectQueries::References(std::vector<VMEntity*>& to) const {
+    to.insert(to.end(), Avatars.begin(), Avatars.end());
+    for (auto& p : AvatarsByPersist) to.push_back(p.second);
+    for (auto& p : TileToObjects) to.insert(to.end(), p.second.begin(), p.second.end());
+    for (auto& p : ObjectsByCategory) to.insert(to.end(), p.second.begin(), p.second.end());
+    for (auto& p : ObjectsByGUID) to.insert(to.end(), p.second.begin(), p.second.end());
+}
 }}}

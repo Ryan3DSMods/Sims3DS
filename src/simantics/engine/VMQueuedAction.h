@@ -63,6 +63,7 @@ public:
     std::shared_ptr<VMActionCallback> Callback;
 
     std::shared_ptr<VMStackFrame> ToStackFrame(VMEntity* caller);
+    void References(std::vector<VMEntity*>& to) const; // FIX(sims) memory: see VM::SweepRemoved
 private:
     VMEntity* _IconOwner = nullptr; //defaults to callee
 };

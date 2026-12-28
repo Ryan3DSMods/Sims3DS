@@ -148,6 +148,7 @@ public:
     std::unique_ptr<std::vector<VMPieMenuInteraction>> CheckTS1Action(std::shared_ptr<VMQueuedAction> action, bool autonomous);
 
     VMEntity* GetEntity() const { return Entity; }
+    void References(std::vector<VMEntity*>& to) const; // FIX(sims) memory: see VM::SweepRemoved
 
 private:
     VMEntity* Entity;

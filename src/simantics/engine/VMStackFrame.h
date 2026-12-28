@@ -82,6 +82,10 @@ public:
     VMInstruction& GetCurrentInstruction() { return Routine->Instructions[InstructionPointer]; }
     template<class T> T* GetCurrentOperand() { return static_cast<T*>(GetCurrentInstruction().Operand.get()); }
 
+    /// FIX(sims) memory: every entity this frame points at (see VM::SweepRemoved). A new entity pointer here or in a
+    /// subclass must be added, or the entity can be freed while the frame still uses it.
+    virtual void References(std::vector<VMEntity*>& to) const { to.push_back(Caller); to.push_back(Callee); to.push_back(StackObject); }
+
     virtual bool IsRoutingFrame() const { return false; } // C# `frame is VMRoutingFrame`
 };
 }}}

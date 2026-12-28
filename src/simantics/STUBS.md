@@ -79,7 +79,7 @@ Sound is real now (src/hit, src/audio; see src/audio/README.md). Deviations from
 
 ## Ownership (C# had a GC)
 
-* `VM` owns every entity and multitile group ever created (`VM::OwnEntity/OwnGroup`); they are freed when the VM is destroyed. Removed entities stay valid (marked `Dead`), exactly like dangling C# references.
+* `VM` owns every entity and multitile group ever created (`VM::OwnEntity/OwnGroup`); Removed entities stay valid (marked `Dead`) while anything refers to them, like C# references. `VM::SweepRemoved` (called between frames by `App::GuardMemory`) frees the ones nothing refers to any more, the rest go when the VM is destroyed. A new `VMEntity*`, `VMMultitileGroup*` or `EntityComponent*` field that outlives a frame must be added to that sweep (`References(...)` of stack frames, routing frames, queued actions and callbacks, or `visit` / the roots in `VM.cpp`; app code: `held`).
 * Assembled routines are cached per `BHAV*` for the program lifetime (`VM::Assemble`); `BHAVChanged` moves the old routine to a graveyard instead of freeing it.
 * Stack frames and queued actions are `std::shared_ptr` (frames are referenced while being popped).
 * `VMContext` owns the `VMArchitecture` (`Architecture(std::unique_ptr)`), `VMClock`, caches and (via `OwnedBlueprint`) the blueprint created by the activator. The caller owns the `VMContext` and the `VM`.
